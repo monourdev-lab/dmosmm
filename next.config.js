@@ -1,5 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Enable asset prefix for tunneled access
+  assetPrefix: process.env.NODE_ENV === 'production' ? undefined : '',
+  // Ensure assets work with tunnels
+  trailingSlash: false,
+  
   images: {
     remotePatterns: [
       {

@@ -49,8 +49,8 @@ module.exports = {
         },
       },
       fontFamily: {
-        arabic: ['Cairo', 'Tajawal', 'system-ui', 'sans-serif'],
-        english: ['Inter', 'system-ui', 'sans-serif'],
+        arabic: ['Cairo', 'Cairo-Fallback', 'Tajawal', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'system-ui', 'sans-serif'],
+        english: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'system-ui', 'sans-serif'],
       },
       animation: {
         'fade-in': 'fadeIn 0.5s ease-in-out',
