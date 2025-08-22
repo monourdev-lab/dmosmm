@@ -1,8 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { isMaintenanceModeEnabled } from '@/lib/maintenance';
 
+// Fixed static file serving for uploads directory
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  
+  // Skip middleware completely for upload files
+  if (pathname.startsWith('/uploads/')) {
+    return NextResponse.next();
+  }
   
   // Allow access to maintenance-related routes and admin routes
   const isMaintenanceRoute = pathname.startsWith('/maintenance');
@@ -75,6 +82,6 @@ export const config = {
      * - _next/image (image optimization files)
      * - favicon.ico (favicon file)
      */
-    '/((?!_next/static|_next/image|favicon.ico).*)',
+    '/((?!_next/static|_next/image|favicon.ico|uploads/).*)',
   ],
 };

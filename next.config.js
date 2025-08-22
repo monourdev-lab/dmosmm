@@ -34,6 +34,11 @@ const nextConfig = {
         protocol: 'https',
         hostname: 'assets-global.website-files.com',
       },
+      {
+        protocol: 'http',
+        hostname: 'localhost',
+        port: '3000',
+      },
     ],
     dangerouslyAllowSVG: true,
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",

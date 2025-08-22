@@ -199,14 +199,30 @@ function MarketplaceContent() {
                     src={product.image}
                     alt={product.nameAr}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    onError={(e) => {
+                      // Hide the broken image and show fallback
+                      const target = e.target as HTMLImageElement;
+                      target.style.display = 'none';
+                      if (target.parentElement) {
+                        const fallback = target.parentElement.querySelector('.image-fallback');
+                        if (fallback) {
+                          (fallback as HTMLElement).style.display = 'flex';
+                        }
+                      }
+                    }}
                   />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center">
-                    <div className="text-6xl text-gray-300">
+                ) : null}
+                {/* Fallback content - always rendered but hidden unless image fails */}
+                <div className={`image-fallback w-full h-full flex items-center justify-center ${product.image ? 'hidden' : 'flex'}`}>
+                  <div className="text-center">
+                    <div className="text-6xl text-gray-300 mb-2">
                       {categories.find(c => c.nameAr === product.category.nameAr)?.icon || '📦'}
                     </div>
+                    <div className="text-sm text-gray-500 font-medium">
+                      {product.category.nameAr}
+                    </div>
                   </div>
-                )}
+                </div>
                 
                 {/* Featured Badge */}
                 {product.isFeatured && (
