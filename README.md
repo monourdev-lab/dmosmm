@@ -1,198 +1,313 @@
-# دكان مصمم (DokanMosmm) - Arabic Design Marketplace
+# DokanMosmm - Stock Image Search & Download Platform
 
-A modern Arabic RTL website for downloading design files from multiple stock photo websites with competitive pricing. Built with Next.js 14, TypeScript, and Tailwind CSS.
+![Next.js](https://img.shields.io/badge/Next.js-14-black)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-336791)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind-3-06B6D4)
+![License](https://img.shields.io/badge/License-MIT-green)
 
-## 🚀 Features
+A comprehensive Next.js 14 application for stock image search, download, and marketplace functionality. Built with modern web technologies and featuring a complete admin dashboard, payment processing, and multi-provider search integration.
 
-- **Modern Arabic RTL Design**: Full Arabic language support with right-to-left layout
-- **URL File Preview**: Enter any supported stock photo URL to preview file details
-- **Multiple Provider Support**: Supports 25+ websites including Shutterstock, Freepik, Getty Images, etc.
-- **Authentication**: NextAuth.js with Google OAuth and magic link email authentication
-- **Responsive Design**: Optimized for desktop, tablet, and mobile devices
-- **Fast Performance**: Built with Next.js 14 and optimized for speed
-- **Type-Safe**: Full TypeScript support for better development experience
+## 🚀 Live Demo
 
-## 🛠 Tech Stack
+**Website**: https://dmosmm.loca.lt (Currently running via LocalTunnel)
 
-- **Frontend**: Next.js 14, React 18, TypeScript
-- **Styling**: Tailwind CSS with custom Arabic RTL configuration
+## ✨ Key Features
+
+### 🔍 Multi-Provider Search
+- **Premium APIs**: Shutterstock, Adobe Stock, Depositphotos
+- **Mock Providers**: Freepik, Getty Images, iStock, Vecteezy, 123RF, Dreamstime
+- Advanced filtering and search capabilities
+- Real-time search results with image previews
+
+### 💳 Complete Payment System
+- **Stripe Integration**: Credit card processing
+- **PayPal Integration**: PayPal payments
+- **Crypto Payments**: Bitcoin, Ethereum, USDT
+- **Bank Transfer**: Wire transfer instructions
+- **Mock Payments**: Development testing
+
+### 👥 User Management
+- NextAuth.js authentication
+- Role-based access control (User, Admin, Super Admin)
+- Credit-based download system
+- User activity tracking
+- Profile management
+
+### 🛒 Marketplace System
+- Digital product listings
+- Category management
+- Order processing
+- Inventory management
+- Sales analytics
+
+### 🎛️ Admin Dashboard
+- User management and analytics
+- Credit system administration
+- Payment monitoring
+- System statistics
+- Security monitoring
+- Content moderation
+
+### 🏢 Enterprise Features
+- API key management
+- Rate limiting
+- Security audit trails
+- Data export capabilities
+- Multi-language support preparation
+
+## 🛠️ Tech Stack
+
+### Frontend
+- **Framework**: Next.js 14 (App Router)
+- **Language**: TypeScript
+- **Styling**: Tailwind CSS
+- **UI Components**: Custom components
+- **State Management**: React Context
+
+### Backend
+- **Database**: PostgreSQL
+- **ORM**: Prisma
 - **Authentication**: NextAuth.js
-- **State Management**: React Hooks
-- **Icons**: Lucide React
-- **Utilities**: clsx, tailwind-merge
+- **File Upload**: Built-in handling
+- **Email**: Nodemailer
 
-## 📋 Prerequisites
+### Payment Processing
+- **Stripe**: Credit card processing
+- **PayPal**: Alternative payment method
+- **Mock System**: Development testing
 
-Before running this project, make sure you have:
+### Infrastructure
+- **Deployment**: Vercel-ready
+- **Process Management**: PM2
+- **Tunneling**: LocalTunnel for development
+- **Database**: PostgreSQL (local/cloud)
 
-- Node.js 18+ installed
+## 📦 Installation & Setup
+
+### Prerequisites
+- Node.js 18+
+- PostgreSQL database
 - npm or yarn package manager
-- PostgreSQL database (for production)
-- Google OAuth credentials (for authentication)
 
-## 🔧 Installation
+### Quick Start
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/yourusername/dmosmm.git
-   cd dmosmm
+   git clone https://github.com/MuhCoder/dokan.git
+   cd dokan
    ```
 
 2. **Install dependencies**
    ```bash
    npm install
-   # or
-   yarn install
    ```
 
-3. **Set up environment variables**
+3. **Environment setup**
    ```bash
    cp .env.example .env.local
    ```
    
-   Edit `.env.local` with your configuration:
+   Configure your environment variables:
    ```env
-   NEXTAUTH_URL=http://localhost:3000
-   NEXTAUTH_SECRET=your-secret-key
-   GOOGLE_CLIENT_ID=your-google-client-id
-   GOOGLE_CLIENT_SECRET=your-google-client-secret
-   # Add other required environment variables
+   DATABASE_URL="postgresql://user:password@localhost:5432/dmosmm"
+   NEXTAUTH_SECRET="your-super-secret-key"
+   NEXTAUTH_URL="http://localhost:3000"
+   
+   # Optional: API Keys for premium features
+   SHUTTERSTOCK_CLIENT_ID="your-key"
+   SHUTTERSTOCK_CLIENT_SECRET="your-secret"
+   STRIPE_SECRET_KEY="sk_test_..."
+   STRIPE_WEBHOOK_SECRET="whsec_..."
    ```
 
-4. **Run the development server**
+4. **Database setup**
+   ```bash
+   npx prisma db push
+   npx prisma db seed
+   ```
+
+5. **Start development server**
    ```bash
    npm run dev
-   # or
-   yarn dev
    ```
 
-5. **Open the application**
-   Navigate to [http://localhost:3000](http://localhost:3000) in your browser.
+6. **Access the application**
+   - Frontend: http://localhost:3000
+   - Admin Dashboard: http://localhost:3000/admin
 
-## 📁 Project Structure
+### Production Deployment
 
-```
-src/
-├── app/                    # Next.js 14 App Router
-│   ├── api/               # API routes
-│   ├── auth/              # Authentication pages
-│   ├── globals.css        # Global styles
-│   ├── layout.tsx         # Root layout
-│   └── page.tsx           # Homepage
-├── components/            # React components
-│   ├── features/          # Feature-specific components
-│   ├── layout/            # Layout components
-│   └── ui/                # Reusable UI components
-├── lib/                   # Utility libraries
-│   ├── fileParser.ts      # URL parsing logic
-│   └── utils.ts           # Common utilities
-├── styles/                # Additional styles
-├── types/                 # TypeScript type definitions
-└── utils/                 # Utility functions
+#### Using the provided startup script:
+```bash
+# Make the script executable
+chmod +x start-server.sh
+
+# Start the production server with tunnel
+./start-server.sh
 ```
 
-## 🌟 Key Features Explained
-
-### URL File Preview
-The application can parse URLs from 25+ stock photo websites and extract file information including:
-- File title and description
-- Thumbnail preview
-- File type (image, vector, video, audio)
-- File size and dimensions
-- Provider information
-- Availability status
-
-### Supported Providers
-- Shutterstock
-- Getty Images
-- Freepik
-- Adobe Stock
-- iStock
-- Pexels
-- Unsplash
-- Pixabay
-- Depositphotos
-- Dreamstime
-- And 15+ more...
-
-### Authentication System
-- Google OAuth integration
-- Magic link email authentication
-- Secure JWT token handling
-- User session management
-
-## 🔐 Authentication Setup
-
-### Google OAuth Setup
-1. Go to [Google Cloud Console](https://console.cloud.google.com/)
-2. Create a new project or select existing one
-3. Enable Google+ API
-4. Create OAuth 2.0 credentials
-5. Add authorized redirect URIs:
-   - `http://localhost:3000/api/auth/callback/google` (development)
-   - `https://dmosmm.com/api/auth/callback/google` (production)
-
-### Email Setup (Optional)
-For magic link authentication, configure your email settings in `.env.local`:
-```env
-EMAIL_SERVER_HOST=smtp.example.com
-EMAIL_SERVER_PORT=587
-EMAIL_SERVER_USER=your-email
-EMAIL_SERVER_PASSWORD=your-password
-EMAIL_FROM=noreply@dmosmm.com
+#### Manual production setup:
+```bash
+npm run build
+npm start
 ```
 
-## 🚀 Deployment
+## 📡 API Documentation
+
+### Authentication Endpoints
+```
+POST /api/auth/signup     - User registration
+POST /api/auth/login      - User authentication
+GET  /api/auth/me         - Current user profile
+```
+
+### Search & Download
+```
+GET  /api/v1/search       - Search stock images
+POST /api/download        - Download images
+GET  /api/user/downloads  - User download history
+```
+
+### Payment Processing
+```
+POST /api/payments/create-payment-intent - Create Stripe payment
+POST /api/payments/paypal/create-order   - Create PayPal order
+POST /api/payments/crypto/create         - Create crypto payment
+```
+
+### Admin Management
+```
+GET  /api/admin/users        - User management
+GET  /api/admin/dashboard    - System statistics
+POST /api/admin/credits/adjust - Credit management
+```
+
+## 🗂️ Project Structure
+
+```
+dmosmm/
+├── src/
+│   ├── app/                 # Next.js App Router
+│   │   ├── (dashboard)/     # Dashboard pages
+│   │   ├── admin/          # Admin pages
+│   │   ├── api/            # API routes
+│   │   └── auth/           # Authentication pages
+│   ├── components/         # Reusable components
+│   ├── lib/               # Utility functions
+│   ├── types/             # TypeScript definitions
+│   └── styles/            # CSS styles
+├── prisma/                # Database schema & migrations
+├── public/                # Static assets
+├── scripts/               # Database scripts
+└── docs/                  # Documentation
+```
+
+## 🔧 Configuration
+
+### Environment Variables
+See `.env.example` for all available configuration options:
+
+- **Database**: PostgreSQL connection
+- **Authentication**: NextAuth.js configuration
+- **API Keys**: Stock photo providers
+- **Payment**: Stripe, PayPal credentials
+- **Email**: SMTP configuration
+- **Storage**: File upload settings
+
+### Database Schema
+The application uses Prisma with PostgreSQL featuring:
+- User management with roles
+- Credit system with transactions
+- Marketplace with products and orders
+- Download tracking
+- Admin audit logs
+- Payment processing records
+
+## 🚀 Deployment Options
 
 ### Vercel (Recommended)
-1. Push your code to GitHub
-2. Import project in Vercel
+1. Connect GitHub repository to Vercel
+2. Configure environment variables
+3. Deploy automatically
+
+### Railway
+1. Connect repository to Railway
+2. Add PostgreSQL database addon
 3. Configure environment variables
 4. Deploy
 
-### Other Platforms
-The app can be deployed on any platform that supports Next.js:
-- Netlify
-- Railway
-- DigitalOcean App Platform
-- AWS Amplify
+### Self-Hosted
+1. Use PM2 process manager
+2. Configure reverse proxy (Nginx)
+3. Set up SSL certificates
+4. Configure database backups
 
-## 📝 Environment Variables
+## 🔐 Security Features
 
-| Variable | Description | Required |
-|----------|-------------|----------|
-| `NEXTAUTH_URL` | App URL | Yes |
-| `NEXTAUTH_SECRET` | JWT secret key | Yes |
-| `GOOGLE_CLIENT_ID` | Google OAuth client ID | For Google auth |
-| `GOOGLE_CLIENT_SECRET` | Google OAuth secret | For Google auth |
-| `EMAIL_SERVER_*` | Email configuration | For email auth |
-| `DATABASE_URL` | Database connection | For production |
+- **Authentication**: NextAuth.js with multiple providers
+- **Authorization**: Role-based access control
+- **Rate Limiting**: API endpoint protection
+- **Input Validation**: Zod schema validation
+- **SQL Injection**: Prisma ORM protection
+- **XSS Protection**: Built-in Next.js security
+- **CSRF Protection**: NextAuth.js integration
+
+## 🧪 Testing
+
+```bash
+# Run type checking
+npm run type-check
+
+# Run linting
+npm run lint
+
+# Test API endpoints
+node scripts/test-api.js
+```
+
+## 📊 Monitoring & Analytics
+
+- User activity tracking
+- Download statistics
+- Payment transaction logs
+- Admin audit trails
+- Performance monitoring
+- Error tracking
 
 ## 🤝 Contributing
 
 1. Fork the repository
 2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
+3. Commit changes (`git commit -m 'Add amazing feature'`)
+4. Push to branch (`git push origin feature/amazing-feature`)
 5. Open a Pull Request
 
-## 📄 License
+### Development Guidelines
+- Use TypeScript for type safety
+- Follow ESLint configuration
+- Use Prettier for code formatting
+- Write clear commit messages
+- Update documentation
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+## 📜 License
 
-## 📞 Support
+This project is licensed under the MIT License. See [LICENSE](LICENSE) file for details.
 
-For support, email support@dmosmm.com or join our Telegram channel.
+## 🆘 Support
 
-## 🎯 Roadmap
+- **Issues**: [GitHub Issues](https://github.com/MuhCoder/dokan/issues)
+- **Email**: support@dmosmm.com
+- **Documentation**: Check the `/docs` folder
+- **API Guide**: See `DEVELOPMENT_PLAN.md`
 
-- [ ] Database integration with PostgreSQL
-- [ ] Payment system integration (Stripe)
-- [ ] User dashboard and credits system
-- [ ] Advanced file search and filtering
-- [ ] Mobile app development
-- [ ] API for third-party integrations
+## 🙏 Acknowledgments
+
+- Next.js team for the amazing framework
+- Vercel for hosting platform
+- Prisma for the excellent ORM
+- All stock photo providers for their APIs
 
 ---
 
-Made with ❤️ for the Arabic design community
+**Built with ❤️ using Next.js 14, TypeScript, and modern web technologies.**
