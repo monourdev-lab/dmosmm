@@ -1,0 +1,200 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { getServerSession } from 'next-auth/next'
+import { authOptions } from '@/lib/auth'
+import { prisma } from '@/lib/prisma'
+
+export async function POST(request: NextRequest) {
+  try {
+    // Check user authentication
+    const session = await getServerSession(authOptions)
+    if (!session?.user?.email) {
+      return NextResponse.json(
+        { error: 'Authentication required' },
+        { status: 401 }
+      )
+    }
+
+    // Get user from database
+    const user = await prisma.user.findUnique({
+      where: { email: session.user.email }
+    })
+
+    if (!user) {
+      return NextResponse.json(
+        { error: 'User not found' },
+        { status: 404 }
+      )
+    }
+
+    // Check if user is active
+    if (user.status !== 'ACTIVE') {
+      return NextResponse.json(
+        { error: 'Account is not active' },
+        { status: 403 }
+      )
+    }
+
+    const body = await request.json()
+    const { productId, quantity = 1, paymentMethod } = body
+
+    // Validation
+    if (!productId || !paymentMethod) {
+      return NextResponse.json(
+        { error: 'Missing required fields' },
+        { status: 400 }
+      )
+    }
+
+    if (quantity < 1) {
+      return NextResponse.json(
+        { error: 'Quantity must be at least 1' },
+        { status: 400 }
+      )
+    }
+
+    // Get product details
+    const product = await prisma.marketplaceProduct.findUnique({
+      where: { id: productId }
+    })
+
+    if (!product || !product.isActive) {
+      return NextResponse.json(
+        { error: 'Product not found or not available' },
+        { status: 404 }
+      )
+    }
+
+    // Check stock availability
+    if (product.stockCount !== null && product.stockCount < quantity) {
+      return NextResponse.json(
+        { error: 'Insufficient stock' },
+        { status: 400 }
+      )
+    }
+
+    // Calculate total amount
+    const totalAmount = product.price * quantity
+
+    // Handle payment method
+    if (paymentMethod === 'credits') {
+      // Check if user has enough credits
+      if (user.credits < totalAmount) {
+        return NextResponse.json(
+          { error: 'Insufficient credits' },
+          { status: 400 }
+        )
+      }
+
+      // Use database transaction for atomic operations
+      const result = await prisma.$transaction(async (tx) => {
+        // Deduct credits from user
+        await tx.user.update({
+          where: { id: user.id },
+          data: {
+            credits: {
+              decrement: totalAmount
+            },
+            totalCreditsUsed: {
+              increment: totalAmount
+            }
+          }
+        })
+
+        // Create credit transaction record
+        await tx.creditTransaction.create({
+          data: {
+            userId: user.id,
+            amount: -totalAmount,
+            type: 'SPENT',
+            description: `Marketplace purchase: ${product.name}`,
+            reference: `marketplace_${productId}`
+          }
+        })
+
+        // Create order
+        const order = await tx.marketplaceOrder.create({
+          data: {
+            userId: user.id,
+            productId: product.id,
+            quantity,
+            price: product.price,
+            totalAmount,
+            currency: product.currency,
+            status: 'CONFIRMED',
+            paymentMethod: 'credits',
+            paymentId: `credits_${Date.now()}`
+          },
+          include: {
+            product: {
+              select: {
+                name: true,
+                nameAr: true,
+                deliveryTime: true,
+                deliveryTimeAr: true,
+                instructions: true,
+                instructionsAr: true
+              }
+            }
+          }
+        })
+
+        // Update stock if limited
+        if (product.stockCount !== null) {
+          await tx.marketplaceProduct.update({
+            where: { id: productId },
+            data: {
+              stockCount: {
+                decrement: quantity
+              }
+            }
+          })
+        }
+
+        return order
+      })
+
+      return NextResponse.json({
+        success: true,
+        order: result,
+        message: 'Purchase completed successfully'
+      })
+    } else {
+      // For other payment methods (PayPal, Stripe, etc.)
+      // Create pending order and return payment info
+      const order = await prisma.marketplaceOrder.create({
+        data: {
+          userId: user.id,
+          productId: product.id,
+          quantity,
+          price: product.price,
+          totalAmount,
+          currency: product.currency,
+          status: 'PENDING',
+          paymentMethod
+        },
+        include: {
+          product: {
+            select: {
+              name: true,
+              nameAr: true,
+              image: true
+            }
+          }
+        }
+      })
+
+      return NextResponse.json({
+        success: true,
+        order,
+        paymentRequired: true,
+        message: 'Order created. Please complete payment.'
+      })
+    }
+  } catch (error) {
+    console.error('Error creating marketplace order:', error)
+    return NextResponse.json(
+      { error: 'Failed to create order' },
+      { status: 500 }
+    )
+  }
+}

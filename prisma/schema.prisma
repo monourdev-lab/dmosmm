@@ -1,0 +1,348 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model User {
+  id                 String              @id @default(cuid())
+  name               String
+  email              String              @unique
+  phone              String?
+  password           String
+  emailVerified      DateTime?
+  image              String?
+  role               Role                @default(USER)
+  status             UserStatus          @default(ACTIVE)
+  credits            Int                 @default(0)
+  totalCreditsUsed   Int                 @default(0)
+  planType           PlanType            @default(NONE)
+  planId             String?
+  planStartDate      DateTime?
+  planEndDate        DateTime?
+  planCredits        Int?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  lastLogin          DateTime?
+  downloadCount      Int                 @default(0)
+  accounts           Account[]
+  targetLogs         AdminLog[]          @relation("TargetUser")
+  adminLogs          AdminLog[]          @relation("AdminUser")
+  creditTransactions CreditTransaction[]
+  downloads          Download[]
+  marketplaceOrders  MarketplaceOrder[]
+  sessions           Session[]
+  plan               Plan?               @relation(fields: [planId], references: [id])
+  userSubscriptions  UserSubscription[]
+  activities         UserActivity[]
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model CreditTransaction {
+  id          String                @id @default(cuid())
+  userId      String
+  amount      Int
+  type        CreditTransactionType
+  description String
+  adminId     String?
+  reference   String?
+  orderId     String?               // Reference to marketplace order
+  createdAt   DateTime              @default(now())
+  user        User                  @relation(fields: [userId], references: [id])
+}
+
+model Download {
+  id         String         @id @default(cuid())
+  userId     String
+  source     String
+  imageId    String
+  url        String?
+  thumbnail  String?
+  status     DownloadStatus @default(COMPLETED)
+  creditUsed Int            @default(1)
+  createdAt  DateTime       @default(now())
+  user       User           @relation(fields: [userId], references: [id])
+}
+
+model SystemConfig {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  value       String
+  description String?
+  updatedAt   DateTime @updatedAt
+  updatedBy   String?
+}
+
+model AdminLog {
+  id           String   @id @default(cuid())
+  adminId      String
+  targetUserId String?
+  action       String
+  details      String
+  ipAddress    String?
+  createdAt    DateTime @default(now())
+  targetUser   User?    @relation("TargetUser", fields: [targetUserId], references: [id])
+  admin        User     @relation("AdminUser", fields: [adminId], references: [id])
+}
+
+model ApiCredit {
+  id             String   @id @default(cuid())
+  currentBalance Float
+  totalUsed      Float    @default(0)
+  lastUpdated    DateTime @updatedAt
+
+  @@map("api_credit")
+}
+
+model Plan {
+  id            String             @id @default(cuid())
+  name          String
+  type          PlanType
+  credits       Int
+  durationDays  Int?
+  price         Float?
+  description   String?
+  isActive      Boolean            @default(true)
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  users         User[]
+  subscriptions UserSubscription[]
+}
+
+model UserSubscription {
+  id           String             @id @default(cuid())
+  userId       String
+  planId       String
+  type         PlanType
+  startDate    DateTime
+  endDate      DateTime?
+  creditsTotal Int
+  creditsUsed  Int                @default(0)
+  status       SubscriptionStatus @default(ACTIVE)
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  createdBy    String?
+  plan         Plan               @relation(fields: [planId], references: [id])
+  user         User               @relation(fields: [userId], references: [id])
+}
+
+model MarketplaceCategory {
+  id          String               @id @default(cuid())
+  name        String
+  nameAr      String
+  description String?
+  icon        String?
+  isActive    Boolean              @default(true)
+  sortOrder   Int                  @default(0)
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  products    MarketplaceProduct[]
+}
+
+model MarketplaceProduct {
+  id             String              @id @default(cuid())
+  name           String
+  nameAr         String
+  description    String
+  descriptionAr  String
+  categoryId     String
+  price          Float
+  originalPrice  Float?
+  currency       String              @default("USD")
+  duration       String
+  durationAr     String
+  features       String
+  featuresAr     String
+  image          String?
+  isActive       Boolean             @default(true)
+  isFeatured     Boolean             @default(false)
+  stockCount     Int?
+  credits        Int?                // Credits awarded for this product
+  deliveryTime   String              @default("Instant")
+  deliveryTimeAr String              @default("فوري")
+  instructions   String?
+  instructionsAr String?
+  sortOrder      Int                 @default(0)
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  orders         MarketplaceOrder[]
+  category       MarketplaceCategory @relation(fields: [categoryId], references: [id])
+}
+
+model MarketplaceOrder {
+  id              String                 @id @default(cuid())
+  userId          String
+  productId       String
+  quantity        Int                    @default(1)
+  price           Float
+  totalAmount     Float
+  currency        String                 @default("USD")
+  status          MarketplaceOrderStatus @default(PENDING)
+  paymentMethod   String?
+  paymentId       String?
+  deliveryDetails String?
+  notes           String?
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+  deliveredAt     DateTime?
+  completedAt     DateTime?              // When payment was completed
+  product         MarketplaceProduct     @relation(fields: [productId], references: [id])
+  user            User                   @relation(fields: [userId], references: [id])
+}
+
+enum Role {
+  USER
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  INACTIVE
+  BANNED
+}
+
+enum PlanType {
+  NONE
+  TIME_BASED
+  CREDIT_BASED
+}
+
+enum DownloadStatus {
+  PENDING
+  COMPLETED
+  FAILED
+}
+
+enum CreditTransactionType {
+  EARNED
+  SPENT
+  ADMIN_ADJUSTMENT
+  REFUND
+  BONUS
+  SYSTEM
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  EXPIRED
+  CANCELLED
+  SUSPENDED
+}
+
+model UserActivity {
+  id           String          @id @default(cuid())
+  userId       String
+  activityType ActivityType
+  metadata     Json?           // Flexible data storage for activity-specific info
+  description  String?
+  ipAddress    String?
+  userAgent    String?
+  createdAt    DateTime        @default(now())
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([activityType])
+  @@index([createdAt])
+}
+
+model BankTransferInstruction {
+  id              String   @id @default(cuid())
+  orderId         String   @unique
+  accountName     String
+  accountNumber   String
+  bankName        String
+  routingNumber   String?
+  swiftCode       String?
+  referenceNumber String
+  amount          Float
+  currency        String   @default("USD")
+  instructions    String
+  createdAt       DateTime @default(now())
+  expiresAt       DateTime
+}
+
+model CryptoPaymentInstruction {
+  id              String   @id @default(cuid())
+  orderId         String   @unique
+  cryptoCurrency  String   // BTC, ETH, USDT, etc.
+  walletAddress   String
+  amount          String   // Crypto amount as string for precision
+  usdAmount       Float    // USD equivalent
+  qrCodeUrl       String?  // QR code for wallet address
+  referenceNumber String
+  instructions    String
+  createdAt       DateTime @default(now())
+  expiresAt       DateTime
+}
+
+enum MarketplaceOrderStatus {
+  PENDING
+  CONFIRMED
+  PROCESSING
+  DELIVERED
+  CANCELLED
+  REFUNDED
+}
+
+enum ActivityType {
+  LOGIN
+  LOGOUT
+  REGISTER
+  DOWNLOAD_START
+  DOWNLOAD_COMPLETE
+  DOWNLOAD_FAILED
+  CREDIT_PURCHASE
+  CREDIT_USED
+  CREDIT_REFUND
+  SUBSCRIPTION_START
+  SUBSCRIPTION_RENEWED
+  SUBSCRIPTION_CANCELLED
+  PROFILE_UPDATE
+  PASSWORD_CHANGE
+  EMAIL_VERIFIED
+  MARKETPLACE_ORDER
+  MARKETPLACE_DELIVERY
+  ADMIN_ACTION
+  SYSTEM_NOTIFICATION
+  API_ACCESS
+  SEARCH
+  PAGE_VIEW
+}

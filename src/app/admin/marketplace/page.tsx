@@ -1,0 +1,502 @@
+'use client'
+
+import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
+import { 
+  ShoppingBag, Package, Users, DollarSign, 
+  TrendingUp, ShoppingCart, Eye, Plus,
+  Edit, Trash2, ToggleLeft, ToggleRight
+} from 'lucide-react'
+
+interface Category {
+  id: string
+  name: string
+  nameAr: string
+  description: string
+  icon: string
+  isActive: boolean
+  sortOrder: number
+  _count: {
+    products: number
+  }
+}
+
+interface Product {
+  id: string
+  name: string
+  nameAr: string
+  price: number
+  originalPrice?: number
+  currency: string
+  isActive: boolean
+  isFeatured: boolean
+  image?: string
+  stock?: number
+  category: {
+    name: string
+    nameAr: string
+  }
+  _count: {
+    orders: number
+  }
+}
+
+interface Order {
+  id: string
+  status: string
+  totalAmount: number
+  currency: string
+  createdAt: string
+  user: {
+    name: string
+    email: string
+  }
+  product: {
+    nameAr: string
+  }
+}
+
+interface MarketplaceStats {
+  totalProducts: number
+  totalCategories: number
+  totalOrders: number
+  totalRevenue: number
+  activeProducts: number
+  pendingOrders: number
+}
+
+export default function AdminMarketplacePage() {
+  const router = useRouter()
+  const [activeTab, setActiveTab] = useState<'categories' | 'products'>('categories')
+  const [categories, setCategories] = useState<Category[]>([])
+  const [products, setProducts] = useState<Product[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [actionLoading, setActionLoading] = useState<string | null>(null) // Track which action is loading
+
+  useEffect(() => {
+    fetchData()
+  }, [])
+
+  const fetchData = async () => {
+    try {
+      setLoading(true)
+      
+      const token = localStorage.getItem('adminToken')
+      if (!token) {
+        router.push('/admin/login')
+        return
+      }
+
+      const [categoriesRes, productsRes] = await Promise.all([
+        fetch('/api/admin/marketplace/categories', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        }),
+        fetch('/api/admin/marketplace/products', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        })
+      ])
+
+      if (!categoriesRes.ok || !productsRes.ok) {
+        throw new Error('Failed to fetch marketplace data')
+      }
+
+      const categoriesData = await categoriesRes.json()
+      const productsData = await productsRes.json()
+
+      setCategories(categoriesData.categories)
+      setProducts(productsData.products)
+    } catch (error) {
+      console.error('Error fetching marketplace data:', error)
+      setError('فشل في تحميل بيانات السوق')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const formatPrice = (price: number, currency: string) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: currency || 'USD'
+    }).format(price)
+  }
+
+  const handleToggleStatus = async (type: 'category' | 'product', id: string, currentStatus: boolean) => {
+    const actionKey = `toggle-${type}-${id}`
+    setActionLoading(actionKey)
+    
+    try {
+      const token = localStorage.getItem('adminToken')
+      if (!token) {
+        alert('لم يتم العثور على رمز المصادقة. يرجى تسجيل الدخول مرة أخرى.')
+        return
+      }
+      
+      const url = type === 'category' 
+        ? `/api/admin/marketplace/categories/${id}`
+        : `/api/admin/marketplace/products/${id}`
+
+      let requestBody: any = { isActive: !currentStatus }
+      
+      // For products, we need to fetch existing data first to provide required fields
+      if (type === 'product') {
+        const getResponse = await fetch(url, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        })
+        
+        if (!getResponse.ok) {
+          throw new Error('Failed to fetch product data')
+        }
+        
+        const productData = await getResponse.json()
+        const product = productData.product
+        
+        // Include all required fields with existing data
+        requestBody = {
+          name: product.name,
+          nameAr: product.nameAr,
+          description: product.description,
+          descriptionAr: product.descriptionAr,
+          categoryId: product.categoryId,
+          price: product.price,
+          originalPrice: product.originalPrice,
+          currency: product.currency,
+          duration: product.duration,
+          durationAr: product.durationAr,
+          features: product.features,
+          featuresAr: product.featuresAr,
+          image: product.image,
+          isActive: !currentStatus, // This is the field we want to toggle
+          isFeatured: product.isFeatured,
+          stockCount: product.stockCount,
+          deliveryTime: product.deliveryTime,
+          deliveryTimeAr: product.deliveryTimeAr,
+          instructions: product.instructions,
+          instructionsAr: product.instructionsAr,
+          sortOrder: product.sortOrder
+        }
+      }
+
+      const response = await fetch(url, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(requestBody)
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}))
+        throw new Error(errorData.error || 'Failed to update status')
+      }
+
+      const newStatus = !currentStatus ? 'تم تفعيل' : 'تم إلغاء تفعيل'
+      const itemType = type === 'category' ? 'الفئة' : 'المنتج'
+      alert(`${newStatus} ${itemType} بنجاح`)
+      
+      // Refresh data
+      await fetchData()
+    } catch (error) {
+      console.error('Error updating status:', error)
+      alert(`فشل في تحديث الحالة: ${(error as Error).message}`)
+    } finally {
+      setActionLoading(null)
+    }
+  }
+
+  const handleDelete = async (type: 'category' | 'product', id: string, name: string) => {
+    const itemType = type === 'category' ? 'الفئة' : 'المنتج'
+    const confirmMessage = `هل أنت متأكد من حذف ${itemType} "${name}"؟\n\nتنبيه: هذا الإجراء لا يمكن التراجع عنه.`
+    
+    if (!confirm(confirmMessage)) {
+      return
+    }
+
+    const actionKey = `delete-${type}-${id}`
+    setActionLoading(actionKey)
+
+    try {
+      const token = localStorage.getItem('adminToken')
+      if (!token) {
+        alert('لم يتم العثور على رمز المصادقة. يرجى تسجيل الدخول مرة أخرى.')
+        return
+      }
+      
+      const url = type === 'category' 
+        ? `/api/admin/marketplace/categories/${id}`
+        : `/api/admin/marketplace/products/${id}`
+
+      const response = await fetch(url, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}))
+        throw new Error(errorData.error || 'Failed to delete item')
+      }
+
+      alert(`تم حذف ${itemType} بنجاح`)
+      // Refresh data
+      await fetchData()
+    } catch (error) {
+      console.error('Error deleting item:', error)
+      alert(`فشل في حذف ${itemType}: ${(error as Error).message}`)
+    } finally {
+      setActionLoading(null)
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center min-h-96">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="text-center py-12">
+        <div className="text-red-600 text-lg mb-4">{error}</div>
+        <button 
+          onClick={fetchData}
+          className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+        >
+          إعادة المحاولة
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex justify-between items-center">
+        <h1 className="text-2xl font-bold text-gray-900">إدارة السوق</h1>
+        <div className="flex gap-3">
+          <button
+            onClick={() => router.push('/admin/marketplace/categories/new')}
+            className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700"
+          >
+            إضافة فئة جديدة
+          </button>
+          <button
+            onClick={() => router.push('/admin/marketplace/products/new')}
+            className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700"
+          >
+            إضافة منتج جديد
+          </button>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div className="border-b border-gray-200">
+        <nav className="-mb-px flex space-x-8 space-x-reverse">
+          <button
+            onClick={() => setActiveTab('categories')}
+            className={`py-2 px-1 border-b-2 font-medium text-sm ${
+              activeTab === 'categories'
+                ? 'border-blue-500 text-blue-600'
+                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+            }`}
+          >
+            الفئات ({categories.length})
+          </button>
+          <button
+            onClick={() => setActiveTab('products')}
+            className={`py-2 px-1 border-b-2 font-medium text-sm ${
+              activeTab === 'products'
+                ? 'border-blue-500 text-blue-600'
+                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+            }`}
+          >
+            المنتجات ({products.length})
+          </button>
+        </nav>
+      </div>
+
+      {/* Categories Tab */}
+      {activeTab === 'categories' && (
+        <div className="bg-white rounded-lg shadow overflow-hidden">
+          <table className="min-w-full divide-y divide-gray-200">
+            <thead className="bg-gray-50">
+              <tr>
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  الفئة
+                </th>
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  المنتجات
+                </th>
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  الترتيب
+                </th>
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  الحالة
+                </th>
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  الإجراءات
+                </th>
+              </tr>
+            </thead>
+            <tbody className="bg-white divide-y divide-gray-200">
+              {categories.map((category) => (
+                <tr key={category.id}>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="flex items-center">
+                      <div className="text-2xl ml-3">{category.icon}</div>
+                      <div>
+                        <div className="text-sm font-medium text-gray-900">{category.nameAr}</div>
+                        <div className="text-sm text-gray-500">{category.name}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    {category._count.products} منتج
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    {category.sortOrder}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <button
+                      onClick={() => handleToggleStatus('category', category.id, category.isActive)}
+                      disabled={actionLoading === `toggle-category-${category.id}`}
+                      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                        category.isActive
+                          ? 'bg-green-100 text-green-800'
+                          : 'bg-red-100 text-red-800'
+                      } ${
+                        actionLoading === `toggle-category-${category.id}` ? 'opacity-50 cursor-not-allowed' : ''
+                      }`}
+                    >
+                      {actionLoading === `toggle-category-${category.id}` ? 'جاري التحديث...' : (category.isActive ? 'نشط' : 'غير نشط')}
+                    </button>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                    <button
+                      onClick={() => router.push(`/admin/marketplace/categories/${category.id}`)}
+                      disabled={actionLoading !== null}
+                      className={`text-blue-600 hover:text-blue-900 ml-4 ${
+                        actionLoading !== null ? 'opacity-50 cursor-not-allowed' : ''
+                      }`}
+                    >
+                      تحرير
+                    </button>
+                    <button
+                      onClick={() => handleDelete('category', category.id, category.nameAr)}
+                      disabled={actionLoading === `delete-category-${category.id}` || actionLoading !== null}
+                      className={`text-red-600 hover:text-red-900 ${
+                        actionLoading !== null ? 'opacity-50 cursor-not-allowed' : ''
+                      }`}
+                    >
+                      {actionLoading === `delete-category-${category.id}` ? 'جاري الحذف...' : 'حذف'}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Products Tab */}
+      {activeTab === 'products' && (
+        <div className="bg-white rounded-lg shadow overflow-hidden">
+          <table className="min-w-full divide-y divide-gray-200">
+            <thead className="bg-gray-50">
+              <tr>
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  المنتج
+                </th>
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  الفئة
+                </th>
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  السعر
+                </th>
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  الطلبات
+                </th>
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  الحالة
+                </th>
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  الإجراءات
+                </th>
+              </tr>
+            </thead>
+            <tbody className="bg-white divide-y divide-gray-200">
+              {products.map((product) => (
+                <tr key={product.id}>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div>
+                      <div className="text-sm font-medium text-gray-900">{product.nameAr}</div>
+                      <div className="text-sm text-gray-500">{product.name}</div>
+                      {product.isFeatured && (
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 mt-1">
+                          مميز
+                        </span>
+                      )}
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    {product.category.nameAr}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <div>{formatPrice(product.price, product.currency)}</div>
+                    {product.originalPrice && product.originalPrice > product.price && (
+                      <div className="text-xs text-gray-500 line-through">
+                        {formatPrice(product.originalPrice, product.currency)}
+                      </div>
+                    )}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    {product._count.orders} طلب
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <button
+                      onClick={() => handleToggleStatus('product', product.id, product.isActive)}
+                      disabled={actionLoading === `toggle-product-${product.id}`}
+                      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                        product.isActive
+                          ? 'bg-green-100 text-green-800'
+                          : 'bg-red-100 text-red-800'
+                      } ${
+                        actionLoading === `toggle-product-${product.id}` ? 'opacity-50 cursor-not-allowed' : ''
+                      }`}
+                    >
+                      {actionLoading === `toggle-product-${product.id}` ? 'جاري التحديث...' : (product.isActive ? 'نشط' : 'غير نشط')}
+                    </button>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                    <button
+                      onClick={() => router.push(`/admin/marketplace/products/${product.id}`)}
+                      disabled={actionLoading !== null}
+                      className={`text-blue-600 hover:text-blue-900 ml-4 ${
+                        actionLoading !== null ? 'opacity-50 cursor-not-allowed' : ''
+                      }`}
+                    >
+                      تحرير
+                    </button>
+                    <button
+                      onClick={() => handleDelete('product', product.id, product.nameAr)}
+                      disabled={actionLoading === `delete-product-${product.id}` || actionLoading !== null}
+                      className={`text-red-600 hover:text-red-900 ${
+                        actionLoading !== null ? 'opacity-50 cursor-not-allowed' : ''
+                      }`}
+                    >
+                      {actionLoading === `delete-product-${product.id}` ? 'جاري الحذف...' : 'حذف'}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  )
+}

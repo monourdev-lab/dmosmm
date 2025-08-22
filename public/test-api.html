@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>API Test - Supported Sites</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .result { margin: 10px 0; padding: 10px; border-radius: 5px; }
+        .success { background-color: #d4edda; border: 1px solid #c3e6cb; }
+        .error { background-color: #f8d7da; border: 1px solid #f5c6cb; }
+        .info { background-color: #d1ecf1; border: 1px solid #bee5eb; }
+        pre { background-color: #f8f9fa; padding: 10px; border-radius: 5px; overflow-x: auto; }
+        button { padding: 10px 20px; font-size: 16px; margin: 5px; }
+    </style>
+</head>
+<body>
+    <h1>🧪 API Test - Supported Sites</h1>
+    <button onclick="testSupportedSites()">Test Supported Sites API</button>
+    <button onclick="clearResults()">Clear Results</button>
+    
+    <div id="results"></div>
+
+    <script>
+        const API_BASE_URL = 'https://nehtw.com/api';
+        const API_KEY = 'bXuvzLOYkSLVLWfI2Mm9v8iwTAscJc';
+        
+        function addResult(message, type = 'info') {
+            const div = document.createElement('div');
+            div.className = `result ${type}`;
+            div.innerHTML = message;
+            document.getElementById('results').appendChild(div);
+        }
+        
+        function clearResults() {
+            document.getElementById('results').innerHTML = '';
+        }
+        
+        async function testSupportedSites() {
+            addResult('🔄 Starting supported sites test...', 'info');
+            
+            try {
+                const url = `${API_BASE_URL}/stocksites`;
+                addResult(`📡 Making request to: ${url}`, 'info');
+                
+                const headers = {
+                    'X-Api-Key': API_KEY,
+                    'Content-Type': 'application/json'
+                };
+                addResult(`🔑 Headers: <pre>${JSON.stringify(headers, null, 2)}</pre>`, 'info');
+                
+                const response = await fetch(url, {
+                    method: 'GET',
+                    headers: headers,
+                    mode: 'cors' // Explicitly set CORS mode
+                });
+                
+                addResult(`📊 Response status: ${response.status}`, response.ok ? 'success' : 'error');
+                addResult(`📊 Response OK: ${response.ok}`, response.ok ? 'success' : 'error');
+                addResult(`📊 Response status text: ${response.statusText}`, response.ok ? 'success' : 'error');
+                
+                // Log response headers
+                const responseHeaders = {};
+                response.headers.forEach((value, key) => {
+                    responseHeaders[key] = value;
+                });
+                addResult(`📋 Response headers: <pre>${JSON.stringify(responseHeaders, null, 2)}</pre>`, 'info');
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                const sitesCount = Object.keys(data).filter(key => key !== 'notificationChannel').length;
+                
+                addResult(`✅ Success! Received ${sitesCount} supported sites`, 'success');
+                addResult(`📊 Sample data: <pre>${JSON.stringify(Object.entries(data).slice(0, 3), null, 2)}</pre>`, 'success');
+                
+                // Test if we can access the data structure
+                const testSites = ['shutterstock', 'adobestock', 'freepik'];
+                let validSites = 0;
+                testSites.forEach(site => {
+                    if (data[site] && typeof data[site].active === 'boolean' && typeof data[site].price === 'number') {
+                        validSites++;
+                        addResult(`✅ ${site}: active=${data[site].active}, price=${data[site].price}`, 'success');
+                    } else {
+                        addResult(`❌ ${site}: invalid or missing`, 'error');
+                    }
+                });
+                
+                addResult(`🎯 Final Result: ${validSites}/${testSites.length} test sites valid`, validSites === testSites.length ? 'success' : 'error');
+                
+            } catch (error) {
+                addResult(`❌ Error: ${error.message}`, 'error');
+                addResult(`❌ Error type: ${error.constructor.name}`, 'error');
+                addResult(`❌ Full error: <pre>${JSON.stringify({
+                    name: error.name,
+                    message: error.message,
+                    stack: error.stack
+                }, null, 2)}</pre>`, 'error');
+                
+                // Check if it's a CORS error
+                if (error.message.includes('CORS') || error.message.includes('fetch')) {
+                    addResult('🚨 This might be a CORS (Cross-Origin Resource Sharing) issue!', 'error');
+                    addResult('💡 The API might not allow browser requests from this domain.', 'info');
+                }
+            }
+        }
+    </script>
+</body>
+</html>

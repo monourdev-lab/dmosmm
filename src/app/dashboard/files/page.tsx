@@ -1,0 +1,897 @@
+'use client';
+
+import { useSession } from 'next-auth/react';
+import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import DashboardLayout from '@/components/dashboard/DashboardLayout';
+import { 
+  Download,
+  Search,
+  Filter,
+  FileImage,
+  ExternalLink,
+  Calendar,
+  Tag,
+  RefreshCw,
+  ChevronLeft,
+  ChevronRight,
+  Eye
+} from 'lucide-react';
+import { getUserFiles, redownloadFile } from '@/services/stockApi';
+
+interface UserFile {
+  id: string;
+  title: string;
+  source: string;
+  thumbnail: string;
+  downloadUrl: string;
+  status: string;
+  dateDownloaded: string;
+  format: string;
+  size: string;
+  cost: number;
+  tags?: string[];
+}
+
+export default function FilesPage() {
+  const { data: session, status } = useSession();
+  const router = useRouter();
+  const [files, setFiles] = useState<UserFile[]>([]);
+  const [filteredFiles, setFilteredFiles] = useState<UserFile[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedSource, setSelectedSource] = useState('');
+  const [selectedTag, setSelectedTag] = useState('');
+  const [totalCount, setTotalCount] = useState(0);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(0);
+  const [hasNextPage, setHasNextPage] = useState(false);
+  const [hasPrevPage, setHasPrevPage] = useState(false);
+  const [redownloadingFiles, setRedownloadingFiles] = useState<Set<string>>(new Set());
+  const [readyForDownload, setReadyForDownload] = useState<Map<string, {
+    downloadLink: string;
+    fileName: string;
+  }>>(new Map());
+  const [selectedFileForPreview, setSelectedFileForPreview] = useState<UserFile | null>(null);
+  const [showPreviewModal, setShowPreviewModal] = useState(false);
+
+  const sources = [
+    { value: '', label: 'جميع المصادر' },
+    { value: 'shutterstock', label: 'Shutterstock' },
+    { value: 'adobestock', label: 'Adobe Stock' },
+    { value: 'freepik', label: 'Freepik' },
+    { value: 'istockphoto', label: 'iStock' },
+    { value: 'depositphotos', label: 'Depositphotos' },
+    { value: 'dreamstime', label: 'Dreamstime' },
+    { value: '123rf', label: '123RF' },
+    { value: 'vectorstock', label: 'VectorStock' }
+  ];
+
+  // Source icons mapping
+  const getSourceIcon = (source: string): string => {
+    const iconMap: Record<string, string> = {
+      // Stock Photo Sites
+      'shutterstock': '/icons/shutterstock.png',
+      'adobestock': '/icons/adobestock.png',
+      'adobe stock': '/icons/adobestock.png',
+      'freepik': '/icons/freepik.png',
+      'vfreepik': '/icons/vfreepik.png',
+      'istockphoto': '/icons/istockphoto.png',
+      'istock': '/icons/istockphoto.png',
+      'depositphotos': '/icons/depositphotos.png',
+      'dreamstime': '/icons/dreamstime.png',
+      'vectorstock': '/icons/vectorstock.png',
+      'vecteezy': '/icons/vecteezy.png',
+      'envato': '/icons/envato.png',
+      'rawpixel': '/icons/rawpixel.png',
+      'yellowimages': '/icons/yellowimages.png',
+      'alamy': '/icons/alamy.png',
+      
+      // Design Resources
+      'creativefabrica': '/icons/creativefabrica.png',
+      'creative fabrica': '/icons/creativefabrica.png',
+      'flaticon': '/icons/flaticon.png',
+      'iconscout': '/icons/iconscout.png',
+      'ui8': '/icons/ui8.png',
+      'uihut': '/icons/uihut.png',
+      'craftwork': '/icons/craftwork.png',
+      'deeezy': '/icons/deeezy.png',
+      'designi': '/icons/designi.png',
+      'pixeden': '/icons/pixeden.png',
+      'pixelbuddha': '/icons/pixelbuddha.png',
+      'pixelsquid': '/icons/pixelsquid.png',
+      'mockupcloud': '/icons/mockupcloud.png',
+      
+      // Video/Audio
+      'artgrid': '/icons/artgrid_HD.png',
+      'artlist': '/icons/artlist_footage.png',
+      'motionarray': '/icons/motionarray.png',
+      'motionelements': '/icons/motionelements.png',
+      'storyblocks': '/icons/storyblocks.png',
+      'footagecrate': '/icons/footagecrate.png',
+      'epidemicsound': '/icons/epidemicsound.png',
+      'soundstripe': '/icons/soundstripe.png',
+      
+      // Video variants
+      'vshutter': '/icons/vshutter.png',
+      'vshutter4k': '/icons/vshutter4k.png',
+      'mshutter': '/icons/mshutter.png'
+    };
+    
+    return iconMap[source.toLowerCase()] || '/icons/default.svg';
+  };
+
+  useEffect(() => {
+    if (status === 'loading') return;
+    if (!session) router.push('/login');
+  }, [session, status, router]);
+
+  useEffect(() => {
+    if (session) {
+      // Reset pagination when filters change
+      setFiles([]);
+      setCurrentPage(1);
+      setHasNextPage(false);
+      setHasPrevPage(false);
+      loadFiles(1); // Load from page 1 with new filters
+    }
+  }, [session, selectedSource, selectedTag]);
+
+  useEffect(() => {
+    // Filter files based on search term
+    if (searchTerm) {
+      const filtered = files.filter(file => {
+        const searchLower = searchTerm.toLowerCase();
+        // Create a composite ID for searching (source_imageId)
+        const compositeId = `${file.source}_${file.id}`.toLowerCase();
+        const imageIdFromComposite = file.id;
+        
+        return (
+          file.title.toLowerCase().includes(searchLower) ||
+          file.source.toLowerCase().includes(searchLower) ||
+          compositeId.includes(searchLower) ||
+          (imageIdFromComposite && imageIdFromComposite.toString().includes(searchLower))
+        );
+      });
+      setFilteredFiles(filtered);
+    } else {
+      setFilteredFiles(files);
+    }
+  }, [searchTerm, files]);
+
+  const loadFiles = async (page = 1, isLoadingMore = false) => {
+    try {
+      setIsLoading(true);
+      
+      const response = await getUserFiles(page, 20, selectedSource || undefined, undefined);
+      
+      if (response.success && response.files) {
+        // Transform API response to our interface
+        const transformedFiles: UserFile[] = response.files.map((file: any) => {
+          // Extract file extension from URL
+          const url = file.url || '';
+          let format = 'JPG'; // Default format
+          if (url.includes('vector') || url.includes('svg')) format = 'SVG';
+          else if (url.includes('photo') || url.includes('jpg')) format = 'JPG';
+          else if (url.includes('png')) format = 'PNG';
+          else if (url.includes('eps')) format = 'EPS';
+          
+          // Generate clean title from source and ID
+          const sourceDisplayNames: Record<string, string> = {
+            'shutterstock': 'Shutterstock',
+            'adobestock': 'Adobe Stock', 
+            'adobe stock': 'Adobe Stock',
+            'freepik': 'Freepik',
+            'istockphoto': 'iStock',
+            'istock': 'iStock',
+            'depositphotos': 'Depositphotos',
+            'dreamstime': 'Dreamstime',
+            '123rf': '123RF',
+            'vectorstock': 'VectorStock',
+            'gettyimages': 'Getty Images',
+            'pond5': 'Pond5',
+            'storyblocks': 'Storyblocks'
+          };
+          
+          const sourceDisplay = sourceDisplayNames[file.source.toLowerCase()] || file.source;
+          let title = `${sourceDisplay} - ${file.image_id}`;
+          
+          // If there's additional metadata in the URL, try to extract a better title
+          if (url) {
+            // Try to extract meaningful keywords from the URL path
+            const urlPath = url.toLowerCase();
+            
+            // Look for common patterns that might contain descriptive text
+            const descriptivePatterns = [
+              // Shutterstock: /image-photo/description-text-123456
+              /\/image-(?:photo|vector|illustration)\/([a-zA-Z-]+)-\d+/,
+              // Freepik: /free-photo/description-text_123456.htm
+              /\/(?:free|premium)-(?:photo|vector)\/([a-zA-Z-]+)_\d+/,
+              // Adobe Stock: /images/description-text/123456
+              /\/images\/([a-zA-Z-]+)\/\d+/,
+              // Generic: look for descriptive text before numbers
+              /\/([a-zA-Z-]{3,})-\d+/
+            ];
+            
+            for (const pattern of descriptivePatterns) {
+              const match = urlPath.match(pattern);
+              if (match && match[1]) {
+                const description = match[1]
+                  .replace(/[-_]/g, ' ')  // Replace hyphens/underscores with spaces
+                  .replace(/\b\w/g, (l: string) => l.toUpperCase())  // Title case
+                  .trim();
+                
+                // Only use if it's meaningful (not just generic words)
+                if (description.length > 3 && !['image', 'photo', 'vector', 'stock'].includes(description.toLowerCase())) {
+                  title = `${description} - ${sourceDisplay}`;
+                  break;
+                }
+              }
+            }
+          }
+          
+          // Handle thumbnail URL
+          let validThumbnail = '/placeholder-image.svg';
+          if (file.thumbnail && file.thumbnail.trim()) {
+            // Check if it's a valid URL
+            try {
+              new URL(file.thumbnail);  // This will throw if invalid
+              validThumbnail = file.thumbnail;
+            } catch (e) {
+              console.warn('Invalid thumbnail URL:', file.thumbnail);
+              // For relative URLs or malformed ones, try to construct a valid URL
+              if (file.thumbnail.startsWith('/') || file.thumbnail.startsWith('./')) {
+                validThumbnail = '/placeholder-image.svg';
+              } else if (file.thumbnail.includes('http')) {
+                // Might be a partial URL, try to use it anyway
+                validThumbnail = file.thumbnail;
+              }
+            }
+          }
+          
+          return {
+            id: file.image_id || file.debug_id || Math.random().toString(),
+            title: title,
+            source: file.source || 'unknown',
+            thumbnail: validThumbnail,
+            downloadUrl: file.url || '#',
+            status: file.status || 'ready',
+            dateDownloaded: file.last_download_at || new Date().toISOString(),
+            format: format,
+            size: 'N/A', // Size not provided in API
+            cost: 0, // Cost not provided in this API
+            tags: []
+          };
+        });
+        
+        // If loading more, append to existing files; otherwise, replace
+        if (isLoadingMore) {
+          if (transformedFiles.length > 0) {
+            setFiles(prevFiles => [...prevFiles, ...transformedFiles]);
+          }
+        } else {
+          setFiles(transformedFiles);
+        }
+        
+        // Update pagination info
+        const pagination = response.pagination || {};
+        setTotalCount(response.count || 0);
+        setTotalPages(pagination.totalPages || 0);
+        setHasNextPage(pagination.hasNextPage || false);
+        setHasPrevPage(pagination.hasPrevPage || false);
+        setCurrentPage(page);
+      } else {
+        console.log('No files found or error:', response);
+        if (!isLoadingMore) {
+          setFiles([]);
+          setTotalCount(0);
+          setTotalPages(0);
+          setHasNextPage(false);
+          setHasPrevPage(false);
+        }
+      }
+    } catch (error) {
+      console.error('Error loading files:', error);
+      if (!isLoadingMore) {
+        setFiles([]);
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const loadMoreFiles = () => {
+    if (hasNextPage && !isLoading) {
+      loadFiles(currentPage + 1, true); // Load next page
+    }
+  };
+
+  const refreshFiles = () => {
+    setFiles([]);
+    setCurrentPage(1);
+    loadFiles(1);
+  };
+
+  const handleSourceChange = (source: string) => {
+    setSelectedSource(source);
+    setFiles([]);
+    setCurrentPage(1);
+  };
+
+  // Handle redownload functionality (Step 1: Generate link)
+  const handleRedownload = async (file: UserFile) => {
+    const fileKey = `${file.source}_${file.id}`;
+    
+    // Check if already redownloading
+    if (redownloadingFiles.has(fileKey)) {
+      return;
+    }
+    
+    try {
+      // Add to redownloading set
+      setRedownloadingFiles(prev => new Set(prev).add(fileKey));
+      
+      console.log('🔄 Starting redownload for:', fileKey);
+      
+      // Call redownload API to generate link
+      const result = await redownloadFile(file.source, file.id);
+      
+      if (result.success && 'downloadLink' in result && result.downloadLink) {
+        console.log('✅ Redownload link generated successfully');
+        
+        // Get filename from response or create one
+        const filename = result.fileName || `${file.source}_${file.id}.${file.format.toLowerCase()}`;
+        
+        // Store the download link for step 2
+        setReadyForDownload(prev => new Map(prev).set(fileKey, {
+          downloadLink: result.downloadLink as string, // Type assertion since we checked it exists above
+          fileName: filename
+        }));
+      } else {
+        console.error('❌ Redownload failed:', result.message);
+        alert('❌ فشل في إعادة تحميل الملف: ' + (result.message || 'حدث خطأ غير معروف'));
+      }
+    } catch (error) {
+      console.error('❌ Redownload error:', error);
+      alert('❌ حدث خطأ أثناء إعادة تحميل الملف. يرجى المحاولة مرة أخرى.');
+    } finally {
+      // Remove from redownloading set
+      setRedownloadingFiles(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(fileKey);
+        return newSet;
+      });
+    }
+  };
+
+  // Handle download click (Step 2: Open new tab)
+  const handleDownloadClick = (file: UserFile) => {
+    const fileKey = `${file.source}_${file.id}`;
+    const downloadData = readyForDownload.get(fileKey);
+    
+    if (!downloadData) return;
+    
+    // Open download link in new tab
+    window.open(downloadData.downloadLink, '_blank', 'noopener,noreferrer');
+    
+    console.log('🔄 Download link opened in new tab for:', downloadData.fileName);
+  };
+
+  // Handle preview functionality
+  const handlePreview = (file: UserFile) => {
+    setSelectedFileForPreview(file);
+    setShowPreviewModal(true);
+  };
+
+  const closePreviewModal = () => {
+    setShowPreviewModal(false);
+    setSelectedFileForPreview(null);
+  };
+
+  if (status === 'loading') {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
+      </div>
+    );
+  }
+
+  if (!session) {
+    return null;
+  }
+
+  return (
+    <DashboardLayout>
+      <div className="space-y-6">
+        {/* Header */}
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <h1 className="text-2xl font-bold text-accent-900">الملفات المحملة</h1>
+            <p className="mt-1 text-accent-600">
+              عرض وإدارة جميع الملفات التي قمت بتحميلها
+            </p>
+          </div>
+          
+          <div className="mt-4 lg:mt-0 flex items-center space-x-2 space-x-reverse">
+            <div className="bg-primary-50 px-3 py-2 rounded-lg">
+              <span className="text-sm text-primary-700">المجموع: </span>
+              <span className="font-bold text-primary-900">{totalCount.toLocaleString()} ملف</span>
+            </div>
+            <button
+              onClick={refreshFiles}
+              disabled={isLoading}
+              className="px-3 py-2 bg-white border border-accent-300 text-accent-700 rounded-lg hover:bg-accent-50 disabled:opacity-50"
+            >
+              <RefreshCw className={`${isLoading ? 'animate-spin' : ''}`} size={16} />
+            </button>
+          </div>
+        </div>
+
+        {/* Search and Filters */}
+        <div className="bg-white rounded-lg p-6 shadow-sm border border-accent-200">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* Search */}
+            <div className="relative">
+              <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 text-accent-400" size={20} />
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="البحث في الملفات (العنوان، المصدر، أو الرقم مثل: shutterstock_123456)"
+                className="w-full pr-10 pl-4 py-2 border border-accent-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+              />
+            </div>
+
+            {/* Source Filter */}
+            <div>
+              <select
+                value={selectedSource}
+                onChange={(e) => handleSourceChange(e.target.value)}
+                className="w-full px-4 py-2 border border-accent-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+              >
+                {sources.map(source => (
+                  <option key={source.value} value={source.value}>
+                    {source.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Tag Filter */}
+            <div>
+              <input
+                type="text"
+                value={selectedTag}
+                onChange={(e) => setSelectedTag(e.target.value)}
+                placeholder="البحث بالتاغ..."
+                className="w-full px-4 py-2 border border-accent-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Files Grid */}
+        {isLoading && files.length === 0 ? (
+          <div className="flex items-center justify-center py-12">
+            <div className="text-center">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto mb-4"></div>
+              <p className="text-accent-600">جاري تحميل الملفات...</p>
+            </div>
+          </div>
+        ) : filteredFiles.length === 0 ? (
+          <div className="bg-white rounded-lg p-12 shadow-sm border border-accent-200 text-center">
+            <FileImage className="mx-auto h-12 w-12 text-accent-400 mb-4" />
+            <h3 className="text-lg font-medium text-accent-900 mb-2">لا توجد ملفات</h3>
+            <p className="text-accent-600">
+              {searchTerm || selectedSource || selectedTag 
+                ? 'لم يتم العثور على ملفات تطابق معايير البحث'
+                : 'لم تقم بتحميل أي ملفات بعد'
+              }
+            </p>
+            {!searchTerm && !selectedSource && !selectedTag && (
+              <button
+                onClick={() => router.push('/dashboard/downloads')}
+                className="mt-4 px-6 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600"
+              >
+                ابدأ التحميل
+              </button>
+            )}
+          </div>
+        ) : (
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+              {filteredFiles.map((file) => (
+                <div key={file.id} className="bg-white rounded-lg shadow-sm border border-accent-200 overflow-hidden hover:shadow-md transition-shadow">
+                  {/* Thumbnail */}
+                  <div className="aspect-video bg-accent-100 relative">
+                    {file.thumbnail === '/placeholder-image.svg' ? (
+                      <div className="w-full h-full flex items-center justify-center">
+                        <FileImage className="text-accent-400" size={48} />
+                      </div>
+                    ) : (
+                      <img
+                        src={file.thumbnail}
+                        alt={file.title}
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                          console.warn('Failed to load thumbnail for file:', file.id, file.thumbnail);
+                          const target = e.target as HTMLImageElement;
+                          target.style.display = 'none';
+                          // Show file icon instead
+                          const parent = target.parentElement;
+                          if (parent && !parent.querySelector('.fallback-icon')) {
+                            const fallback = document.createElement('div');
+                            fallback.className = 'fallback-icon w-full h-full flex items-center justify-center';
+                            fallback.innerHTML = '<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-accent-400"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21,15 16,10 5,21"/></svg>';
+                            parent.appendChild(fallback);
+                          }
+                        }}
+                        onLoad={() => {
+                          // Remove any existing fallback when image loads successfully
+                          const parent = (document.activeElement as any)?.parentElement;
+                          const fallback = parent?.querySelector('.fallback-icon');
+                          if (fallback) {
+                            fallback.remove();
+                          }
+                        }}
+                      />
+                    )}
+                    <div className="absolute top-2 left-2 bg-black bg-opacity-70 text-white text-xs px-2 py-1 rounded">
+                      {file.format.toUpperCase()}
+                    </div>
+                    <div className="absolute top-2 right-2 bg-white bg-opacity-90 p-1 rounded">
+                      <img 
+                        src={getSourceIcon(file.source)} 
+                        alt={file.source} 
+                        className="w-5 h-5 object-contain"
+                        onError={(e) => {
+                          // Hide image if icon fails to load
+                          (e.target as HTMLImageElement).style.display = 'none';
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Content */}
+                  <div className="p-4">
+                    <h3 className="font-medium text-accent-900 truncate mb-2" title={file.title}>
+                      {file.title}
+                    </h3>
+                    
+                    <div className="space-y-1 text-sm text-accent-600 mb-4">
+                      <div className="flex items-center justify-between">
+                        <span>المعرف:</span>
+                        <span className="font-mono text-xs bg-accent-100 px-2 py-1 rounded" title={`${file.source}_${file.id}`}>
+                          {file.source}_{file.id}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span>المصدر:</span>
+                        <div className="flex items-center space-x-2 space-x-reverse">
+                          <img 
+                            src={getSourceIcon(file.source)} 
+                            alt={file.source} 
+                            className="w-4 h-4 object-contain"
+                            onError={(e) => {
+                              // Hide image if icon fails to load
+                              (e.target as HTMLImageElement).style.display = 'none';
+                            }}
+                          />
+                          <span className="font-medium">{file.source}</span>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span>الصيغة:</span>
+                        <span>{file.format}</span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span>التاريخ:</span>
+                        <span>{new Date(file.dateDownloaded).toLocaleDateString('ar-SA')}</span>
+                      </div>
+                    </div>
+
+                    {/* Actions */}
+                    <div className="flex space-x-2 space-x-reverse">
+                      {(() => {
+                        const fileKey = `${file.source}_${file.id}`;
+                        const isRedownloading = redownloadingFiles.has(fileKey);
+                        const isReadyForDownload = readyForDownload.has(fileKey);
+                        
+                        if (isRedownloading) {
+                          return (
+                            <button
+                              disabled={true}
+                              className="flex-1 flex items-center justify-center space-x-2 space-x-reverse px-3 py-2 bg-primary-500 text-white text-sm font-medium rounded-lg opacity-50 cursor-not-allowed"
+                            >
+                              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                              <span>جاري الإنشاء...</span>
+                            </button>
+                          );
+                        } else if (isReadyForDownload) {
+                          return (
+                            <button
+                              onClick={() => handleDownloadClick(file)}
+                              className="flex-1 flex items-center justify-center space-x-2 space-x-reverse px-3 py-2 bg-green-500 text-white text-sm font-medium rounded-lg hover:bg-green-600"
+                            >
+                              <ExternalLink size={16} />
+                              <span>اضغط للتحميل</span>
+                            </button>
+                          );
+                        } else {
+                          return (
+                            <button
+                              onClick={() => handleRedownload(file)}
+                              className="flex-1 flex items-center justify-center space-x-2 space-x-reverse px-3 py-2 bg-primary-500 text-white text-sm font-medium rounded-lg hover:bg-primary-600"
+                            >
+                              <Download size={16} />
+                              <span>إعادة التحميل</span>
+                            </button>
+                          );
+                        }
+                      })()}
+                      <button 
+                        onClick={() => handlePreview(file)}
+                        className="flex items-center justify-center p-2 border border-accent-300 text-accent-600 rounded-lg hover:bg-accent-50"
+                        title="معاينة الملف"
+                      >
+                        <Eye size={16} />
+                      </button>
+                    </div>
+
+                    {/* Tags */}
+                    {file.tags && file.tags.length > 0 && (
+                      <div className="mt-3 flex flex-wrap gap-1">
+                        {file.tags.slice(0, 3).map((tag, index) => (
+                          <span
+                            key={index}
+                            className="inline-flex items-center px-2 py-1 text-xs bg-accent-100 text-accent-700 rounded"
+                          >
+                            <Tag size={12} className="ml-1" />
+                            {tag}
+                          </span>
+                        ))}
+                        {file.tags.length > 3 && (
+                          <span className="text-xs text-accent-500">
+                            +{file.tags.length - 3}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Load More */}
+            {hasNextPage ? (
+              <div className="flex justify-center">
+                <button
+                  onClick={loadMoreFiles}
+                  disabled={isLoading}
+                  className="px-6 py-3 bg-primary-500 text-white rounded-lg hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2 space-x-reverse"
+                >
+                  {isLoading ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                      <span>جاري التحميل...</span>
+                    </>
+                  ) : (
+                    <>
+                      <ChevronRight size={16} />
+                      <span>تحميل المزيد</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            ) : files.length > 0 && (
+              <div className="text-center py-6">
+                <p className="text-accent-500 text-sm">تم عرض جميع الملفات المتاحة</p>
+              </div>
+            )}
+          </>
+        )}
+
+        {/* Preview Modal */}
+        {showPreviewModal && selectedFileForPreview && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" onClick={closePreviewModal}>
+            <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+              {/* Modal Header */}
+              <div className="flex items-center justify-between p-6 border-b border-accent-200">
+                <h2 className="text-xl font-bold text-accent-900">معاينة الملف</h2>
+                <button 
+                  onClick={closePreviewModal}
+                  className="p-2 hover:bg-accent-100 rounded-lg transition-colors"
+                >
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+
+              {/* Modal Content */}
+              <div className="p-6">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {/* Image Preview */}
+                  <div className="space-y-4">
+                    <div className="aspect-video bg-accent-100 rounded-lg overflow-hidden relative">
+                      {selectedFileForPreview.thumbnail === '/placeholder-image.svg' ? (
+                        <div className="w-full h-full flex items-center justify-center">
+                          <FileImage className="text-accent-400" size={64} />
+                        </div>
+                      ) : (
+                        <img
+                          src={selectedFileForPreview.thumbnail}
+                          alt={selectedFileForPreview.title}
+                          className="w-full h-full object-contain"
+                          onError={(e) => {
+                            const target = e.target as HTMLImageElement;
+                            target.style.display = 'none';
+                            const parent = target.parentElement;
+                            if (parent && !parent.querySelector('.fallback-icon')) {
+                              const fallback = document.createElement('div');
+                              fallback.className = 'fallback-icon w-full h-full flex items-center justify-center';
+                              fallback.innerHTML = '<div class="text-accent-400 text-center"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21,15 16,10 5,21"/></svg><p class="mt-2 text-sm">فشل تحميل الصورة</p></div>';
+                              parent.appendChild(fallback);
+                            }
+                          }}
+                        />
+                      )}
+                      <div className="absolute top-2 left-2 bg-black bg-opacity-70 text-white text-xs px-2 py-1 rounded">
+                        {selectedFileForPreview.format.toUpperCase()}
+                      </div>
+                      <div className="absolute top-2 right-2 bg-white bg-opacity-90 p-1 rounded">
+                        <img 
+                          src={getSourceIcon(selectedFileForPreview.source)} 
+                          alt={selectedFileForPreview.source} 
+                          className="w-5 h-5 object-contain"
+                          onError={(e) => (e.target as HTMLImageElement).style.display = 'none'}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Quick Actions */}
+                    <div className="flex space-x-2 space-x-reverse">
+                      {(() => {
+                        const fileKey = `${selectedFileForPreview.source}_${selectedFileForPreview.id}`;
+                        const isRedownloading = redownloadingFiles.has(fileKey);
+                        const isReadyForDownload = readyForDownload.has(fileKey);
+                        
+                        if (isRedownloading) {
+                          return (
+                            <button
+                              disabled={true}
+                              className="flex-1 flex items-center justify-center space-x-2 space-x-reverse px-4 py-2 bg-primary-500 text-white text-sm font-medium rounded-lg opacity-50 cursor-not-allowed"
+                            >
+                              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                              <span>جاري الإنشاء...</span>
+                            </button>
+                          );
+                        } else if (isReadyForDownload) {
+                          return (
+                            <button
+                              onClick={() => handleDownloadClick(selectedFileForPreview)}
+                              className="flex-1 flex items-center justify-center space-x-2 space-x-reverse px-4 py-2 bg-green-500 text-white text-sm font-medium rounded-lg hover:bg-green-600"
+                            >
+                              <ExternalLink size={16} />
+                              <span>اضغط للتحميل</span>
+                            </button>
+                          );
+                        } else {
+                          return (
+                            <button
+                              onClick={() => handleRedownload(selectedFileForPreview)}
+                              className="flex-1 flex items-center justify-center space-x-2 space-x-reverse px-4 py-2 bg-primary-500 text-white text-sm font-medium rounded-lg hover:bg-primary-600"
+                            >
+                              <Download size={16} />
+                              <span>إعادة التحميل</span>
+                            </button>
+                          );
+                        }
+                      })()}
+                    </div>
+                  </div>
+
+                  {/* File Details */}
+                  <div className="space-y-6">
+                    <div>
+                      <h3 className="text-lg font-bold text-accent-900 mb-2">
+                        {selectedFileForPreview.title}
+                      </h3>
+                    </div>
+
+                    {/* File Information */}
+                    <div className="bg-accent-50 rounded-lg p-4 space-y-3">
+                      <h4 className="font-medium text-accent-800 mb-3">معلومات الملف</h4>
+                      
+                      <div className="space-y-2 text-sm">
+                        <div className="flex items-center justify-between">
+                          <span className="text-accent-600">المعرف:</span>
+                          <span className="font-mono text-xs bg-white px-2 py-1 rounded border" title={`${selectedFileForPreview.source}_${selectedFileForPreview.id}`}>
+                            {selectedFileForPreview.source}_{selectedFileForPreview.id}
+                          </span>
+                        </div>
+                        
+                        <div className="flex items-center justify-between">
+                          <span className="text-accent-600">المصدر:</span>
+                          <div className="flex items-center space-x-2 space-x-reverse">
+                            <img 
+                              src={getSourceIcon(selectedFileForPreview.source)} 
+                              alt={selectedFileForPreview.source} 
+                              className="w-4 h-4 object-contain"
+                              onError={(e) => (e.target as HTMLImageElement).style.display = 'none'}
+                            />
+                            <span className="font-medium">{selectedFileForPreview.source}</span>
+                          </div>
+                        </div>
+                        
+                        <div className="flex items-center justify-between">
+                          <span className="text-accent-600">الصيغة:</span>
+                          <span className="font-medium">{selectedFileForPreview.format}</span>
+                        </div>
+                        
+                        <div className="flex items-center justify-between">
+                          <span className="text-accent-600">الحالة:</span>
+                          <span className="text-green-600 font-medium">{selectedFileForPreview.status}</span>
+                        </div>
+                        
+                        <div className="flex items-center justify-between">
+                          <span className="text-accent-600">تاريخ التحميل:</span>
+                          <span className="font-medium">
+                            {new Date(selectedFileForPreview.dateDownloaded).toLocaleDateString('ar-SA')}
+                          </span>
+                        </div>
+                        
+                        {selectedFileForPreview.size && selectedFileForPreview.size !== 'N/A' && (
+                          <div className="flex items-center justify-between">
+                            <span className="text-accent-600">الحجم:</span>
+                            <span className="font-medium">{selectedFileForPreview.size}</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Tags */}
+                    {selectedFileForPreview.tags && selectedFileForPreview.tags.length > 0 && (
+                      <div>
+                        <h4 className="font-medium text-accent-800 mb-2">العلامات</h4>
+                        <div className="flex flex-wrap gap-2">
+                          {selectedFileForPreview.tags.map((tag, index) => (
+                            <span
+                              key={index}
+                              className="inline-flex items-center px-3 py-1 text-xs bg-accent-100 text-accent-700 rounded-full"
+                            >
+                              <Tag size={12} className="ml-1" />
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Original URL */}
+                    {selectedFileForPreview.downloadUrl && selectedFileForPreview.downloadUrl !== '#' && (
+                      <div>
+                        <h4 className="font-medium text-accent-800 mb-2">الرابط الأصلي</h4>
+                        <div className="bg-accent-50 p-3 rounded-lg">
+                          <a 
+                            href={selectedFileForPreview.downloadUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-sm text-primary-600 hover:text-primary-700 underline break-all"
+                          >
+                            {selectedFileForPreview.downloadUrl}
+                          </a>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+      </div>
+    </DashboardLayout>
+  );
+}

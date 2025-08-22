@@ -1,0 +1,404 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { useRouter, usePathname } from 'next/navigation';
+import { 
+  LayoutDashboard, Users, Download, Activity, Settings, 
+  LogOut, Menu, X, CreditCard, Shield, ShoppingBag, ChevronLeft, ChevronRight,
+  Lock, Eye
+} from 'lucide-react';
+
+interface AdminLayoutProps {
+  children: React.ReactNode;
+}
+
+interface AdminUser {
+  id: string;
+  name: string;
+  email: string;
+  role: 'ADMIN' | 'SUPER_ADMIN';
+}
+
+export default function AdminLayout({ children }: AdminLayoutProps) {
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(() => {
+    // Initialize from localStorage immediately to prevent flash
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('admin-sidebar-collapsed');
+      return saved !== null ? JSON.parse(saved) : false;
+    }
+    return false;
+  });
+  const [adminUser, setAdminUser] = useState<AdminUser | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const router = useRouter();
+  const pathname = usePathname();
+
+  // Skip layout for login page - moved after all hooks
+  const isLoginPage = pathname === '/admin/login';
+
+  // Navigation items
+  const navigationItems = [
+    {
+      name: 'لوحة التحكم',
+      href: '/admin/dashboard',
+      icon: LayoutDashboard,
+    },
+    {
+      name: 'إدارة المستخدمين',
+      href: '/admin/users',
+      icon: Users,
+    },
+    {
+      name: 'مراقبة التحميلات',
+      href: '/admin/downloads',
+      icon: Download,
+    },
+    {
+      name: 'سجل الأنشطة',
+      href: '/admin/logs',
+      icon: Activity,
+    },
+    {
+      name: 'إدارة الاعتمادات',
+      href: '/admin/credits',
+      icon: CreditCard,
+    },
+    {
+      name: 'إدارة السوق',
+      href: '/admin/marketplace',
+      icon: ShoppingBag,
+      subItems: [
+        {
+          name: 'نظرة عامة',
+          href: '/admin/marketplace/overview',
+        },
+        {
+          name: 'المنتجات والفئات',
+          href: '/admin/marketplace',
+        },
+        {
+          name: 'الطلبات',
+          href: '/admin/marketplace/orders',
+        },
+      ],
+    },
+    {
+      name: 'الأمان والخصوصية',
+      href: '/admin/security',
+      icon: Lock,
+      subItems: [
+        {
+          name: 'مراقبة الأمان',
+          href: '/admin/security/monitoring',
+        },
+        {
+          name: 'سجل الأمان',
+          href: '/admin/security/audit',
+        },
+        {
+          name: 'إدارة الخصوصية',
+          href: '/admin/security/privacy',
+        },
+        {
+          name: 'إعدادات الأمان',
+          href: '/admin/security/settings',
+        },
+      ],
+    },
+    {
+      name: 'إعدادات النظام',
+      href: '/admin/settings',
+      icon: Settings,
+      adminOnly: true,
+    },
+  ];
+
+  // Save collapsed state to localStorage when it changes
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('admin-sidebar-collapsed', JSON.stringify(isCollapsed));
+    }
+  }, [isCollapsed]);
+
+  const toggleCollapse = () => {
+    setIsCollapsed(!isCollapsed);
+  };
+
+  useEffect(() => {
+    // Skip auth check for login page
+    if (isLoginPage) {
+      setIsLoading(false);
+      return;
+    }
+
+    const checkAuth = async () => {
+      const token = localStorage.getItem('adminToken');
+      
+      if (!token) {
+        router.push('/admin/login');
+        return;
+      }
+
+      try {
+        // Decode JWT token to get user info
+        const tokenParts = token.split('.');
+        if (tokenParts.length !== 3) {
+          throw new Error('Invalid token format');
+        }
+        
+        const payload = JSON.parse(atob(tokenParts[1]));
+        
+        // Check if token is expired
+        if (payload.exp && payload.exp < Date.now() / 1000) {
+          throw new Error('Token expired');
+        }
+        
+        // Verify user has admin role
+        if (payload.role === 'ADMIN' || payload.role === 'SUPER_ADMIN') {
+          setAdminUser({
+            id: payload.userId,
+            email: payload.email,
+            name: payload.name || payload.email.split('@')[0],
+            role: payload.role
+          });
+        } else {
+          localStorage.removeItem('adminToken');
+          router.push('/admin/login');
+        }
+      } catch (error) {
+        localStorage.removeItem('adminToken');
+        router.push('/admin/login');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    checkAuth();
+  }, [router, isLoginPage]);
+
+  const handleLogout = () => {
+    localStorage.removeItem('adminToken');
+    router.push('/admin/login');
+  };
+
+  // Return children directly for login page
+  if (isLoginPage) {
+    return <>{children}</>;
+  }
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gray-100 flex items-center justify-center">
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+          <span className="text-gray-600">جاري التحميل...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (!adminUser) {
+    return null;
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-100 flex" dir="rtl">
+      {/* Mobile sidebar overlay */}
+      {sidebarOpen && (
+        <div 
+          className="fixed inset-0 bg-gray-600 bg-opacity-75 z-20 lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
+      {/* Sidebar */}
+      <div className={`
+        fixed inset-y-0 right-0 z-30 bg-white shadow-lg transform transition-all duration-300 ease-in-out 
+        lg:fixed lg:translate-x-0 flex flex-col h-screen
+        ${isCollapsed ? 'w-16' : 'w-64'}
+        ${sidebarOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0'}
+      `}>
+        <div className={`flex items-center h-16 bg-blue-600 flex-shrink-0 ${
+          isCollapsed ? 'justify-center px-2' : 'justify-between px-6'
+        }`}>
+          <div className={`flex items-center ${
+            isCollapsed ? '' : 'gap-3'
+          }`}>
+            <Shield className="w-8 h-8 text-white" />
+            {!isCollapsed && (
+              <span className="text-white font-bold text-lg">لوحة الإدارة</span>
+            )}
+          </div>
+          {!isCollapsed && (
+            <>
+              <button
+                onClick={toggleCollapse}
+                className="hidden lg:flex p-1 text-white hover:text-gray-200 hover:bg-blue-500 rounded"
+                title="طي الشريط الجانبي"
+              >
+                <ChevronRight size={20} />
+              </button>
+              <button
+                onClick={() => setSidebarOpen(false)}
+                className="lg:hidden text-white hover:text-gray-200"
+              >
+                <X className="w-6 h-6" />
+              </button>
+            </>
+          )}
+        </div>
+
+        {/* Admin info */}
+        {!isCollapsed && (
+          <div className="p-6 border-b border-gray-200 flex-shrink-0">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
+                <span className="text-blue-600 font-semibold text-sm">
+                  {adminUser.name.charAt(0)}
+                </span>
+              </div>
+              <div>
+                <h3 className="font-medium text-gray-900">{adminUser.name}</h3>
+                <p className="text-sm text-gray-500">{adminUser.email}</p>
+                <p className="text-xs text-blue-600 font-medium">
+                  {adminUser.role === 'SUPER_ADMIN' ? 'مدير عام' : 'مدير'}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+        {isCollapsed && (
+          <div className="p-2 border-b border-gray-200 flex-shrink-0 flex justify-center">
+            <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center" title={adminUser.name}>
+              <span className="text-blue-600 font-semibold text-sm">
+                {adminUser.name.charAt(0)}
+              </span>
+            </div>
+          </div>
+        )}
+
+        {/* Navigation */}
+        <nav className="mt-6 px-3 flex-1 min-h-0 overflow-y-auto">
+          <ul className="space-y-1 pb-4">
+            {navigationItems.map((item) => {
+              // Hide admin-only items for regular admins
+              if (item.adminOnly && adminUser.role !== 'SUPER_ADMIN') {
+                return null;
+              }
+
+              const isActive = pathname === item.href;
+              const Icon = item.icon;
+
+              return (
+                <li key={item.href}>
+                  <button
+                    onClick={() => {
+                      router.push(item.href);
+                      setSidebarOpen(false);
+                    }}
+                    className={`group w-full flex items-center rounded-lg text-sm font-medium transition-all duration-200 text-right relative ${
+                      isCollapsed ? 'px-2 py-3 justify-center' : 'px-3 py-2 gap-3'
+                    } ${
+                      isActive 
+                        ? 'bg-blue-50 text-blue-700 border-l-4 border-blue-700' 
+                        : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                    }`}
+                    title={isCollapsed ? item.name : ''}
+                  >
+                    <Icon className={`w-5 h-5 ${isCollapsed ? '' : 'flex-shrink-0'}`} />
+                    {!isCollapsed && <span>{item.name}</span>}
+                    
+                    {/* Tooltip for collapsed state */}
+                    {isCollapsed && (
+                      <div className="absolute right-14 bg-gray-800 text-white text-xs rounded py-1 px-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none z-50 whitespace-nowrap">
+                        {item.name}
+                        <div className="absolute right-0 top-1/2 transform translate-x-full -translate-y-1/2 border-4 border-transparent border-r-gray-800"></div>
+                      </div>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+
+        {/* Expand Button for Collapsed State */}
+        {isCollapsed && (
+          <div className="p-2 border-t border-gray-200 flex-shrink-0">
+            <button
+              onClick={toggleCollapse}
+              className="group flex items-center justify-center w-full px-2 py-3 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition-all duration-200 relative"
+              title="توسيع الشريط الجانبي"
+            >
+              <ChevronLeft size={18} />
+              
+              {/* Tooltip for expand button */}
+              <div className="absolute right-14 bg-gray-800 text-white text-xs rounded py-1 px-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none z-50 whitespace-nowrap">
+                توسيع الشريط الجانبي
+                <div className="absolute right-0 top-1/2 transform translate-x-full -translate-y-1/2 border-4 border-transparent border-r-gray-800"></div>
+              </div>
+            </button>
+          </div>
+        )}
+
+        {/* Logout button */}
+        <div className="p-3 border-t border-gray-200 flex-shrink-0">
+          <button
+            onClick={handleLogout}
+            className={`group w-full flex items-center rounded-lg text-sm font-medium text-red-600 hover:bg-red-50 transition-all duration-200 relative ${
+              isCollapsed ? 'px-2 py-3 justify-center' : 'px-3 py-2 gap-3'
+            }`}
+            title={isCollapsed ? 'تسجيل الخروج' : ''}
+          >
+            <LogOut className={`w-5 h-5 ${isCollapsed ? '' : 'flex-shrink-0'}`} />
+            {!isCollapsed && <span>تسجيل الخروج</span>}
+            
+            {/* Tooltip for collapsed state */}
+            {isCollapsed && (
+              <div className="absolute right-14 bg-gray-800 text-white text-xs rounded py-1 px-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none z-50 whitespace-nowrap">
+                تسجيل الخروج
+                <div className="absolute right-0 top-1/2 transform translate-x-full -translate-y-1/2 border-4 border-transparent border-r-gray-800"></div>
+              </div>
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* Main content */}
+      <div className={`flex-1 flex flex-col min-w-0 overflow-hidden transition-all duration-300 ${
+        isCollapsed ? 'lg:mr-16' : 'lg:mr-64'
+      }`}>
+        {/* Top bar - Sticky */}
+        <div className="bg-white shadow-sm border-b border-gray-200 flex-shrink-0 sticky top-0 z-20">
+          <div className="px-4 lg:px-6 py-4 flex items-center justify-between">
+            <button
+              onClick={() => setSidebarOpen(true)}
+              className="lg:hidden text-gray-500 hover:text-gray-700 p-2 rounded-lg hover:bg-gray-100"
+            >
+              <Menu className="w-6 h-6" />
+            </button>
+            
+            <div className="flex-1 text-right">
+              <h1 className="text-xl lg:text-2xl font-semibold text-gray-900 truncate">
+                {navigationItems.find(item => item.href === pathname)?.name || 'لوحة الإدارة'}
+              </h1>
+            </div>
+            
+            <div className="hidden lg:flex items-center gap-4 flex-shrink-0">
+              <span className="text-sm text-gray-500">مرحباً،</span>
+              <span className="text-sm font-medium text-gray-900 truncate max-w-32" title={adminUser.name}>{adminUser.name}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Page content */}
+        <main className="flex-1 p-4 lg:p-6 overflow-y-auto min-h-0">
+          <div className="max-w-full">
+            {children}
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,27 @@
+{
+  "name": "دكان مصمم - DokanMosmm",
+  "short_name": "دكان مصمم",
+  "description": "أول منصة عربية لتحميل الملفات التصميمية من أشهر المواقع العالمية",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0ea5e9",
+  "orientation": "portrait",
+  "lang": "ar",
+  "dir": "rtl",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "48x48",
+      "type": "image/x-icon"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ],
+  "categories": ["design", "tools", "productivity"],
+  "scope": "/",
+  "prefer_related_applications": false
+}
