@@ -87,34 +87,41 @@ interface AuditLogData {
     hasNext: boolean;
     hasPrev: boolean;
   };
-  summary: {
-    totalEvents: number;
-    eventTypeStats: Record<string, number>;
-    severityStats: {
-      critical: number;
-      high: number;
-      medium: number;
-      low: number;
-    };
-    topAdmins: Array<{
-      admin: {
-        id: string;
-        name: string;
-        email: string;
+      summary: {
+        totalEvents: number;
+        actionStats: Record<string, number>;
+        adminActivityStats: Record<string, number>;
+        topAdmins: Array<{
+          admin: {
+            id: string;
+            name: string;
+            email: string;
+          };
+          eventCount: number;
+        }>;
+        recentEvents: Array<{
+          id: string;
+          action: string;
+          details: string;
+          createdAt: string;
+          admin?: {
+            name: string;
+            email: string;
+          };
+        }>;
+        criticalEvents: Array<{
+          id: string;
+          eventType: string;
+          severity: string;
+          description: string;
+          createdAt: string;
+          admin?: {
+            id: string;
+            name: string;
+            email: string;
+          };
+        }>;
       };
-      eventCount: number;
-    }>;
-    criticalEvents: Array<{
-      id: string;
-      eventType: string;
-      description: string;
-      createdAt: string;
-      admin?: {
-        name: string;
-        email: string;
-      };
-    }>;
-  };
   filters: {
     availableAdmins: Array<{
       id: string;
@@ -585,8 +592,8 @@ export default function SecurityPage() {
         return;
       }
 
-      // Fetch real security dashboard data
-      const response = await fetch('/api/admin/security/dashboard', {
+      // Fetch real security dashboard data from our new API
+      const response = await fetch('/api/security/dashboard?timeframe=24h', {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -598,18 +605,35 @@ export default function SecurityPage() {
 
       const data = await response.json();
       if (data.success) {
+        const overview = data.data.overview;
+        const recentActivity = data.data.recentActivity;
+        
         setSecurityStats({
-          totalLoginAttempts: data.data.totalLoginAttempts,
-          failedLogins: data.data.failedLogins,
-          activeAdminSessions: data.data.activeAdminSessions,
-          suspiciousActivities: data.data.suspiciousActivities,
-          blockedIPs: data.data.blockedIPs,
-          twoFactorEnabled: data.data.twoFactorEnabled,
-          dataExportRequests: data.data.dataExportRequests,
-          gdprRequests: data.data.gdprRequests
+          totalLoginAttempts: overview.totalEvents,
+          failedLogins: overview.blockedRequests,
+          activeAdminSessions: overview.activeThreats,
+          suspiciousActivities: overview.criticalAlerts,
+          blockedIPs: overview.activeThreats,
+          twoFactorEnabled: 0, // TODO: Implement 2FA counting
+          dataExportRequests: 0, // TODO: Implement data export counting
+          gdprRequests: 0 // TODO: Implement GDPR request counting
         });
 
-        setRecentEvents(data.data.recentEvents || []);
+        // Convert security events to expected format
+        const formattedEvents = recentActivity.map((event: any) => ({
+          id: event.id,
+          type: event.type.toLowerCase().replace('_', '_'),
+          severity: event.severity.toLowerCase(),
+          description: event.description,
+          ipAddress: event.ipAddress,
+          userAgent: 'Unknown', // Not available in security events
+          userId: undefined,
+          adminId: undefined,
+          timestamp: event.timestamp,
+          status: event.status.toLowerCase()
+        }));
+        
+        setRecentEvents(formattedEvents);
       }
 
       // Fetch data for active tab if needed
@@ -1610,7 +1634,7 @@ export default function SecurityPage() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-gray-600">أحداث حرجة</p>
-                <p className="text-2xl font-semibold text-gray-900">{auditData.summary.severityStats.critical}</p>
+                <p className="text-2xl font-semibold text-gray-900">{auditData.summary.actionStats?.security_violation || 0}</p>
               </div>
               <div className="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
                 <AlertTriangle className="w-6 h-6 text-red-600" />
@@ -1634,7 +1658,7 @@ export default function SecurityPage() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-gray-600">أحداث أمنية</p>
-                <p className="text-2xl font-semibold text-gray-900">{auditData.summary.eventTypeStats.security_violation || 0}</p>
+                <p className="text-2xl font-semibold text-gray-900">{auditData.summary.actionStats?.security_violation || 0}</p>
               </div>
               <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
                 <Shield className="w-6 h-6 text-orange-600" />
@@ -1772,7 +1796,7 @@ export default function SecurityPage() {
         </div>
 
         {/* Critical Events Sidebar */}
-        {auditData.summary.criticalEvents.length > 0 && (
+        {auditData.summary.criticalEvents && auditData.summary.criticalEvents.length > 0 && (
           <div className="bg-white rounded-lg shadow-sm border">
             <div className="p-6 border-b border-gray-200">
               <h3 className="text-lg font-medium text-gray-900 flex items-center gap-2">

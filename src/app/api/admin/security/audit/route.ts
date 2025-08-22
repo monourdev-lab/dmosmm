@@ -137,6 +137,21 @@ export async function GET(request: NextRequest) {
             select: { name: true, email: true }
           }
         }
+      }),
+      
+      // Critical events (security violations, etc.)
+      prisma.adminLog.findMany({
+        where: {
+          createdAt: { gte: startDate },
+          action: { in: ['security_violation', 'data_deletion', 'permission_changed', 'system_config_changed'] }
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 5,
+        include: {
+          admin: {
+            select: { id: true, name: true, email: true }
+          }
+        }
       })
     ]);
 
@@ -192,7 +207,15 @@ export async function GET(request: NextRequest) {
           actionStats,
           adminActivityStats,
           topAdmins: topAdmins.filter(t => t.admin),
-          recentEvents: summaryStats[3]
+          recentEvents: summaryStats[3],
+          criticalEvents: summaryStats[4].map(event => ({
+            id: event.id,
+            eventType: event.action,
+            severity: 'critical',
+            description: event.details,
+            admin: event.admin,
+            createdAt: event.createdAt
+          }))
         },
         filters: {
           availableAdmins: adminsList,

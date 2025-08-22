@@ -64,6 +64,12 @@ model User {
   plan               Plan?               @relation(fields: [planId], references: [id])
   userSubscriptions  UserSubscription[]
   activities         UserActivity[]
+  securityEvents     SecurityEvent[]
+  errorLogs          ErrorLog[]
+  ipBlacklists       IpBlacklist[]
+  passwordHistory    PasswordHistory[]
+  securitySessions   SecuritySession[]
+  announcements      Announcement[]      @relation("AnnouncementCreator")
 }
 
 model VerificationToken {
@@ -345,4 +351,205 @@ enum ActivityType {
   API_ACCESS
   SEARCH
   PAGE_VIEW
+}
+
+// ============= SECURITY MONITORING TABLES =============
+
+model SecurityEvent {
+  id          String             @id @default(cuid())
+  eventType   SecurityEventType
+  severity    SecuritySeverity   @default(MEDIUM)
+  userId      String?
+  ipAddress   String
+  userAgent   String
+  resource    String?            // API endpoint or resource accessed
+  action      String             // Action attempted
+  allowed     Boolean            // Whether the action was allowed
+  reason      String?            // Reason for blocking (if blocked)
+  metadata    Json?              // Additional context data
+  createdAt   DateTime           @default(now())
+  user        User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([eventType])
+  @@index([severity])
+  @@index([ipAddress])
+  @@index([createdAt])
+  @@index([userId])
+  @@map("security_events")
+}
+
+model ErrorLog {
+  id          String           @id @default(cuid())
+  level       ErrorLevel       @default(ERROR)
+  message     String
+  code        String?
+  statusCode  Int?
+  userId      String?
+  ipAddress   String
+  userAgent   String
+  endpoint    String
+  method      String
+  stack       String?
+  details     Json?
+  severity    SecuritySeverity @default(MEDIUM)
+  resolved    Boolean          @default(false)
+  resolvedAt  DateTime?
+  resolvedBy  String?
+  createdAt   DateTime         @default(now())
+  user        User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([level])
+  @@index([severity])
+  @@index([endpoint])
+  @@index([createdAt])
+  @@index([resolved])
+  @@map("error_logs")
+}
+
+model IpBlacklist {
+  id          String    @id @default(cuid())
+  ipAddress   String    @unique
+  reason      String
+  blockedUntil DateTime?
+  adminId     String
+  isActive    Boolean   @default(true)
+  attempts    Int       @default(0)
+  lastAttempt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  admin       User      @relation(fields: [adminId], references: [id])
+
+  @@index([ipAddress])
+  @@index([isActive])
+  @@index([blockedUntil])
+  @@map("ip_blacklist")
+}
+
+model PasswordHistory {
+  id           String   @id @default(cuid())
+  userId       String
+  passwordHash String
+  createdAt    DateTime @default(now())
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([createdAt])
+  @@map("password_history")
+}
+
+model SecurityConfig {
+  id              String   @id @default(cuid())
+  key             String   @unique
+  value           String
+  description     String?
+  category        String   @default("general")
+  isActive        Boolean  @default(true)
+  lastModified    DateTime @updatedAt
+  modifiedBy      String?
+  validationRules Json?    // JSON schema for value validation
+
+  @@index([category])
+  @@index([isActive])
+  @@map("security_config")
+}
+
+model SecuritySession {
+  id           String    @id @default(cuid())
+  userId       String
+  sessionToken String    @unique
+  ipAddress    String
+  userAgent    String
+  isActive     Boolean   @default(true)
+  lastActivity DateTime  @default(now())
+  expiresAt    DateTime
+  createdAt    DateTime  @default(now())
+  revokedAt    DateTime?
+  revokedBy    String?
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([sessionToken])
+  @@index([isActive])
+  @@index([expiresAt])
+  @@map("security_sessions")
+}
+
+model Announcement {
+  id          String            @id @default(cuid())
+  title       String
+  content     String
+  type        AnnouncementType  @default(INFO)
+  priority    AnnouncementPriority @default(MEDIUM)
+  targetRole  Role?             // null means all users
+  isActive    Boolean           @default(true)
+  publishAt   DateTime?         // Schedule for future publishing
+  expiresAt   DateTime?         // Auto-hide after this date
+  createdBy   String            // Admin user ID
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  viewCount   Int               @default(0)
+  clickCount  Int               @default(0)
+  
+  creator     User              @relation("AnnouncementCreator", fields: [createdBy], references: [id])
+  
+  @@index([type])
+  @@index([priority])
+  @@index([isActive])
+  @@index([publishAt])
+  @@index([expiresAt])
+  @@map("announcements")
+}
+
+enum AnnouncementType {
+  INFO
+  WARNING
+  SUCCESS
+  ERROR
+  MAINTENANCE
+  UPDATE
+  PROMOTION
+}
+
+enum AnnouncementPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum SecurityEventType {
+  LOGIN_SUCCESS
+  LOGIN_FAILED
+  LOGIN_BLOCKED
+  RATE_LIMIT_EXCEEDED
+  RATE_LIMIT_BLOCKED
+  IP_BLOCKED
+  SUSPICIOUS_ACTIVITY
+  BRUTE_FORCE_DETECTED
+  CSRF_VIOLATION
+  XSS_ATTEMPT
+  SQL_INJECTION_ATTEMPT
+  FILE_ACCESS_VIOLATION
+  UNAUTHORIZED_ACCESS
+  ADMIN_ACTION
+  PASSWORD_CHANGED
+  ACCOUNT_LOCKED
+  SESSION_HIJACK_ATTEMPT
+  API_ABUSE
+  MALICIOUS_REQUEST
+}
+
+enum SecuritySeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum ErrorLevel {
+  DEBUG
+  INFO
+  WARN
+  ERROR
+  FATAL
 }

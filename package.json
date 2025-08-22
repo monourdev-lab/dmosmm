@@ -34,6 +34,7 @@
     "dompurify": "^3.2.6",
     "express-validator": "^7.2.1",
     "helmet": "^8.1.0",
+    "isomorphic-dompurify": "^2.26.0",
     "jsonwebtoken": "^9.0.2",
     "lucide-react": "^0.298.0",
     "moment-hijri": "^3.0.0",

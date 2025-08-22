@@ -21,6 +21,7 @@ import {
 import { getSupportedSites } from '@/services/stockApi';
 import { formatArabicDate } from '@/lib/dateUtils';
 import SiteLogo from '@/components/ui/SiteLogo';
+import AnnouncementBanner from '@/components/AnnouncementBanner';
 
 export default function DashboardPage() {
   console.log('💫 DashboardPage component mounted/rendered!');
@@ -253,6 +254,9 @@ export default function DashboardPage() {
             </div>
           </div>
         </div>
+
+        {/* Announcements */}
+        <AnnouncementBanner className="mb-6" maxAnnouncements={2} />
 
         {/* Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
