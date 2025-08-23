@@ -142,7 +142,7 @@ export async function DELETE(
     // Prevent deleting super admin users
     if (user.role === 'SUPER_ADMIN') {
       return NextResponse.json(
-        { error: 'Cannot delete super admin users' },
+        { error: 'Cannot delete super admin users. SUPER_ADMIN accounts are protected for system security.' },
         { status: 403 }
       );
     }
@@ -150,14 +150,117 @@ export async function DELETE(
     // Prevent admin from deleting themselves
     if (user.id === adminUser.id) {
       return NextResponse.json(
-        { error: 'Cannot delete your own account' },
+        { error: 'Cannot delete your own account. Please ask another admin to delete your account if needed.' },
         { status: 403 }
       );
     }
 
-    // Delete user and all related records (cascade)
-    await prisma.user.delete({
-      where: { id: userId }
+    // Handle related records before deletion to avoid foreign key constraint violations
+    await prisma.$transaction(async (tx) => {
+      // Delete or update related records that reference this user
+      
+      // 1. Delete credit transactions
+      await tx.creditTransaction.deleteMany({
+        where: { userId: userId }
+      });
+      
+      // 2. Delete downloads
+      await tx.download.deleteMany({
+        where: { userId: userId }
+      });
+      
+      // 3. Delete user subscriptions
+      await tx.userSubscription.deleteMany({
+        where: { userId: userId }
+      });
+      
+      // 4. Delete marketplace orders
+      await tx.marketplaceOrder.deleteMany({
+        where: { userId: userId }
+      });
+      
+      // 5. Handle AdminLog records where this user is the admin
+      // We can't delete these as they're audit logs, so we'll set adminId to null or a system account
+      // First, check if there are any admin logs by this user
+      const adminLogsCount = await tx.adminLog.count({
+        where: { adminId: userId }
+      });
+      
+      if (adminLogsCount > 0) {
+        // Instead of deleting admin logs (which would lose audit trail),
+        // we'll set the adminId to null to preserve audit history
+        // Get all admin logs to update their details
+        const adminLogs = await tx.adminLog.findMany({
+          where: { adminId: userId },
+          select: { id: true, details: true }
+        });
+        
+        // Update each log individually to append the deletion notice
+        for (const log of adminLogs) {
+          await tx.adminLog.update({
+            where: { id: log.id },
+            data: {
+              adminId: null,
+              details: log.details + ' [ADMIN USER DELETED]'
+            }
+          });
+        }
+      }
+      
+      // 6. Handle AdminLog records where this user is the target
+      await tx.adminLog.deleteMany({
+        where: { targetUserId: userId }
+      });
+      
+      // 7. Delete user activities
+      await tx.userActivity.deleteMany({
+        where: { userId: userId }
+      });
+      
+      // 8. Delete security events
+      await tx.securityEvent.deleteMany({
+        where: { userId: userId }
+      });
+      
+      // 9. Delete error logs
+      await tx.errorLog.deleteMany({
+        where: { userId: userId }
+      });
+      
+      // 10. Delete IP blacklist entries (if user is admin)
+      await tx.ipBlacklist.deleteMany({
+        where: { adminId: userId }
+      });
+      
+      // 11. Delete password history
+      await tx.passwordHistory.deleteMany({
+        where: { userId: userId }
+      });
+      
+      // 12. Delete security sessions
+      await tx.securitySession.deleteMany({
+        where: { userId: userId }
+      });
+      
+      // 13. Delete announcements created by this user
+      await tx.announcement.deleteMany({
+        where: { createdBy: userId }
+      });
+      
+      // 14. Delete NextAuth sessions
+      await tx.session.deleteMany({
+        where: { userId: userId }
+      });
+      
+      // 15. Delete NextAuth accounts
+      await tx.account.deleteMany({
+        where: { userId: userId }
+      });
+      
+      // 16. Finally, delete the user
+      await tx.user.delete({
+        where: { id: userId }
+      });
     });
 
     return NextResponse.json({

@@ -69,8 +69,6 @@ export async function POST(
       // Log admin action
       await tx.adminLog.create({
         data: {
-          adminId,
-          targetUserId: userId,
           action: 'CREDIT_ADDED',
           details: JSON.stringify({
             amount: validatedData.amount,
@@ -80,7 +78,13 @@ export async function POST(
           }),
           ipAddress: request.headers.get('x-forwarded-for') || 
                      request.headers.get('x-real-ip') || 
-                     'unknown'
+                     'unknown',
+          admin: {
+            connect: { id: adminId }
+          },
+          targetUser: {
+            connect: { id: userId }
+          }
         }
       });
 

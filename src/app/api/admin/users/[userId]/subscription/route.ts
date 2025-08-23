@@ -111,8 +111,6 @@ export async function POST(
     // Log admin action
     await prisma.adminLog.create({
       data: {
-        adminId: adminUser.id,
-        targetUserId: userId,
         action: 'SUBSCRIPTION_ASSIGNED',
         details: JSON.stringify({
           planName,
@@ -123,7 +121,13 @@ export async function POST(
         }),
         ipAddress: request.headers.get('x-forwarded-for') || 
                   request.headers.get('x-real-ip') || 
-                  'unknown'
+                  'unknown',
+        admin: {
+          connect: { id: adminUser.id }
+        },
+        targetUser: {
+          connect: { id: userId }
+        }
       }
     });
 
@@ -231,8 +235,6 @@ export async function PUT(
     // Log admin action
     await prisma.adminLog.create({
       data: {
-        adminId: adminUser.id,
-        targetUserId: userId,
         action: `SUBSCRIPTION_${action.toUpperCase()}`,
         details: JSON.stringify({
           subscriptionId: activeSubscription.id,
@@ -241,7 +243,13 @@ export async function PUT(
         }),
         ipAddress: request.headers.get('x-forwarded-for') || 
                   request.headers.get('x-real-ip') || 
-                  'unknown'
+                  'unknown',
+        admin: {
+          connect: { id: adminUser.id }
+        },
+        targetUser: {
+          connect: { id: userId }
+        }
       }
     });
 

@@ -110,6 +110,23 @@ export default function AdminUsersPage() {
     limit: 20
   });
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+  
+  // User creation modal state
+  const [showCreateUserModal, setShowCreateUserModal] = useState(false);
+  const [newUserData, setNewUserData] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    password: '',
+    role: 'USER' as 'USER' | 'ADMIN' | 'SUPER_ADMIN',
+    credits: '100'
+  });
+  const [isCreatingUser, setIsCreatingUser] = useState(false);
+  
+  // Role change modal state
+  const [showRoleModal, setShowRoleModal] = useState(false);
+  const [newRole, setNewRole] = useState<'USER' | 'ADMIN' | 'SUPER_ADMIN'>('USER');
+  const [roleChangeReason, setRoleChangeReason] = useState('');
 
   useEffect(() => {
     // Check if admin token exists
@@ -187,6 +204,95 @@ export default function AdminUsersPage() {
       setError('خطأ في الاتصال بالخادم');
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  // Create new user handler
+  const handleCreateUser = async () => {
+    if (!newUserData.name || !newUserData.email || !newUserData.password) {
+      alert('يرجى ملء جميع الحقول المطلوبة');
+      return;
+    }
+
+    setIsCreatingUser(true);
+    try {
+      const token = localStorage.getItem('adminToken');
+      const response = await fetch('/api/admin/users', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          name: newUserData.name,
+          email: newUserData.email,
+          phone: newUserData.phone || null,
+          password: newUserData.password,
+          role: newUserData.role,
+          credits: parseInt(newUserData.credits) || 0
+        })
+      });
+
+      const data = await response.json();
+      
+      if (response.ok && data.success) {
+        setShowCreateUserModal(false);
+        setNewUserData({
+          name: '',
+          email: '',
+          phone: '',
+          password: '',
+          role: 'USER',
+          credits: '100'
+        });
+        await fetchUsers();
+        alert(`تم إنشاء المستخدم ${data.data.name} بنجاح`);
+      } else {
+        alert(data.error || 'خطأ في إنشاء المستخدم');
+      }
+    } catch (error) {
+      console.error('User creation error:', error);
+      alert('خطأ في الاتصال بالخادم');
+    } finally {
+      setIsCreatingUser(false);
+    }
+  };
+
+  // Change user role handler
+  const handleChangeRole = async () => {
+    if (!selectedUser) return;
+
+    setActionLoading(true);
+    try {
+      const token = localStorage.getItem('adminToken');
+      const response = await fetch(`/api/admin/users/${selectedUser.id}/role`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          role: newRole,
+          reason: roleChangeReason || 'تغيير الدور من لوحة الإدارة'
+        })
+      });
+
+      const data = await response.json();
+      
+      if (response.ok && data.success) {
+        setShowRoleModal(false);
+        setRoleChangeReason('');
+        setSelectedUser(null);
+        await fetchUsers();
+        alert(`تم تغيير دور المستخدم إلى ${newRole === 'ADMIN' ? 'مدير' : newRole === 'SUPER_ADMIN' ? 'مدير عام' : 'مستخدم'}`);
+      } else {
+        alert(data.error || 'خطأ في تغيير دور المستخدم');
+      }
+    } catch (error) {
+      console.error('Role change error:', error);
+      alert('خطأ في الاتصال بالخادم');
+    } finally {
+      setActionLoading(false);
     }
   };
 
@@ -900,6 +1006,22 @@ export default function AdminUsersPage() {
               <p className="text-2xl font-bold text-gray-900">{stats?.newUsersToday || 0}</p>
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Header Actions */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <h2 className="text-2xl font-bold text-gray-900">إدارة المستخدمين</h2>
+        </div>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setShowCreateUserModal(true)}
+            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+          >
+            <Plus className="w-5 h-5" />
+            إضافة مستخدم جديد
+          </button>
         </div>
       </div>
 
@@ -1745,6 +1867,145 @@ export default function AdminUsersPage() {
                   className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {actionLoading ? 'جاري الحذف...' : 'حذف المستخدمين'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Create User Modal */}
+      {showCreateUserModal && (
+        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50 flex items-center justify-center">
+          <div className="bg-white p-6 rounded-lg shadow-xl max-w-md w-full mx-4">
+            <h3 className="text-lg font-semibold text-gray-900 mb-4">
+              إضافة مستخدم جديد
+            </h3>
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    الاسم *
+                  </label>
+                  <input
+                    type="text"
+                    value={newUserData.name}
+                    onChange={(e) => setNewUserData({ ...newUserData, name: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder="اسم المستخدم"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    البريد الإلكتروني *
+                  </label>
+                  <input
+                    type="email"
+                    value={newUserData.email}
+                    onChange={(e) => setNewUserData({ ...newUserData, email: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder="user@example.com"
+                  />
+                </div>
+              </div>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    رقم الهاتف
+                  </label>
+                  <input
+                    type="tel"
+                    value={newUserData.phone}
+                    onChange={(e) => setNewUserData({ ...newUserData, phone: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder="+966xxxxxxxxx"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    كلمة المرور *
+                  </label>
+                  <input
+                    type="password"
+                    value={newUserData.password}
+                    onChange={(e) => setNewUserData({ ...newUserData, password: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder="كلمة مرور قوية"
+                  />
+                </div>
+              </div>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    دور المستخدم
+                  </label>
+                  <select
+                    value={newUserData.role}
+                    onChange={(e) => setNewUserData({ ...newUserData, role: e.target.value as 'USER' | 'ADMIN' | 'SUPER_ADMIN' })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  >
+                    <option value="USER">مستخدم</option>
+                    <option value="ADMIN">مدير</option>
+                    <option value="SUPER_ADMIN">مدير عام</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    عدد الاعتمادات الأولي
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={newUserData.credits}
+                    onChange={(e) => setNewUserData({ ...newUserData, credits: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder="100"
+                  />
+                </div>
+              </div>
+              
+              <div className="p-3 bg-blue-50 rounded-lg">
+                <p className="text-sm text-blue-800">
+                  <strong>ملاحظة:</strong> سيتم إنشاء المستخدم بحالة نشطة افتراضياً. يمكنك تغيير الحالة والدور لاحقاً.
+                </p>
+              </div>
+              
+              <div className="flex justify-end gap-3 mt-6">
+                <button
+                  onClick={() => {
+                    setShowCreateUserModal(false);
+                    setNewUserData({
+                      name: '',
+                      email: '',
+                      phone: '',
+                      password: '',
+                      role: 'USER',
+                      credits: '100'
+                    });
+                  }}
+                  className="px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50"
+                  disabled={isCreatingUser}
+                >
+                  إلغاء
+                </button>
+                <button
+                  onClick={handleCreateUser}
+                  disabled={isCreatingUser || !newUserData.name || !newUserData.email || !newUserData.password}
+                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                >
+                  {isCreatingUser ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                      جاري الإنشاء...
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="w-4 h-4" />
+                      إنشاء المستخدم
+                    </>
+                  )}
                 </button>
               </div>
             </div>

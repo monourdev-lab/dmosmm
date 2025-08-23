@@ -75,13 +75,17 @@ export async function PUT(
     // Log the action
     await prisma.adminLog.create({
       data: {
-        adminId: adminUser.id,
         action: 'CREDITS_SET',
-        targetUserId: userId,
         details: `Credits set for ${user.name} (${user.email}): ${previousCredits} -> ${credits} (${creditDifference >= 0 ? '+' : ''}${creditDifference}). ${description || 'تعديل مباشر من لوحة الإدارة'}`,
         ipAddress: request.headers.get('x-forwarded-for') || 
                    request.headers.get('x-real-ip') || 
-                   'unknown'
+                   'unknown',
+        admin: {
+          connect: { id: adminUser.id }
+        },
+        targetUser: {
+          connect: { id: userId }
+        }
       }
     });
 

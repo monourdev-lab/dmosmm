@@ -89,8 +89,6 @@ export async function PUT(
       // Create admin log
       await tx.adminLog.create({
         data: {
-          adminId,
-          targetUserId: userId,
           action: 'STATUS_CHANGED',
           details: JSON.stringify({
             previousStatus: user.status,
@@ -99,7 +97,13 @@ export async function PUT(
           }),
           ipAddress: request.headers.get('x-forwarded-for') || 
                      request.headers.get('x-real-ip') || 
-                     'unknown'
+                     'unknown',
+          admin: {
+            connect: { id: adminId }
+          },
+          targetUser: {
+            connect: { id: userId }
+          }
         }
       });
 

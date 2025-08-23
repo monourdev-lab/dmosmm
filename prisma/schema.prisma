@@ -117,14 +117,14 @@ model SystemConfig {
 
 model AdminLog {
   id           String   @id @default(cuid())
-  adminId      String
+  adminId      String?
   targetUserId String?
   action       String
   details      String
   ipAddress    String?
   createdAt    DateTime @default(now())
   targetUser   User?    @relation("TargetUser", fields: [targetUserId], references: [id])
-  admin        User     @relation("AdminUser", fields: [adminId], references: [id])
+  admin        User?    @relation("AdminUser", fields: [adminId], references: [id])
 }
 
 model ApiCredit {

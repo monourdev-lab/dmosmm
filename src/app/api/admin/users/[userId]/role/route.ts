@@ -84,13 +84,17 @@ export async function PUT(
     // Log the action
     await prisma.adminLog.create({
       data: {
-        adminId: adminUser.id,
         action: 'USER_ROLE_CHANGED',
-        targetUserId: userId,
         details: `Role changed for ${user.name} (${user.email}): ${user.role} -> ${role}`,
         ipAddress: request.headers.get('x-forwarded-for') || 
                    request.headers.get('x-real-ip') || 
-                   'unknown'
+                   'unknown',
+        admin: {
+          connect: { id: adminUser.id }
+        },
+        targetUser: {
+          connect: { id: userId }
+        }
       }
     });
 

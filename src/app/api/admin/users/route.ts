@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 export const dynamic = 'force-dynamic';
 import { adminMiddleware, isAdminAuthSuccess } from '@/app/middleware/admin';
 import { prisma } from '@/lib/prisma';
+import bcrypt from 'bcryptjs';
 
 // Helper function to build orderBy clause
 function getOrderByClause(sortBy: string, sortOrder: 'asc' | 'desc') {
@@ -150,6 +151,108 @@ export async function GET(request: NextRequest) {
     console.error('Get users error:', error);
     return NextResponse.json(
       { error: 'Failed to fetch users' },
+      { status: 500 }
+    );
+  }
+}
+
+export async function POST(request: NextRequest) {
+  // Check admin authentication
+  const authResponse = await adminMiddleware(request);
+  if (!isAdminAuthSuccess(authResponse)) {
+    return authResponse;
+  }
+
+  // Extract admin user info from auth response
+  const adminUser = authResponse.user;
+
+  try {
+    const body = await request.json();
+    const { name, email, phone, password, role, credits } = body;
+
+    // Validate required fields
+    if (!name || !email || !password) {
+      return NextResponse.json(
+        { error: 'الاسم والبريد الإلكتروني وكلمة المرور مطلوبة' },
+        { status: 400 }
+      );
+    }
+
+    // Validate role
+    const validRoles = ['USER', 'ADMIN', 'SUPER_ADMIN'];
+    if (role && !validRoles.includes(role)) {
+      return NextResponse.json(
+        { error: 'دور المستخدم غير صحيح' },
+        { status: 400 }
+      );
+    }
+
+    // Check if email already exists
+    const existingUser = await prisma.user.findUnique({
+      where: { email }
+    });
+
+    if (existingUser) {
+      return NextResponse.json(
+        { error: 'البريد الإلكتروني مستخدم بالفعل' },
+        { status: 409 }
+      );
+    }
+
+    // Hash password
+    const hashedPassword = await bcrypt.hash(password, 12);
+
+    // Create user
+    const newUser = await prisma.user.create({
+      data: {
+        name,
+        email,
+        phone: phone || null,
+        password: hashedPassword,
+        role: role || 'USER',
+        credits: parseInt(credits) || 0,
+        status: 'ACTIVE',
+        planType: 'NONE'
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        role: true,
+        status: true,
+        credits: true,
+        createdAt: true
+      }
+    });
+
+    // Log admin action
+    await prisma.adminLog.create({
+      data: {
+        action: 'CREATE_USER',
+        details: `إنشاء مستخدم جديد: ${newUser.name} (${newUser.email}) بدور ${newUser.role}`,
+        ipAddress: request.headers.get('x-forwarded-for') || 
+                   request.headers.get('x-real-ip') || 
+                   'unknown',
+        admin: {
+          connect: { id: adminUser.id }
+        },
+        targetUser: {
+          connect: { id: newUser.id }
+        }
+      }
+    });
+
+    return NextResponse.json({
+      success: true,
+      data: newUser,
+      message: `تم إنشاء المستخدم ${newUser.name} بنجاح`
+    });
+
+  } catch (error) {
+    console.error('Create user error:', error);
+    return NextResponse.json(
+      { error: 'فشل في إنشاء المستخدم' },
       { status: 500 }
     );
   }
