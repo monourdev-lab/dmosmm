@@ -1,6 +1,6 @@
 // Stock API Service for NEH API
-const API_BASE_URL = 'https://nehtw.com/api';
-const API_KEY = 'bXuvzLOYkSLVLWfI2Mm9v8iwTAscJc';
+const API_BASE_URL = process.env.MAIN_API_URL || 'https://nehtw.com/api';
+const API_KEY = process.env.MAIN_API_KEY || 'bXuvzLOYkSLVLWfI2Mm9v8iwTAscJc';
 
 // Headers for all API requests
 const getHeaders = () => ({

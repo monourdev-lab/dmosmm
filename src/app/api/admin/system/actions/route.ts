@@ -71,7 +71,7 @@ export async function POST(request: NextRequest) {
           data: {
             title: 'System Notification',
             content: message,
-            type: 'SYSTEM',
+            type: 'INFO',
             priority: priority,
             targetRole: null, // All users
             isActive: true,
