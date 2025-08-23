@@ -26,6 +26,7 @@ const providerParsers = {
   'dreamstime.com': parseDreamstimeUrl,
   'istockphoto.com': parseIstockUrl,
   'stock.adobe.com': parseAdobeStockUrl,
+  'vecteezy.com': parseVecteezyUrl,
 };
 
 export async function parseFileUrl(url: string): Promise<FilePreview | null> {
@@ -317,6 +318,100 @@ async function parseAdobeStockUrl(url: string): Promise<ParsedFileData> {
     tags: ['adobe', 'احترافي', 'متكامل'],
     isAvailable: true,
   };
+}
+
+// Vecteezy parser
+async function parseVecteezyUrl(url: string): Promise<ParsedFileData> {
+  try {
+    // Try to scrape real data first
+    const scrapedData = await scrapeMetadata(url);
+    
+    // Extract ID and title from Vecteezy URL patterns:
+    // https://www.vecteezy.com/vector-art/364882-muslim-reading-al-quran-vector
+    // https://www.vecteezy.com/photo/123456-some-photo-title
+    
+    const idMatch = url.match(/\/(vector-art|photo|video)\/(\d+)-/);
+    const id = idMatch?.[2];
+    const contentType = idMatch?.[1];
+    
+    // Extract title from URL
+    const titleMatch = url.match(/\/(?:vector-art|photo|video)\/\d+-(.*?)$/);
+    const urlTitle = titleMatch?.[1]?.replace(/-/g, ' ');
+    
+    // Determine file type based on URL pattern
+    let fileType: ParsedFileData['fileType'] = 'vector';
+    let fileTypeName = 'فيكتور';
+    
+    if (contentType === 'photo') {
+      fileType = 'image';
+      fileTypeName = 'صورة';
+    } else if (contentType === 'video') {
+      fileType = 'video';
+      fileTypeName = 'فيديو';
+    }
+    
+    // Use scraped data if available, otherwise generate from URL
+    const title = scrapedData?.title || 
+      (urlTitle ? `${urlTitle.charAt(0).toUpperCase() + urlTitle.slice(1)}` : `${fileTypeName} Vecteezy ${id ? `#${id}` : ''}`);
+    
+    const description = scrapedData?.description || 
+      `${fileTypeName} عالية الجودة من Vecteezy ${urlTitle ? `- ${urlTitle}` : ''}`;
+    
+    const thumbnailUrl = scrapedData?.image || 
+      'https://images.unsplash.com/photo-1558655146-d09347e92766?w=400&h=300&fit=crop';
+    
+    // Generate appropriate tags
+    const defaultTags = fileType === 'vector' 
+      ? ['فيكتور', 'تصميم', 'رسم', 'احترافي']
+      : fileType === 'image'
+      ? ['صورة', 'تصوير', 'احترافي', 'جودة عالية']
+      : ['فيديو', 'محتوى مرئي', 'احترافي'];
+    
+    return {
+      title,
+      description,
+      thumbnailUrl,
+      fileType,
+      fileSize: fileType === 'vector' ? '1.5 MB' : fileType === 'image' ? '2.8 MB' : '15.2 MB',
+      dimensions: fileType === 'vector' ? 'قابل للتحجيم' : fileType === 'image' ? '4000 × 3000 px' : '1920 × 1080 px',
+      provider: 'Vecteezy',
+      tags: defaultTags,
+      isAvailable: true,
+    };
+  } catch (error) {
+    console.error('Error parsing Vecteezy URL:', error);
+    
+    // Fallback to basic parsing if scraping fails
+    const idMatch = url.match(/\/(vector-art|photo|video)\/(\d+)-/);
+    const id = idMatch?.[2];
+    const contentType = idMatch?.[1] || 'vector-art';
+    
+    const titleMatch = url.match(/\/(?:vector-art|photo|video)\/\d+-(.*?)$/);
+    const urlTitle = titleMatch?.[1]?.replace(/-/g, ' ');
+    
+    let fileType: ParsedFileData['fileType'] = 'vector';
+    let fileTypeName = 'فيكتور';
+    
+    if (contentType === 'photo') {
+      fileType = 'image';
+      fileTypeName = 'صورة';
+    } else if (contentType === 'video') {
+      fileType = 'video';
+      fileTypeName = 'فيديو';
+    }
+    
+    return {
+      title: urlTitle ? `${urlTitle.charAt(0).toUpperCase() + urlTitle.slice(1)}` : `${fileTypeName} Vecteezy ${id ? `#${id}` : ''}`,
+      description: `${fileTypeName} عالية الجودة من Vecteezy ${urlTitle ? `- ${urlTitle}` : ''}`,
+      thumbnailUrl: 'https://images.unsplash.com/photo-1558655146-d09347e92766?w=400&h=300&fit=crop',
+      fileType,
+      fileSize: fileType === 'vector' ? '1.5 MB' : fileType === 'image' ? '2.8 MB' : '15.2 MB',
+      dimensions: fileType === 'vector' ? 'قابل للتحجيم' : fileType === 'image' ? '4000 × 3000 px' : '1920 × 1080 px',
+      provider: 'Vecteezy',
+      tags: fileType === 'vector' ? ['فيكتور', 'تصميم', 'رسم'] : fileType === 'image' ? ['صورة', 'تصوير'] : ['فيديو'],
+      isAvailable: true,
+    };
+  }
 }
 
 // Generic fallback parser

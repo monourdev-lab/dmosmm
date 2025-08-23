@@ -162,6 +162,20 @@ export const parseStockUrl = (url: string): { site: string | null; id: string | 
       return { site: 'pngtree', id };
     }
     
+    // Vecteezy patterns
+    if (hostname.includes('vecteezy.com')) {
+      // Common patterns:
+      // https://www.vecteezy.com/vector-art/364882-muslim-reading-al-quran-vector
+      // https://www.vecteezy.com/photo/123456-some-photo-title
+      // https://www.vecteezy.com/video/789012-video-title
+      const match = url.match(/vecteezy\.com\/(?:vector-art|photo|video)\/([0-9]+)-/) ||
+                   url.match(/vecteezy\.com\/.*?\/([0-9]+)-/) ||
+                   url.match(/\/([0-9]{4,})-/);
+      const id = match ? match[1] : null;
+      console.log('Vecteezy ID:', id);
+      return { site: 'vecteezy', id };
+    }
+    
     console.log('No matching site found for:', hostname);
     return { site: null, id: null };
   } catch (error) {

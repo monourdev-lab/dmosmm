@@ -5,6 +5,28 @@ const nextConfig = {
   // Ensure assets work with tunnels
   trailingSlash: false,
   
+  
+  // Webpack configuration to handle cache errors gracefully
+  webpack: (config, { dev, isServer }) => {
+    if (dev) {
+      // Configure webpack cache with better error handling
+      config.cache = {
+        type: 'filesystem',
+        buildDependencies: {
+          config: [__filename],
+        },
+        // Add cache version to invalidate cache when needed
+        version: process.env.NODE_ENV || 'development',
+      };
+      
+      // Add custom cache error handling
+      config.infrastructureLogging = {
+        level: 'warn',
+      };
+    }
+    return config;
+  },
+  
   images: {
     remotePatterns: [
       {
@@ -26,6 +48,10 @@ const nextConfig = {
       {
         protocol: 'https',
         hostname: '**.pexels.com',
+      },
+      {
+        protocol: 'https',
+        hostname: '**.vecteezy.com',
       },
       {
         protocol: 'https',
