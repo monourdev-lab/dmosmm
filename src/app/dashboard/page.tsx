@@ -18,7 +18,7 @@ import {
   Zap,
   ArrowRight
 } from 'lucide-react';
-import { getSupportedSites } from '@/services/stockApi';
+// Remove direct import of getSupportedSites
 import { formatArabicDate } from '@/lib/dateUtils';
 import SiteLogo from '@/components/ui/SiteLogo';
 import AnnouncementBanner from '@/components/AnnouncementBanner';
@@ -73,22 +73,23 @@ export default function DashboardPage() {
     try {
       setIsLoadingSites(true);
       console.log('📡 Calling getSupportedSites API...');
-      const response = await getSupportedSites();
-      console.log('📥 API Response received:', response);
-      console.log('📥 Response type:', typeof response);
-      console.log('📥 Response keys:', response ? Object.keys(response) : 'null');
+      const response = await fetch('/api/stock/sites');
+      const data = response.ok ? await response.json() : null;
+      console.log('📥 API Response received:', data);
+      console.log('📥 Response type:', typeof data);
+      console.log('📥 Response keys:', data ? Object.keys(data) : 'null');
       
-      if (response && typeof response === 'object') {
+      if (data && typeof data === 'object') {
         console.log('✅ Setting supported sites state...');
-        console.log('✅ Response structure:', response);
-        console.log('✅ Response entries:', Object.entries(response));
+        console.log('✅ Response structure:', data);
+        console.log('✅ Response entries:', Object.entries(data));
         
-        setSupportedSites(response);
+        setSupportedSites(data);
         
-        const filteredCount = Object.entries(response).filter(([key]) => key !== 'notificationChannel').length;
+        const filteredCount = Object.entries(data).filter(([key]) => key !== 'notificationChannel').length;
         console.log('📊 Filtered sites count:', filteredCount);
-        console.log('📊 All keys:', Object.keys(response));
-        console.log('📊 Sample sites:', Object.entries(response).slice(0, 3));
+        console.log('📊 All keys:', Object.keys(data));
+        console.log('📊 Sample sites:', Object.entries(data).slice(0, 3));
         
         // Force a re-render to make sure the state is updated
         setTimeout(() => {
@@ -96,9 +97,9 @@ export default function DashboardPage() {
           console.log('🔄 Current count in state:', Object.keys(supportedSites).length);
         }, 100);
       } else {
-        console.warn('⚠️ Invalid response format:', response);
-        console.warn('⚠️ Response type:', typeof response);
-        console.warn('⚠️ Response value:', response);
+        console.warn('⚠️ Invalid response format:', data);
+        console.warn('⚠️ Response type:', typeof data);
+        console.warn('⚠️ Response value:', data);
       }
     } catch (error) {
       console.error('❌ Error loading supported sites:', error);

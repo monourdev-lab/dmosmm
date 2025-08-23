@@ -55,6 +55,14 @@ const nextConfig = {
       },
       {
         protocol: 'https',
+        hostname: '**.envato.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 'elements.envato.com',
+      },
+      {
+        protocol: 'https',
         hostname: 'logo.clearbit.com',
       },
       {

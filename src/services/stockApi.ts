@@ -1,12 +1,25 @@
 // Stock API Service for NEH API
+import { logger, logApiCall, logError } from '@/lib/logger';
+
 const API_BASE_URL = process.env.MAIN_API_URL || 'https://nehtw.com/api';
-const API_KEY = process.env.MAIN_API_KEY || 'bXuvzLOYkSLVLWfI2Mm9v8iwTAscJc';
+const API_KEY = process.env.MAIN_API_KEY;
+
+// Only throw error on server side or when API_KEY is actually needed
+const validateApiKey = () => {
+  if (!API_KEY) {
+    throw new Error('MAIN_API_KEY environment variable is required');
+  }
+  return API_KEY;
+};
 
 // Headers for all API requests
-const getHeaders = () => ({
-  'X-Api-Key': API_KEY,
-  'Content-Type': 'application/json',
-});
+const getHeaders = () => {
+  const apiKey = validateApiKey(); // Validate API key when headers are requested
+  return {
+    'X-Api-Key': apiKey,
+    'Content-Type': 'application/json',
+  };
+};
 
 // Extract site and ID from URL
 export const parseStockUrl = (url: string): { site: string | null; id: string | null } => {
@@ -15,8 +28,7 @@ export const parseStockUrl = (url: string): { site: string | null; id: string | 
     const hostname = urlObj.hostname.toLowerCase();
     const fullUrl = url.toLowerCase();
     
-    console.log('Parsing URL:', url);
-    console.log('Hostname:', hostname);
+    logger.debug('Parsing URL', { hostname });
     
     // Shutterstock patterns
     if (hostname.includes('shutterstock.com')) {
@@ -27,7 +39,7 @@ export const parseStockUrl = (url: string): { site: string | null; id: string | 
                    url.match(/shutterstock\.com\/.*?([0-9]{8,})/) ||
                    url.match(/([0-9]{8,})/);
       const id = match ? match[1] : null;
-      console.log('Shutterstock ID:', id);
+      logger.debug('Shutterstock ID extracted', { id });
       return { site: 'shutterstock', id };
     }
     
@@ -42,7 +54,7 @@ export const parseStockUrl = (url: string): { site: string | null; id: string | 
                    url.match(/adobestock\.com\/.*?([0-9]{6,})/) ||
                    url.match(/([0-9]{6,})/);
       const id = match ? match[1] : null;
-      console.log('Adobe Stock ID:', id);
+      logger.debug('Adobe Stock ID extracted', { id });
       return { site: 'adobestock', id };
     }
     
@@ -55,7 +67,7 @@ export const parseStockUrl = (url: string): { site: string | null; id: string | 
                    url.match(/freepik\.com\/.*?-([0-9]+)/) ||
                    url.match(/_([0-9]+)\.htm/);
       const id = match ? match[1] : null;
-      console.log('Freepik ID:', id);
+      logger.debug('Freepik ID extracted', { id });
       return { site: 'freepik', id };
     }
     
@@ -68,7 +80,7 @@ export const parseStockUrl = (url: string): { site: string | null; id: string | 
                    url.match(/istockphoto\.com\/.*?-([0-9]{8,})/) ||
                    url.match(/gm([0-9]+)/);
       const id = match ? match[1] : null;
-      console.log('iStock ID:', id);
+      logger.debug('iStock ID extracted', { id });
       return { site: 'istockphoto', id };
     }
     
@@ -80,7 +92,7 @@ export const parseStockUrl = (url: string): { site: string | null; id: string | 
       const match = url.match(/depositphotos\.com\/([0-9]+)/) ||
                    url.match(/([0-9]{6,})/);
       const id = match ? match[1] : null;
-      console.log('Depositphotos ID:', id);
+      logger.debug('Depositphotos ID extracted', { id });
       return { site: 'depositphotos', id };
     }
     
@@ -174,6 +186,20 @@ export const parseStockUrl = (url: string): { site: string | null; id: string | 
       const id = match ? match[1] : null;
       console.log('Vecteezy ID:', id);
       return { site: 'vecteezy', id };
+    }
+    
+    // Envato Elements patterns
+    if (hostname.includes('elements.envato.com')) {
+      // Common patterns:
+      // https://elements.envato.com/some-title-ABCDEF
+      // https://elements.envato.com/item/123456
+      // https://elements.envato.com/category/some-title-ABCDEF
+      const match = url.match(/elements\.envato\.com\/.*?-([A-Z0-9]{6,})(?:\/|$)/) ||
+                   url.match(/elements\.envato\.com\/item\/([0-9]+)/) ||
+                   url.match(/-([A-Z0-9]{6,})(?:\/|$)/);
+      const id = match ? match[1] : null;
+      console.log('Envato Elements ID:', id);
+      return { site: 'envato', id };
     }
     
     console.log('No matching site found for:', hostname);

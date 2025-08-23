@@ -19,9 +19,7 @@ import {
 } from 'lucide-react';
 import {
   parseStockUrl,
-  getStockInfo,
   downloadFile,
-  getSupportedSites,
   StockInfo,
 } from '@/services/stockApi';
 import { getProviderCreditCost } from '@/config/providerCredits';
@@ -120,7 +118,8 @@ export default function DownloadsPage() {
         setIsLoadingSites(true);
         setSitesError(null);
 
-        const sitesResponse = await getSupportedSites();
+        const response = await fetch('/api/stock/sites');
+        const sitesResponse = response.ok ? await response.json() : null;
         console.log(
           '✅ Downloads page - getSupportedSites response:',
           sitesResponse
@@ -320,11 +319,19 @@ export default function DownloadsPage() {
     for (const urlData of validUrls) {
       try {
         console.log('Getting stock info for:', urlData.site, urlData.id);
-        const info = await getStockInfo(
-          urlData.site!,
-          urlData.id!,
-          urlData.url
-        );
+        
+        // Build API URL with parameters
+        const params = new URLSearchParams({
+          site: urlData.site!,
+          id: urlData.id!,
+        });
+        if (urlData.url) {
+          params.append('url', urlData.url);
+        }
+        
+        const response = await fetch(`/api/stock/info?${params}`);
+        const info = response.ok ? await response.json() : { success: false, message: 'Failed to fetch stock info' };
+        
         console.log('Stock info response:', info);
 
         if (info.success && info.data) {
@@ -551,7 +558,8 @@ export default function DownloadsPage() {
                         setIsLoadingSites(true);
                         setSitesError(null);
 
-                        const sitesResponse = await getSupportedSites();
+                        const response = await fetch('/api/stock/sites');
+                        const sitesResponse = response.ok ? await response.json() : null;
                         console.log(
                           '✅ Downloads page - getSupportedSites response:',
                           sitesResponse

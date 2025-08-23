@@ -27,6 +27,7 @@ const providerParsers = {
   'istockphoto.com': parseIstockUrl,
   'stock.adobe.com': parseAdobeStockUrl,
   'vecteezy.com': parseVecteezyUrl,
+  'elements.envato.com': parseEnvatoUrl,
 };
 
 export async function parseFileUrl(url: string): Promise<FilePreview | null> {
@@ -409,6 +410,125 @@ async function parseVecteezyUrl(url: string): Promise<ParsedFileData> {
       dimensions: fileType === 'vector' ? 'قابل للتحجيم' : fileType === 'image' ? '4000 × 3000 px' : '1920 × 1080 px',
       provider: 'Vecteezy',
       tags: fileType === 'vector' ? ['فيكتور', 'تصميم', 'رسم'] : fileType === 'image' ? ['صورة', 'تصوير'] : ['فيديو'],
+      isAvailable: true,
+    };
+  }
+}
+
+// Envato Elements parser
+async function parseEnvatoUrl(url: string): Promise<ParsedFileData> {
+  try {
+    // Try to scrape real data first
+    const scrapedData = await scrapeMetadata(url);
+    
+    // Extract ID and title from Envato Elements URL patterns:
+    // https://elements.envato.com/some-title-ABCDEF
+    // https://elements.envato.com/item/123456
+    // https://elements.envato.com/category/some-title-ABCDEF
+    
+    const idMatch = url.match(/elements\.envato\.com\/.*?-([A-Z0-9]{6,})(?:\/|$)/) ||
+                   url.match(/elements\.envato\.com\/item\/([0-9]+)/) ||
+                   url.match(/-([A-Z0-9]{6,})(?:\/|$)/);
+    const id = idMatch?.[1];
+    
+    // Extract title from URL path
+    const titleMatch = url.match(/elements\.envato\.com\/(?:[^/]+\/)?([^/]+?)(?:-[A-Z0-9]{6,})?(?:\/|$)/);
+    const urlTitle = titleMatch?.[1]?.replace(/-/g, ' ');
+    
+    // Determine file type based on URL or scraped content
+    let fileType: ParsedFileData['fileType'] = 'other';
+    let fileTypeName = 'ملف';
+    
+    // Try to detect file type from URL path or scraped content
+    if (url.includes('/graphics/') || url.includes('/illustration')) {
+      fileType = 'vector';
+      fileTypeName = 'فيكتور';
+    } else if (url.includes('/photos/') || url.includes('/stock-')) {
+      fileType = 'image';
+      fileTypeName = 'صورة';
+    } else if (url.includes('/video/') || url.includes('/motion-graphics')) {
+      fileType = 'video';
+      fileTypeName = 'فيديو';
+    } else if (url.includes('/audio/') || url.includes('/music')) {
+      fileType = 'audio';
+      fileTypeName = 'ملف صوتي';
+    } else if (url.includes('/templates/') || url.includes('/web-templates')) {
+      fileType = 'document';
+      fileTypeName = 'قالب';
+    } else {
+      // Default to vector for general graphics content
+      fileType = 'vector';
+      fileTypeName = 'فيكتور';
+    }
+    
+    // Use scraped data if available, otherwise generate from URL
+    const title = scrapedData?.title || 
+      (urlTitle ? `${urlTitle.charAt(0).toUpperCase() + urlTitle.slice(1)}` : `${fileTypeName} Envato Elements ${id ? `#${id}` : ''}`);
+    
+    const description = scrapedData?.description || 
+      `${fileTypeName} احترافي من Envato Elements ${urlTitle ? `- ${urlTitle}` : ''}`;
+    
+    const thumbnailUrl = scrapedData?.image || 
+      'https://images.unsplash.com/photo-1558655146-d09347e92766?w=400&h=300&fit=crop';
+    
+    // Generate appropriate tags based on file type
+    const defaultTags = fileType === 'vector' 
+      ? ['فيكتور', 'تصميم', 'إنفاتو', 'احترافي']
+      : fileType === 'image'
+      ? ['صورة', 'تصوير', 'إنفاتو', 'احترافي']
+      : fileType === 'video'
+      ? ['فيديو', 'موشن جرافيك', 'إنفاتو', 'احترافي']
+      : fileType === 'audio'
+      ? ['صوت', 'موسيقى', 'إنفاتو', 'احترافي']
+      : ['قالب', 'تصميم', 'إنفاتو', 'احترافي'];
+    
+    return {
+      title,
+      description,
+      thumbnailUrl,
+      fileType,
+      fileSize: getFileSizeByType(fileType),
+      dimensions: getDimensionsByType(fileType),
+      provider: 'Envato Elements',
+      tags: defaultTags,
+      isAvailable: true,
+    };
+  } catch (error) {
+    console.error('Error parsing Envato Elements URL:', error);
+    
+    // Fallback to basic parsing if scraping fails
+    const idMatch = url.match(/elements\.envato\.com\/.*?-([A-Z0-9]{6,})(?:\/|$)/) ||
+                   url.match(/elements\.envato\.com\/item\/([0-9]+)/) ||
+                   url.match(/-([A-Z0-9]{6,})(?:\/|$)/);
+    const id = idMatch?.[1];
+    
+    const titleMatch = url.match(/elements\.envato\.com\/(?:[^/]+\/)?([^/]+?)(?:-[A-Z0-9]{6,})?(?:\/|$)/);
+    const urlTitle = titleMatch?.[1]?.replace(/-/g, ' ');
+    
+    // Default to vector type
+    let fileType: ParsedFileData['fileType'] = 'vector';
+    let fileTypeName = 'فيكتور';
+    
+    if (url.includes('/photos/') || url.includes('/stock-')) {
+      fileType = 'image';
+      fileTypeName = 'صورة';
+    } else if (url.includes('/video/') || url.includes('/motion-graphics')) {
+      fileType = 'video';
+      fileTypeName = 'فيديو';
+    } else if (url.includes('/audio/') || url.includes('/music')) {
+      fileType = 'audio';
+      fileTypeName = 'ملف صوتي';
+    }
+    
+    return {
+      title: urlTitle ? `${urlTitle.charAt(0).toUpperCase() + urlTitle.slice(1)}` : `${fileTypeName} Envato Elements ${id ? `#${id}` : ''}`,
+      description: `${fileTypeName} احترافي من Envato Elements ${urlTitle ? `- ${urlTitle}` : ''}`,
+      thumbnailUrl: 'https://images.unsplash.com/photo-1558655146-d09347e92766?w=400&h=300&fit=crop',
+      fileType,
+      fileSize: getFileSizeByType(fileType),
+      dimensions: getDimensionsByType(fileType),
+      provider: 'Envato Elements',
+      tags: ['إنفاتو', 'احترافي', fileTypeName],
       isAvailable: true,
     };
   }

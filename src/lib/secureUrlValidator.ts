@@ -23,7 +23,9 @@ const ALLOWED_DOMAINS = [
   'istockphoto.com',
   'www.istockphoto.com',
   'vecteezy.com',
-  'www.vecteezy.com'
+  'www.vecteezy.com',
+  'elements.envato.com',
+  'www.elements.envato.com'
 ];
 
 // Blocked private/internal IP ranges
