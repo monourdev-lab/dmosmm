@@ -45,6 +45,7 @@ export const metadata: Metadata = {
 };
 
 import SessionProvider from '@/components/providers/SessionProvider';
+import { ThemeProvider } from '@/contexts/ThemeContext';
 
 export default function RootLayout({
   children,
@@ -60,12 +61,14 @@ export default function RootLayout({
         <meta name="theme-color" content="#0ea5e9" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
       </head>
-      <body className="font-arabic bg-white text-accent-900 antialiased">
-        <SessionProvider>
-          <div className="min-h-screen flex flex-col">
-            {children}
-          </div>
-        </SessionProvider>
+      <body className="font-arabic bg-white dark:bg-gray-900 text-accent-900 dark:text-gray-100 antialiased transition-colors duration-300">
+        <ThemeProvider>
+          <SessionProvider>
+            <div className="min-h-screen flex flex-col">
+              {children}
+            </div>
+          </SessionProvider>
+        </ThemeProvider>
         
         {/* Analytics Scripts */}
         <script

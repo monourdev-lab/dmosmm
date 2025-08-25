@@ -153,31 +153,31 @@ export default function SearchEnginePage() {
       <div className="max-w-7xl mx-auto" dir="rtl">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mb-2">
+          <h1 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-gray-100 mb-2">
             محرك دكان مصمم
           </h1>
-          <p className="text-gray-600">
+          <p className="text-gray-600 dark:text-gray-400">
             ابحث عبر جميع المواقع المدعومة واعثر على التصاميم والملفات التي تحتاجها
           </p>
         </div>
 
         {/* Search Bar */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6 mb-6 transition-colors duration-200">
           <div className="flex gap-4">
             <div className="flex-1 relative">
-              <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
+              <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-gray-500" size={20} />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyPress={(e) => e.key === 'Enter' && handleSearch(searchQuery)}
                 placeholder="ابحث عن التصاميم، الصور، الفيديوهات، الخطوط وأكثر..."
-                className="w-full pr-10 pl-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                className="w-full pr-10 pl-4 py-3 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-colors duration-200"
               />
             </div>
             <button
               onClick={() => setShowFilters(!showFilters)}
-              className="px-4 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 flex items-center gap-2"
+              className="px-4 py-3 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 flex items-center gap-2 transition-colors duration-200"
             >
               <Filter size={20} />
               <span className="hidden md:inline">فلترة</span>
@@ -194,11 +194,11 @@ export default function SearchEnginePage() {
 
           {/* Filters */}
           {showFilters && (
-            <div className="mt-6 pt-6 border-t border-gray-200">
+            <div className="mt-6 pt-6 border-t border-gray-200 dark:border-gray-600">
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                 {/* Source Filter */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">المصدر</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">المصدر</label>
                   <div className="space-y-2 max-h-40 overflow-y-auto">
                     {supportedSources.map(source => (
                       <label key={source.id} className="flex items-center">
@@ -213,7 +213,7 @@ export default function SearchEnginePage() {
                           }}
                           className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
                         />
-                        <span className="mr-2 text-sm">{source.name}</span>
+                        <span className="mr-2 text-sm text-gray-700 dark:text-gray-300">{source.name}</span>
                       </label>
                     ))}
                   </div>
@@ -221,7 +221,7 @@ export default function SearchEnginePage() {
 
                 {/* Type Filter */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">نوع الملف</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">نوع الملف</label>
                   <div className="space-y-2">
                     {fileTypes.map(type => (
                       <label key={type.id} className="flex items-center">
@@ -236,7 +236,7 @@ export default function SearchEnginePage() {
                           }}
                           className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
                         />
-                        <span className="mr-2 text-sm">{type.icon} {type.name}</span>
+                        <span className="mr-2 text-sm text-gray-700 dark:text-gray-300">{type.icon} {type.name}</span>
                       </label>
                     ))}
                   </div>
@@ -244,7 +244,7 @@ export default function SearchEnginePage() {
 
                 {/* Premium Filter */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">النوع</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">النوع</label>
                   <div className="space-y-2">
                     <label className="flex items-center">
                       <input
@@ -252,9 +252,9 @@ export default function SearchEnginePage() {
                         name="premium"
                         checked={filters.premium === null}
                         onChange={() => handleFilterChange('premium', null)}
-                        className="border-gray-300 text-primary-600 focus:ring-primary-500"
+                        className="border-gray-300 dark:border-gray-600 text-primary-600 focus:ring-primary-500"
                       />
-                      <span className="mr-2 text-sm">الكل</span>
+                      <span className="mr-2 text-sm text-gray-700 dark:text-gray-300">الكل</span>
                     </label>
                     <label className="flex items-center">
                       <input
@@ -262,9 +262,9 @@ export default function SearchEnginePage() {
                         name="premium"
                         checked={filters.premium === false}
                         onChange={() => handleFilterChange('premium', false)}
-                        className="border-gray-300 text-primary-600 focus:ring-primary-500"
+                        className="border-gray-300 dark:border-gray-600 text-primary-600 focus:ring-primary-500"
                       />
-                      <span className="mr-2 text-sm">مجاني</span>
+                      <span className="mr-2 text-sm text-gray-700 dark:text-gray-300">مجاني</span>
                     </label>
                     <label className="flex items-center">
                       <input
@@ -272,20 +272,20 @@ export default function SearchEnginePage() {
                         name="premium"
                         checked={filters.premium === true}
                         onChange={() => handleFilterChange('premium', true)}
-                        className="border-gray-300 text-primary-600 focus:ring-primary-500"
+                        className="border-gray-300 dark:border-gray-600 text-primary-600 focus:ring-primary-500"
                       />
-                      <span className="mr-2 text-sm">مدفوع</span>
+                      <span className="mr-2 text-sm text-gray-700 dark:text-gray-300">مدفوع</span>
                     </label>
                   </div>
                 </div>
 
                 {/* Sort Filter */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">ترتيب حسب</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">ترتيب حسب</label>
                   <select
                     value={filters.sortBy}
                     onChange={(e) => handleFilterChange('sortBy', e.target.value)}
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                    className="w-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg px-3 py-2 transition-colors duration-200"
                   >
                     <option value="relevance">الأكثر صلة</option>
                     <option value="date">الأحدث</option>
@@ -300,9 +300,9 @@ export default function SearchEnginePage() {
 
         {/* Error Message */}
         {error && (
-          <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6 flex items-center gap-3">
+          <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4 mb-6 flex items-center gap-3 transition-colors duration-200">
             <AlertCircle className="text-red-500" size={20} />
-            <span className="text-red-700">{error}</span>
+            <span className="text-red-700 dark:text-red-400">{error}</span>
           </div>
         )}
 
@@ -310,20 +310,20 @@ export default function SearchEnginePage() {
         {searchResults.length > 0 && (
           <div className="flex justify-between items-center mb-6">
             <div className="flex items-center gap-4">
-              <span className="text-gray-600">
+              <span className="text-gray-600 dark:text-gray-400">
                 {totalResults.toLocaleString()} نتيجة {searchQuery && `لـ "${searchQuery}"`}
               </span>
             </div>
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setViewMode('grid')}
-                className={`p-2 rounded-lg ${viewMode === 'grid' ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100'}`}
+                className={`p-2 rounded-lg transition-colors duration-200 ${viewMode === 'grid' ? 'bg-primary-100 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400' : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700'}`}
               >
                 <Grid size={20} />
               </button>
               <button
                 onClick={() => setViewMode('list')}
-                className={`p-2 rounded-lg ${viewMode === 'list' ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100'}`}
+                className={`p-2 rounded-lg transition-colors duration-200 ${viewMode === 'list' ? 'bg-primary-100 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400' : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700'}`}
               >
                 <List size={20} />
               </button>
@@ -340,7 +340,7 @@ export default function SearchEnginePage() {
               
               return viewMode === 'grid' ? (
                 // Grid View
-                <div key={result.id} className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition-shadow">
+                <div key={result.id} className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden hover:shadow-md transition-all duration-200">
                   <div className="relative group">
                     <img
                       src={result.thumbnail}
@@ -369,13 +369,13 @@ export default function SearchEnginePage() {
                   <div className="p-4">
                     <div className="flex items-center gap-2 mb-2">
                       <span className={`w-3 h-3 rounded-full ${sourceInfo.color}`}></span>
-                      <span className="text-xs text-gray-500">{sourceInfo.name}</span>
-                      <span className="text-xs text-gray-400">•</span>
-                      <span className="text-xs text-gray-500">{typeInfo.icon} {typeInfo.name}</span>
+                      <span className="text-xs text-gray-500 dark:text-gray-400">{sourceInfo.name}</span>
+                      <span className="text-xs text-gray-400 dark:text-gray-500">•</span>
+                      <span className="text-xs text-gray-500 dark:text-gray-400">{typeInfo.icon} {typeInfo.name}</span>
                     </div>
-                    <h3 className="font-semibold text-gray-900 mb-1 line-clamp-2">{result.title}</h3>
-                    <p className="text-sm text-gray-600 mb-3 line-clamp-2">{result.description}</p>
-                    <div className="flex justify-between text-xs text-gray-500">
+                    <h3 className="font-semibold text-gray-900 dark:text-gray-100 mb-1 line-clamp-2">{result.title}</h3>
+                    <p className="text-sm text-gray-600 dark:text-gray-300 mb-3 line-clamp-2">{result.description}</p>
+                    <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400">
                       <span>{(result.downloads || 0).toLocaleString()} تحميل</span>
                       <span>{(result.likes || 0).toLocaleString()} إعجاب</span>
                     </div>
@@ -383,7 +383,7 @@ export default function SearchEnginePage() {
                 </div>
               ) : (
                 // List View
-                <div key={result.id} className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 flex gap-4 hover:shadow-md transition-shadow">
+                <div key={result.id} className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4 flex gap-4 hover:shadow-md transition-all duration-200">
                   <img
                     src={result.thumbnail}
                     alt={result.title}
@@ -392,19 +392,19 @@ export default function SearchEnginePage() {
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-2">
                       <span className={`w-3 h-3 rounded-full ${sourceInfo.color}`}></span>
-                      <span className="text-sm text-gray-500">{sourceInfo.name}</span>
-                      <span className="text-sm text-gray-400">•</span>
-                      <span className="text-sm text-gray-500">{typeInfo.icon} {typeInfo.name}</span>
+                      <span className="text-sm text-gray-500 dark:text-gray-400">{sourceInfo.name}</span>
+                      <span className="text-sm text-gray-400 dark:text-gray-500">•</span>
+                      <span className="text-sm text-gray-500 dark:text-gray-400">{typeInfo.icon} {typeInfo.name}</span>
                       {result.premium && (
                         <>
-                          <span className="text-sm text-gray-400">•</span>
-                          <span className="px-2 py-1 bg-yellow-100 text-yellow-800 text-xs rounded-full">مدفوع</span>
+                          <span className="text-sm text-gray-400 dark:text-gray-500">•</span>
+                          <span className="px-2 py-1 bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300 text-xs rounded-full">مدفوع</span>
                         </>
                       )}
                     </div>
-                    <h3 className="font-semibold text-gray-900 mb-1">{result.title}</h3>
-                    <p className="text-sm text-gray-600 mb-2 line-clamp-2">{result.description}</p>
-                    <div className="flex items-center gap-4 text-xs text-gray-500">
+                    <h3 className="font-semibold text-gray-900 dark:text-gray-100 mb-1">{result.title}</h3>
+                    <p className="text-sm text-gray-600 dark:text-gray-300 mb-2 line-clamp-2">{result.description}</p>
+                    <div className="flex items-center gap-4 text-xs text-gray-500 dark:text-gray-400">
                       <span>بواسطة {result.author}</span>
                       <span>{(result.downloads || 0).toLocaleString()} تحميل</span>
                       <span>{(result.likes || 0).toLocaleString()} إعجاب</span>
@@ -413,10 +413,10 @@ export default function SearchEnginePage() {
                     </div>
                   </div>
                   <div className="flex flex-col gap-2">
-                    <button className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg">
+                    <button className="p-2 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors duration-200">
                       <Eye size={16} />
                     </button>
-                    <button className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg">
+                    <button className="p-2 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors duration-200">
                       <Heart size={16} />
                     </button>
                     <button className="p-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700">
@@ -434,7 +434,7 @@ export default function SearchEnginePage() {
           <div className="text-center">
             <button
               onClick={() => handleSearch(searchQuery, currentPage + 1)}
-              className="px-6 py-3 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
+              className="px-6 py-3 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors duration-200"
             >
               تحميل المزيد
             </button>
@@ -445,18 +445,18 @@ export default function SearchEnginePage() {
         {isLoading && searchResults.length === 0 && (
           <div className="text-center py-12">
             <Loader2 className="animate-spin mx-auto mb-4 text-primary-600" size={40} />
-            <p className="text-gray-600">جاري البحث...</p>
+            <p className="text-gray-600 dark:text-gray-400">جاري البحث...</p>
           </div>
         )}
 
         {/* No Results */}
         {!isLoading && searchResults.length === 0 && searchQuery && (
           <div className="text-center py-12">
-            <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <Search className="text-gray-400" size={24} />
+            <div className="w-16 h-16 bg-gray-100 dark:bg-gray-700 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Search className="text-gray-400 dark:text-gray-500" size={24} />
             </div>
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">لم نجد نتائج</h3>
-            <p className="text-gray-600 mb-4">حاول استخدام كلمات مفتاحية أخرى أو تقليل الفلاتر</p>
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">لم نجد نتائج</h3>
+            <p className="text-gray-600 dark:text-gray-400 mb-4">حاول استخدام كلمات مفتاحية أخرى أو تقليل الفلاتر</p>
             <button
               onClick={() => {
                 setSearchQuery('');
@@ -468,7 +468,7 @@ export default function SearchEnginePage() {
                   sortBy: 'relevance'
                 });
               }}
-              className="px-4 py-2 text-primary-600 hover:bg-primary-50 rounded-lg transition-colors"
+              className="px-4 py-2 text-primary-600 dark:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-900/20 rounded-lg transition-colors duration-200"
             >
               مسح البحث
             </button>
@@ -481,10 +481,10 @@ export default function SearchEnginePage() {
             <div className="w-20 h-20 bg-gradient-to-r from-primary-500 to-secondary-500 rounded-full flex items-center justify-center mx-auto mb-6">
               <Search className="text-white" size={32} />
             </div>
-            <h2 className="text-2xl font-bold text-gray-900 mb-4">
+            <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-4">
               مرحباً بك في محرك دكان مصمم
             </h2>
-            <p className="text-gray-600 mb-8 max-w-2xl mx-auto">
+            <p className="text-gray-600 dark:text-gray-400 mb-8 max-w-2xl mx-auto">
               ابحث عبر ملايين التصاميم والصور والفيديوهات من أفضل المواقع العالمية في مكان واحد. 
               نوفر لك إمكانية الوصول إلى محتوى عالي الجودة من {supportedSources.length} موقع مختلف.
             </p>
@@ -492,16 +492,16 @@ export default function SearchEnginePage() {
             {/* Supported Sources */}
             <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-4 mb-8">
               {supportedSources.map(source => (
-                <div key={source.id} className="flex flex-col items-center p-4 bg-white rounded-lg border border-gray-200 hover:shadow-sm transition-shadow">
+                <div key={source.id} className="flex flex-col items-center p-4 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 hover:shadow-sm transition-all duration-200">
                   <div className={`w-8 h-8 ${source.color} rounded-full mb-2`}></div>
-                  <span className="text-sm font-medium text-gray-700">{source.name}</span>
+                  <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{source.name}</span>
                 </div>
               ))}
             </div>
 
             {/* Popular Searches */}
             <div className="text-center">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">عمليات البحث الشائعة</h3>
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">عمليات البحث الشائعة</h3>
               <div className="flex flex-wrap justify-center gap-2">
                 {['Arabic calligraphy', 'Logo design', 'Business cards', 'Social media templates', 'Illustrations', 'Stock photos', 'Icons', 'Presentations'].map(term => (
                   <button
@@ -510,7 +510,7 @@ export default function SearchEnginePage() {
                       setSearchQuery(term);
                       handleSearch(term);
                     }}
-                    className="px-4 py-2 bg-gray-100 text-gray-700 rounded-full hover:bg-gray-200 transition-colors text-sm"
+                    className="px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-full hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors duration-200 text-sm"
                   >
                     {term}
                   </button>

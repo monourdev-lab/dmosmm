@@ -68,7 +68,19 @@ export async function POST(
       });
     }
 
-    // Update user subscription
+    // Cancel any existing active subscriptions first
+    await prisma.userSubscription.updateMany({
+      where: {
+        userId,
+        status: 'ACTIVE'
+      },
+      data: {
+        status: 'CANCELLED',
+        updatedAt: new Date()
+      }
+    });
+
+    // Update user subscription - replace the plan instead of adding credits
     await prisma.user.update({
       where: { id: userId },
       data: {
@@ -77,7 +89,7 @@ export async function POST(
         planStartDate: startDate ? new Date(startDate) : new Date(),
         planEndDate: planType === 'TIME_BASED' && endDate ? new Date(endDate) : null,
         planCredits: parseInt(credits),
-        credits: user.credits + parseInt(credits) // Add new credits to existing credits
+        credits: parseInt(credits) // Replace credits with new plan credits, don't add to existing
       }
     });
 
@@ -96,13 +108,15 @@ export async function POST(
       }
     });
 
-    // Add credit transaction record
+    // Add credit transaction record for the new plan
     await prisma.creditTransaction.create({
       data: {
         userId,
-        amount: parseInt(credits),
-        type: 'EARNED',
-        description: `Subscription assigned: ${planName}`,
+        amount: parseInt(credits) - user.credits, // Record the net change in credits
+        type: user.credits > 0 ? 'ADMIN_ADJUSTMENT' : 'EARNED',
+        description: user.credits > 0 
+          ? `Plan replaced: ${planName} (Previous: ${user.credits} credits)` 
+          : `New subscription assigned: ${planName}`,
         adminId: adminUser.id,
         reference: plan.id
       }

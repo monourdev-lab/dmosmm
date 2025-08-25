@@ -1,19 +1,27 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { 
-  Search, Filter, Plus, MoreVertical, Mail, Phone, 
+  Search, Filter, Plus, MoreVertical, Mail, Phone, Users, 
   Calendar, CreditCard, Ban, CheckCircle, AlertTriangle,
-  UserCheck, UserX, Edit, Trash2, Download, ChevronUp, ChevronDown,
-  ArrowUpDown, SlidersHorizontal, Save, X, Edit3, History, 
-  Clock, FileDown, DollarSign, Shield, User, Activity as ActivityIcon
+  UserCheck, UserX, Edit, Trash2, Download, ChevronDown,
+  Settings, Clock, FileDown, DollarSign, Shield, User,
+  PlayCircle, PauseCircle, StopCircle, Eye, Activity as ActivityIcon,
+  Zap, Crown, Award, TrendingUp, RefreshCw, History, X, Save,
+  Edit3, ChevronUp, ArrowUpDown, SlidersHorizontal, Target,
+  BarChart3, PieChart, Layers, Command, BookOpen, Star,
+  Bookmark, Tag, Filter as FilterIcon, Columns, MousePointer,
+  Maximize2, Minimize2, Copy, ExternalLink, Lightbulb,
+  Brain, Sparkles, Wand2, Gauge, Globe, Smartphone, Tablet
 } from 'lucide-react';
+import Avatar from '@/components/ui/Avatar';
 
 interface User {
   id: string;
   name: string;
   email: string;
   phone: string | null;
+  image: string | null;
   credits: number;
   status: 'ACTIVE' | 'SUSPENDED' | 'BANNED';
   role: 'USER' | 'ADMIN' | 'SUPER_ADMIN';
@@ -33,6 +41,15 @@ interface User {
     type: 'TIME_BASED' | 'CREDIT_BASED';
     credits: number;
   } | null;
+  userSubscriptions?: {
+    id: string;
+    type: 'TIME_BASED' | 'CREDIT_BASED';
+    status: 'ACTIVE' | 'EXPIRED' | 'CANCELLED' | 'SUSPENDED';
+    creditsTotal: number;
+    creditsUsed: number;
+    startDate: string;
+    endDate: string | null;
+  }[];
 }
 
 interface UsersData {
@@ -127,6 +144,31 @@ export default function AdminUsersPage() {
   const [showRoleModal, setShowRoleModal] = useState(false);
   const [newRole, setNewRole] = useState<'USER' | 'ADMIN' | 'SUPER_ADMIN'>('USER');
   const [roleChangeReason, setRoleChangeReason] = useState('');
+
+  // Plan management modal states
+  const [showPlanManagementModal, setShowPlanManagementModal] = useState(false);
+  const [planAction, setPlanAction] = useState<'suspend' | 'remove' | 'activate'>('suspend');
+  const [planActionReason, setPlanActionReason] = useState('');
+
+  // Advanced UI states
+  const [showColumnSelector, setShowColumnSelector] = useState(false);
+  const [visibleColumns, setVisibleColumns] = useState({
+    user: true,
+    status: true,
+    role: true,
+    plan: true,
+    expiry: true,
+    credits: true,
+    downloads: true,
+    registered: true,
+    actions: true
+  });
+  const [tableView, setTableView] = useState<'grid' | 'list' | 'compact'>('list');
+  const [quickFilters, setQuickFilters] = useState<string[]>([]);
+  const [savedFilters, setSavedFilters] = useState<any[]>([]);
+  const [showAnalytics, setShowAnalytics] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [selectedUserNotes, setSelectedUserNotes] = useState<{[key: string]: string}>({});
 
   useEffect(() => {
     // Check if admin token exists
@@ -433,6 +475,45 @@ export default function AdminUsersPage() {
     setPlanCredits('');
     setPlanStartDate('');
     setPlanEndDate('');
+  };
+
+  // Plan management handler
+  const handlePlanManagement = async () => {
+    if (!selectedUser) return;
+
+    setActionLoading(true);
+    try {
+      const token = localStorage.getItem('adminToken');
+      const response = await fetch(`/api/admin/users/${selectedUser.id}/plan`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          action: planAction,
+          reason: planActionReason || `${planAction === 'suspend' ? 'تعليق' : planAction === 'remove' ? 'إزالة' : 'تفعيل'} الخطة من لوحة الإدارة`
+        })
+      });
+
+      const data = await response.json();
+      
+      if (response.ok && data.success) {
+        setShowPlanManagementModal(false);
+        setPlanActionReason('');
+        setSelectedUser(null);
+        await fetchUsers();
+        const actionText = planAction === 'suspend' ? 'تعليق' : planAction === 'remove' ? 'إزالة' : 'تفعيل';
+        alert(`تم ${actionText} خطة المستخدم بنجاح`);
+      } else {
+        alert(data.error || 'خطأ في إدارة الخطة');
+      }
+    } catch (error) {
+      console.error('Plan management error:', error);
+      alert('خطأ في الاتصال بالخادم');
+    } finally {
+      setActionLoading(false);
+    }
   };
 
   // Fetch user activity history
@@ -894,32 +975,135 @@ export default function AdminUsersPage() {
     }
   };
 
-  const getPlanBadge = (user: User) => {
-    switch (user.planType) {
-      case 'TIME_BASED':
-        const isExpired = user.planEndDate && new Date(user.planEndDate) < new Date();
-        return (
-          <div className="text-xs">
-            <span className={`px-2 py-1 ${isExpired ? 'bg-red-100 text-red-800' : 'bg-blue-100 text-blue-800'} font-medium rounded-full`}>
-              {isExpired ? 'منتهية' : 'زمنية'}
-            </span>
-            {user.plan && <div className="mt-1 text-gray-600">{user.plan.name}</div>}
-          </div>
-        );
-      case 'CREDIT_BASED':
-        const hasCredits = user.credits > 0;
-        return (
-          <div className="text-xs">
-            <span className={`px-2 py-1 ${hasCredits ? 'bg-green-100 text-green-800' : 'bg-orange-100 text-orange-800'} font-medium rounded-full`}>
-              اعتمادات
-            </span>
-            {user.plan && <div className="mt-1 text-gray-600">{user.plan.name}</div>}
-          </div>
-        );
-      case 'NONE':
-      default:
-        return <span className="px-2 py-1 bg-gray-100 text-gray-800 text-xs font-medium rounded-full">بدون خطة</span>;
+  // Modern plan display component
+  const getPlanDisplay = (user: User) => {
+    // Check if user has manual credits even when planType is NONE
+    const hasManualCredits = user.credits && user.credits > 0;
+    
+    if (user.planType === 'NONE' && !hasManualCredits) {
+      return (
+        <div className="flex items-center gap-2 text-gray-400">
+          <div className="w-2 h-2 bg-gray-300 rounded-full"></div>
+          <span className="text-sm">بدون خطة</span>
+        </div>
+      );
     }
+    
+    // Show manual credits as a credit plan even when planType is NONE
+    if (user.planType === 'NONE' && hasManualCredits) {
+      return (
+        <div className="bg-gradient-to-r from-emerald-50 to-green-50 rounded-lg p-3 border border-emerald-100">
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center gap-2">
+              <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></div>
+              <span className="text-sm font-medium text-emerald-800">أرصدة يدوية</span>
+            </div>
+            <span className="px-2 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-700">
+              نشط
+            </span>
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-emerald-600">الرصيد المتاح</span>
+            <span className="text-lg font-bold text-emerald-800">{user.credits}</span>
+          </div>
+        </div>
+      );
+    }
+
+    if (user.planType === 'CREDIT_BASED') {
+      const totalCredits = user.credits;
+      const hasCredits = totalCredits > 0;
+      
+      return (
+        <div className="bg-gradient-to-r from-emerald-50 to-green-50 rounded-lg p-3 border border-emerald-100">
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center gap-2">
+              <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></div>
+              <span className="text-sm font-medium text-emerald-800">خطة اعتمادات</span>
+            </div>
+            <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+              hasCredits ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'
+            }`}>
+              {hasCredits ? 'نشط' : 'منتهي'}
+            </span>
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-emerald-600">الرصيد المتاح</span>
+            <span className="text-lg font-bold text-emerald-800">{totalCredits}</span>
+          </div>
+          {user.plan && (
+            <div className="mt-1 text-xs text-emerald-600 truncate" title={user.plan.name}>
+              {user.plan.name}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    if (user.planType === 'TIME_BASED') {
+      const isExpired = user.planEndDate && new Date(user.planEndDate) < new Date();
+      const endDate = user.planEndDate ? new Date(user.planEndDate) : null;
+      const daysLeft = endDate ? Math.max(0, Math.ceil((endDate.getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24))) : 0;
+      
+      return (
+        <div className={`rounded-lg p-3 border ${
+          isExpired 
+            ? 'bg-gradient-to-r from-red-50 to-orange-50 border-red-100' 
+            : 'bg-gradient-to-r from-blue-50 to-indigo-50 border-blue-100'
+        }`}>
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center gap-2">
+              <div className={`w-2 h-2 rounded-full ${
+                isExpired ? 'bg-red-500' : 'bg-blue-500 animate-pulse'
+              }`}></div>
+              <span className={`text-sm font-medium ${
+                isExpired ? 'text-red-800' : 'text-blue-800'
+              }`}>خطة شهرية</span>
+            </div>
+            <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+              isExpired 
+                ? 'bg-red-100 text-red-700' 
+                : 'bg-blue-100 text-blue-700'
+            }`}>
+              {isExpired ? 'منتهية' : 'نشط'}
+            </span>
+          </div>
+          <div className="flex items-center justify-between">
+            <span className={`text-xs ${
+              isExpired ? 'text-red-600' : 'text-blue-600'
+            }`}>
+              {isExpired ? 'انتهت منذ' : 'باقي'}
+            </span>
+            <span className={`text-lg font-bold ${
+              isExpired ? 'text-red-800' : 'text-blue-800'
+            }`}>
+              {isExpired ? 'منتهية' : `${daysLeft} يوم`}
+            </span>
+          </div>
+          {endDate && (
+            <div className={`mt-1 text-xs ${
+              isExpired ? 'text-red-600' : 'text-blue-600'
+            }`}>
+              {isExpired ? 'انتهت في: ' : 'تنتهي في: '}
+              {endDate.toLocaleDateString('ar-SA', { 
+                year: 'numeric', 
+                month: 'short', 
+                day: 'numeric' 
+              })}
+            </div>
+          )}
+          {user.plan && (
+            <div className={`mt-1 text-xs truncate ${
+              isExpired ? 'text-red-600' : 'text-blue-600'
+            }`} title={user.plan.name}>
+              {user.plan.name}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    return null;
   };
 
   const formatPlanDate = (dateString: string | null) => {
@@ -946,6 +1130,72 @@ export default function AdminUsersPage() {
   };
 
   const stats = usersData ? calculateStats(usersData.users) : null;
+
+  // Advanced analytics calculations
+  const advancedStats = useMemo(() => {
+    if (!usersData) return null;
+    
+    const users = usersData.users;
+    const now = new Date();
+    const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+    
+    return {
+      ...stats,
+      usersWithPlans: users.filter(u => u.planType !== 'NONE').length,
+      creditPlanUsers: users.filter(u => u.planType === 'CREDIT_BASED').length,
+      timePlanUsers: users.filter(u => u.planType === 'TIME_BASED').length,
+      totalCreditsDistributed: users.reduce((sum, u) => sum + u.credits, 0),
+      totalDownloads: users.reduce((sum, u) => sum + u.downloadCount, 0),
+      newUsersThisWeek: users.filter(u => new Date(u.createdAt) >= weekAgo).length,
+      newUsersThisMonth: users.filter(u => new Date(u.createdAt) >= monthAgo).length,
+      expiredPlans: users.filter(u => {
+        return u.planType === 'TIME_BASED' && u.planEndDate && new Date(u.planEndDate) < now;
+      }).length,
+      activePlans: users.filter(u => {
+        if (u.planType === 'NONE') return false;
+        if (u.planType === 'CREDIT_BASED') return u.credits > 0;
+        if (u.planType === 'TIME_BASED') {
+          return u.planEndDate && new Date(u.planEndDate) >= now;
+        }
+        return false;
+      }).length
+    };
+  }, [usersData, stats]);
+
+  // Handle column visibility
+  const toggleColumnVisibility = (column: string) => {
+    setVisibleColumns(prev => ({
+      ...prev,
+      [column]: !prev[column as keyof typeof prev]
+    }));
+  };
+
+  // Handle quick filters
+  const addQuickFilter = (filterType: string, value: string) => {
+    const filterKey = `${filterType}:${value}`;
+    if (!quickFilters.includes(filterKey)) {
+      setQuickFilters(prev => [...prev, filterKey]);
+      // Apply the filter
+      setFilters(prev => ({ ...prev, [filterType]: value, page: 1 }));
+    }
+  };
+
+  const removeQuickFilter = (filterKey: string) => {
+    setQuickFilters(prev => prev.filter(f => f !== filterKey));
+    const [filterType] = filterKey.split(':');
+    setFilters(prev => ({ ...prev, [filterType]: '', page: 1 }));
+  };
+
+  // Handle refresh with animation
+  const handleRefresh = useCallback(async () => {
+    setIsRefreshing(true);
+    try {
+      await fetchUsers();
+    } finally {
+      setTimeout(() => setIsRefreshing(false), 500); // Keep animation for a bit
+    }
+  }, []);
 
   if (isLoading) {
     return (
@@ -1009,21 +1259,240 @@ export default function AdminUsersPage() {
         </div>
       </div>
 
-      {/* Header Actions */}
-      <div className="flex items-center justify-between">
+      {/* Enhanced Header with Analytics Toggle */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <h2 className="text-2xl font-bold text-gray-900">إدارة المستخدمين</h2>
+          {advancedStats && (
+            <div className="hidden md:flex items-center gap-2 text-sm text-gray-600 bg-gray-100 px-3 py-1 rounded-full">
+              <Gauge className="w-4 h-4" />
+              <span>{advancedStats.totalUsers.toLocaleString('ar')} مستخدم</span>
+              <span className="text-green-600">•</span>
+              <span>{advancedStats.activePlans} خطة نشطة</span>
+            </div>
+          )}
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            onClick={() => setShowAnalytics(!showAnalytics)}
+            className={`flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors ${
+              showAnalytics 
+                ? 'bg-purple-100 text-purple-700 hover:bg-purple-200' 
+                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+            }`}
+          >
+            <BarChart3 className="w-4 h-4" />
+            {showAnalytics ? 'إخفاء التحليلات' : 'عرض التحليلات'}
+          </button>
+          <div className="relative">
+            <button
+              onClick={() => setShowColumnSelector(!showColumnSelector)}
+              className="flex items-center gap-2 px-3 py-2 text-sm bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
+            >
+              <Columns className="w-4 h-4" />
+              الأعمدة
+            </button>
+            {showColumnSelector && (
+              <div className="absolute left-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-20">
+                <div className="p-3">
+                  <h4 className="text-sm font-medium text-gray-900 mb-2">عرض الأعمدة</h4>
+                  {Object.entries(visibleColumns).map(([key, visible]) => {
+                    const labels: Record<string, string> = {
+                      user: 'المستخدم',
+                      status: 'الحالة',
+                      role: 'الدور',
+                      plan: 'الخطة',
+                      expiry: 'تاريخ الانتهاء',
+                      credits: 'الاعتمادات',
+                      downloads: 'التحميلات',
+                      registered: 'تاريخ التسجيل',
+                      actions: 'الإجراءات'
+                    };
+                    return (
+                      <label key={key} className="flex items-center gap-2 py-1 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={visible}
+                          onChange={() => toggleColumnVisibility(key)}
+                          className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                        />
+                        <span className="text-sm text-gray-700">{labels[key] || key}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setTableView('list')}
+              className={`p-2 rounded-lg transition-colors ${
+                tableView === 'list' 
+                  ? 'bg-blue-100 text-blue-700' 
+                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+              }`}
+              title="عرض قائمة"
+            >
+              <Layers className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => setTableView('compact')}
+              className={`p-2 rounded-lg transition-colors ${
+                tableView === 'compact' 
+                  ? 'bg-blue-100 text-blue-700' 
+                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+              }`}
+              title="عرض مضغوط"
+            >
+              <Minimize2 className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => setTableView('grid')}
+              className={`p-2 rounded-lg transition-colors ${
+                tableView === 'grid' 
+                  ? 'bg-blue-100 text-blue-700' 
+                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+              }`}
+              title="عرض شبكة"
+            >
+              <Maximize2 className="w-4 h-4" />
+            </button>
+          </div>
+          <button
+            onClick={handleRefresh}
+            disabled={isRefreshing}
+            className={`flex items-center gap-2 px-3 py-2 text-sm bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors disabled:opacity-50 ${
+              isRefreshing ? 'cursor-not-allowed' : ''
+            }`}
+          >
+            <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+            تحديث
+          </button>
           <button
             onClick={() => setShowCreateUserModal(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-all transform hover:scale-105"
           >
             <Plus className="w-5 h-5" />
-            إضافة مستخدم جديد
+            <span className="hidden sm:inline">إضافة مستخدم جديد</span>
+            <span className="sm:hidden">جديد</span>
           </button>
         </div>
       </div>
+
+      {/* Analytics Dashboard */}
+      {showAnalytics && advancedStats && (
+        <div className="bg-gradient-to-br from-purple-50 to-blue-50 rounded-xl border border-purple-100 p-6">
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center">
+                <BarChart3 className="w-5 h-5 text-purple-600" />
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold text-gray-900">لوحة التحليلات</h3>
+                <p className="text-sm text-gray-600">نظرة عامة على إحصائيات المستخدمين والخطط</p>
+              </div>
+            </div>
+            <button
+              onClick={() => setShowAnalytics(false)}
+              className="text-gray-400 hover:text-gray-600 p-1"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+          
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 mb-6">
+            <div className="bg-white rounded-lg p-4 border border-gray-100 hover:shadow-sm transition-shadow">
+              <div className="flex items-center gap-3">
+                <Users className="w-8 h-8 text-blue-500" />
+                <div>
+                  <p className="text-2xl font-bold text-gray-900">{advancedStats.totalUsers}</p>
+                  <p className="text-xs text-gray-600">إجمالي المستخدمين</p>
+                </div>
+              </div>
+            </div>
+            
+            <div className="bg-white rounded-lg p-4 border border-gray-100 hover:shadow-sm transition-shadow">
+              <div className="flex items-center gap-3">
+                <Crown className="w-8 h-8 text-purple-500" />
+                <div>
+                  <p className="text-2xl font-bold text-gray-900">{advancedStats.usersWithPlans}</p>
+                  <p className="text-xs text-gray-600">لديهم خطط</p>
+                </div>
+              </div>
+            </div>
+            
+            <div className="bg-white rounded-lg p-4 border border-gray-100 hover:shadow-sm transition-shadow">
+              <div className="flex items-center gap-3">
+                <Zap className="w-8 h-8 text-yellow-500" />
+                <div>
+                  <p className="text-2xl font-bold text-gray-900">{advancedStats.activePlans}</p>
+                  <p className="text-xs text-gray-600">خطط نشطة</p>
+                </div>
+              </div>
+            </div>
+            
+            <div className="bg-white rounded-lg p-4 border border-gray-100 hover:shadow-sm transition-shadow">
+              <div className="flex items-center gap-3">
+                <CreditCard className="w-8 h-8 text-green-500" />
+                <div>
+                  <p className="text-2xl font-bold text-gray-900">{advancedStats.totalCreditsDistributed.toLocaleString('ar')}</p>
+                  <p className="text-xs text-gray-600">إجمالي الاعتمادات</p>
+                </div>
+              </div>
+            </div>
+            
+            <div className="bg-white rounded-lg p-4 border border-gray-100 hover:shadow-sm transition-shadow">
+              <div className="flex items-center gap-3">
+                <Download className="w-8 h-8 text-indigo-500" />
+                <div>
+                  <p className="text-2xl font-bold text-gray-900">{advancedStats.totalDownloads.toLocaleString('ar')}</p>
+                  <p className="text-xs text-gray-600">إجمالي التحميلات</p>
+                </div>
+              </div>
+            </div>
+            
+            <div className="bg-white rounded-lg p-4 border border-gray-100 hover:shadow-sm transition-shadow">
+              <div className="flex items-center gap-3">
+                <TrendingUp className="w-8 h-8 text-emerald-500" />
+                <div>
+                  <p className="text-2xl font-bold text-gray-900">{advancedStats.newUsersThisMonth}</p>
+                  <p className="text-xs text-gray-600">جدد هذا الشهر</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          {/* Quick Action Buttons */}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm font-medium text-gray-700 ml-2">إجراءات سريعة:</span>
+            <button
+              onClick={() => addQuickFilter('status', 'ACTIVE')}
+              className="px-3 py-1 text-xs bg-green-100 text-green-700 rounded-full hover:bg-green-200 transition-colors"
+            >
+              المستخدمين النشطين
+            </button>
+            <button
+              onClick={() => addQuickFilter('planType', 'TIME_BASED')}
+              className="px-3 py-1 text-xs bg-blue-100 text-blue-700 rounded-full hover:bg-blue-200 transition-colors"
+            >
+              الخطط الزمنية
+            </button>
+            <button
+              onClick={() => addQuickFilter('planType', 'CREDIT_BASED')}
+              className="px-3 py-1 text-xs bg-purple-100 text-purple-700 rounded-full hover:bg-purple-200 transition-colors"
+            >
+              خطط الاعتمادات
+            </button>
+            <button
+              onClick={() => addQuickFilter('planType', 'NONE')}
+              className="px-3 py-1 text-xs bg-gray-100 text-gray-700 rounded-full hover:bg-gray-200 transition-colors"
+            >
+              بدون خطة
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Filters */}
       <div className="bg-white rounded-lg border border-gray-200 p-4">
@@ -1102,6 +1571,61 @@ export default function AdminUsersPage() {
             <option value={50}>50 نتيجة</option>
           </select>
         </div>
+
+        {/* Quick Filters Display */}
+        {quickFilters.length > 0 && (
+          <div className="mt-4 pt-4 border-t border-gray-200">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-sm font-medium text-gray-700">الفلاتر النشطة:</span>
+              <button
+                onClick={() => {
+                  setQuickFilters([]);
+                  resetFilters();
+                }}
+                className="text-xs text-red-600 hover:text-red-800"
+              >
+                مسح جميع الفلاتر
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {quickFilters.map((filterKey) => {
+                const [filterType, value] = filterKey.split(':');
+                const filterLabels: Record<string, string> = {
+                  status: 'الحالة',
+                  role: 'الدور',
+                  planType: 'نوع الخطة'
+                };
+                const valueLabels: Record<string, string> = {
+                  'ACTIVE': 'نشط',
+                  'SUSPENDED': 'معلق',
+                  'BANNED': 'محظور',
+                  'USER': 'مستخدم',
+                  'ADMIN': 'مدير',
+                  'SUPER_ADMIN': 'مدير عام',
+                  'TIME_BASED': 'خطة زمنية',
+                  'CREDIT_BASED': 'خطة اعتمادات',
+                  'NONE': 'بدون خطة'
+                };
+                return (
+                  <div
+                    key={filterKey}
+                    className="inline-flex items-center gap-2 px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm"
+                  >
+                    <span>
+                      {filterLabels[filterType] || filterType}: {valueLabels[value] || value}
+                    </span>
+                    <button
+                      onClick={() => removeQuickFilter(filterKey)}
+                      className="text-blue-500 hover:text-blue-700"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* Advanced Filters */}
         {showAdvancedFilters && (
@@ -1278,11 +1802,13 @@ export default function AdminUsersPage() {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center">
-                      <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                        <span className="text-blue-600 font-semibold text-sm">
-                          {user.name.charAt(0)}
-                        </span>
-                      </div>
+                      <Avatar
+                        src={user.image}
+                        name={user.name}
+                        email={user.email}
+                        size="md"
+                        className="flex-shrink-0"
+                      />
                       <div className="mr-4 flex-1">
                         <InlineEditCell
                           userId={user.id}
@@ -1318,7 +1844,7 @@ export default function AdminUsersPage() {
                     <div className="mt-1">{getRoleBadge(user.role)}</div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    {getPlanBadge(user)}
+                    {getPlanDisplay(user)}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {user.planType === 'TIME_BASED' ? (
@@ -1402,6 +1928,19 @@ export default function AdminUsersPage() {
                       >
                         <FileDown className="w-4 h-4" />
                       </button>
+                      {user.planType !== 'NONE' && (
+                        <button
+                          onClick={() => {
+                            setSelectedUser(user);
+                            setPlanAction('suspend');
+                            setShowPlanManagementModal(true);
+                          }}
+                          className="text-orange-600 hover:text-orange-900 p-1"
+                          title="إدارة الخطة"
+                        >
+                          <Settings className="w-4 h-4" />
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -2004,6 +2543,145 @@ export default function AdminUsersPage() {
                     <>
                       <Plus className="w-4 h-4" />
                       إنشاء المستخدم
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Plan Management Modal */}
+      {showPlanManagementModal && selectedUser && (
+        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50 flex items-center justify-center">
+          <div className="bg-white p-6 rounded-lg shadow-xl max-w-md w-full mx-4">
+            <h3 className="text-lg font-semibold text-gray-900 mb-4">
+              إدارة خطة {selectedUser.name}
+            </h3>
+            
+            {/* Current Plan Info */}
+            <div className="mb-4 p-3 bg-gray-50 rounded-lg">
+              <h4 className="font-medium text-gray-900 mb-2">الخطة الحالية:</h4>
+              <div className="text-sm text-gray-600">
+                <p>نوع الخطة: {selectedUser.planType === 'TIME_BASED' ? 'خطة زمنية' : 'خطة اعتمادات'}</p>
+                {selectedUser.plan && <p>اسم الخطة: {selectedUser.plan.name}</p>}
+                <p>الاعتمادات: {selectedUser.credits}</p>
+                {selectedUser.planType === 'TIME_BASED' && (
+                  <>
+                    <p>تاريخ البداية: {formatPlanDate(selectedUser.planStartDate)}</p>
+                    <p>تاريخ الانتهاء: {formatPlanDate(selectedUser.planEndDate)}</p>
+                    <p className={`font-medium ${
+                      selectedUser.planEndDate && new Date(selectedUser.planEndDate) < new Date()
+                        ? 'text-red-600' : 'text-green-600'
+                    }`}>
+                      الحالة: {selectedUser.planEndDate && new Date(selectedUser.planEndDate) < new Date() ? 'منتهية' : 'نشطة'}
+                    </p>
+                  </>
+                )}
+              </div>
+            </div>
+            
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  الإجراء المطلوب
+                </label>
+                <select
+                  value={planAction}
+                  onChange={(e) => setPlanAction(e.target.value as 'suspend' | 'remove' | 'activate')}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  <option value="suspend">تعليق الخطة</option>
+                  <option value="remove">إزالة الخطة نهائياً</option>
+                  <option value="activate">تفعيل الخطة</option>
+                </select>
+              </div>
+              
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  سبب الإجراء (اختياري)
+                </label>
+                <textarea
+                  value={planActionReason}
+                  onChange={(e) => setPlanActionReason(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  rows={3}
+                  placeholder="اذكر سبب هذا الإجراء..."
+                />
+              </div>
+              
+              {/* Warning Messages */}
+              {planAction === 'remove' && (
+                <div className="p-3 bg-red-50 border border-red-200 rounded-lg">
+                  <div className="flex items-center gap-2">
+                    <AlertTriangle className="w-5 h-5 text-red-500" />
+                    <span className="text-red-800 font-medium">تحذير!</span>
+                  </div>
+                  <p className="text-red-700 text-sm mt-1">
+                    سيتم إزالة الخطة نهائياً وإعادة تعيين اعتمادات المستخدم إلى الصفر. هذا الإجراء لا يمكن التراجع عنه.
+                  </p>
+                </div>
+              )}
+              
+              {planAction === 'suspend' && (
+                <div className="p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
+                  <div className="flex items-center gap-2">
+                    <PauseCircle className="w-5 h-5 text-yellow-500" />
+                    <span className="text-yellow-800 font-medium">معلومة</span>
+                  </div>
+                  <p className="text-yellow-700 text-sm mt-1">
+                    سيتم تعليق الخطة مؤقتاً ومنع المستخدم من استخدام الاعتمادات. يمكن تفعيلها مرة أخرى لاحقاً.
+                  </p>
+                </div>
+              )}
+              
+              {planAction === 'activate' && (
+                <div className="p-3 bg-green-50 border border-green-200 rounded-lg">
+                  <div className="flex items-center gap-2">
+                    <PlayCircle className="w-5 h-5 text-green-500" />
+                    <span className="text-green-800 font-medium">تأكيد</span>
+                  </div>
+                  <p className="text-green-700 text-sm mt-1">
+                    سيتم تفعيل الخطة والسماح للمستخدم باستخدام الاعتمادات المتاحة.
+                  </p>
+                </div>
+              )}
+              
+              <div className="flex justify-end gap-3 mt-6">
+                <button
+                  onClick={() => {
+                    setShowPlanManagementModal(false);
+                    setPlanActionReason('');
+                    setSelectedUser(null);
+                  }}
+                  className="px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50"
+                  disabled={actionLoading}
+                >
+                  إلغاء
+                </button>
+                <button
+                  onClick={handlePlanManagement}
+                  disabled={actionLoading}
+                  className={`px-4 py-2 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 ${
+                    planAction === 'remove' 
+                      ? 'bg-red-600 hover:bg-red-700' 
+                      : planAction === 'suspend'
+                      ? 'bg-yellow-600 hover:bg-yellow-700'
+                      : 'bg-green-600 hover:bg-green-700'
+                  }`}
+                >
+                  {actionLoading ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                      جاري المعالجة...
+                    </>
+                  ) : (
+                    <>
+                      {planAction === 'remove' && <StopCircle className="w-4 h-4" />}
+                      {planAction === 'suspend' && <PauseCircle className="w-4 h-4" />}
+                      {planAction === 'activate' && <PlayCircle className="w-4 h-4" />}
+                      {planAction === 'suspend' ? 'تعليق الخطة' : planAction === 'remove' ? 'إزالة الخطة' : 'تفعيل الخطة'}
                     </>
                   )}
                 </button>

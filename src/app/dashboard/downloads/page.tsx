@@ -46,8 +46,6 @@ export default function DownloadsPage() {
   const router = useRouter();
   const {
     credits,
-    creditPlanCredits,
-    monthlyPlanCredits,
     refreshCredits,
     loading: creditsLoading,
     error: creditsError,
@@ -57,16 +55,12 @@ export default function DownloadsPage() {
   useEffect(() => {
     console.log('🔍 Downloads page - Credit system state:', {
       credits,
-      creditPlanCredits,
-      monthlyPlanCredits,
       creditsLoading,
       creditsError,
       session: !!session,
     });
   }, [
     credits,
-    creditPlanCredits,
-    monthlyPlanCredits,
     creditsLoading,
     creditsError,
     session,
@@ -76,29 +70,8 @@ export default function DownloadsPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [showPreviewModal, setShowPreviewModal] = useState(false);
   const [previewUrls, setPreviewUrls] = useState<ParsedUrl[]>([]);
-  const [selectedPlan, setSelectedPlan] = useState<'credit' | 'monthly'>(
-    'credit'
-  );
-
-  // Auto-select plan based on what user has available
-  useEffect(() => {
-    if (
-      creditPlanCredits &&
-      creditPlanCredits > 0 &&
-      (!monthlyPlanCredits || monthlyPlanCredits === 0)
-    ) {
-      setSelectedPlan('credit');
-    } else if (
-      monthlyPlanCredits &&
-      monthlyPlanCredits > 0 &&
-      (!creditPlanCredits || creditPlanCredits === 0)
-    ) {
-      setSelectedPlan('monthly');
-    } else if (monthlyPlanCredits && monthlyPlanCredits > 0) {
-      // If both are available, default to monthly
-      setSelectedPlan('monthly');
-    }
-  }, [creditPlanCredits, monthlyPlanCredits]);
+  // Remove plan selection - unified credit system
+  // const [selectedPlan, setSelectedPlan] = useState<'credit' | 'monthly'>('credit');
   const [totalCost, setTotalCost] = useState(0);
   const [supportedSites, setSupportedSites] = useState<any>({});
   const [isLoadingSites, setIsLoadingSites] = useState(false);
@@ -376,12 +349,9 @@ export default function DownloadsPage() {
       (u) => u.status === 'preview' && u.info
     );
 
-    // Get the selected plan's balance
-    const selectedBalance =
-      selectedPlan === 'credit' ? creditPlanCredits : monthlyPlanCredits;
-
-    if (totalCost > (selectedBalance || 0)) {
-      alert('رصيد الباقة المختارة غير كافي لإتمام هذه التحميلات');
+    // Check if user has enough credits
+    if (totalCost > (credits || 0)) {
+      alert('رصيد النقاط غير كافي لإتمام هذه التحميلات');
       return;
     }
 
@@ -412,7 +382,7 @@ export default function DownloadsPage() {
             urlData.url,
             urlData.site,
             urlData.id,
-            selectedPlan
+            'credit' // Use unified credit system
           );
 
           if (downloadResponse.success && downloadResponse.data?.downloadUrl) {
@@ -503,32 +473,32 @@ export default function DownloadsPage() {
         {/* Header */}
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-accent-900">
+            <h1 className="text-2xl font-bold text-accent-900 dark:text-gray-100">
               تحميل الملفات الأصلية
             </h1>
-            <p className="mt-1 text-accent-600">
+            <p className="mt-1 text-accent-600 dark:text-gray-400">
               أدخل روابط الملفات المراد تحميلها من المواقع المدعومة (حتى 10
               روابط)
             </p>
           </div>
 
 <div className="mt-4 flex items-center space-x-2 space-x-reverse lg:mt-0">
-            <div className="rounded-lg bg-primary-50 px-3 py-2">
-              <span className="text-sm text-primary-700">النقاط المتاحة: </span>
-              <span className="font-bold text-primary-900">
-                {(selectedPlan === 'credit' ? (creditPlanCredits ?? 0) : (monthlyPlanCredits ?? 0)).toLocaleString()}
+            <div className="rounded-lg bg-primary-50 dark:bg-primary-900/20 px-3 py-2">
+              <span className="text-sm text-primary-700 dark:text-primary-300">النقاط المتاحة: </span>
+              <span className="font-bold text-primary-900 dark:text-primary-200">
+                {(credits ?? 0).toLocaleString()}
               </span>
             </div>
           </div>
         </div>
 
         {/* Supported Sites - Clean Horizontal Scroll */}
-        <div className="rounded-lg border border-accent-200 bg-white p-4 shadow-sm">
+        <div className="rounded-lg border border-accent-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4 shadow-sm transition-colors duration-200">
           <div className="mb-4 flex items-center justify-between">
-            <h3 className="text-lg font-semibold text-accent-900">
+            <h3 className="text-lg font-semibold text-accent-900 dark:text-gray-100">
               المواقع المدعومة
             </h3>
-            <span className="rounded-full bg-primary-100 px-3 py-1 text-sm font-medium text-primary-700">
+            <span className="rounded-full bg-primary-100 dark:bg-primary-800 px-3 py-1 text-sm font-medium text-primary-700 dark:text-primary-300">
               {isLoadingSites ? (
                 <span className="flex items-center">
                   <Clock className="ml-1 animate-spin" size={14} />
@@ -548,7 +518,7 @@ export default function DownloadsPage() {
             <div className="py-8 text-center text-red-500">
               <AlertCircle size={48} className="mx-auto mb-2 opacity-50" />
               <p className="mb-2">خطأ في تحميل المواقع المدعومة</p>
-              <p className="text-sm text-accent-600">{sitesError}</p>
+              <p className="text-sm text-accent-600 dark:text-gray-400">{sitesError}</p>
               <button
                 onClick={() => {
                   if (session) {
@@ -629,7 +599,7 @@ export default function DownloadsPage() {
 
                     return (
                       <div key={index} className="group flex-shrink-0">
-                        <div className="relative w-32 cursor-pointer rounded-xl border border-accent-200 bg-white p-4 transition-all duration-200 hover:border-primary-300 hover:shadow-lg">
+                        <div className="relative w-32 cursor-pointer rounded-xl border border-accent-200 dark:border-gray-600 bg-white dark:bg-gray-700 p-4 transition-all duration-200 hover:border-primary-300 dark:hover:border-primary-400 hover:shadow-lg dark:hover:shadow-gray-600/20">
                           {/* Status indicator */}
                           <div className="absolute right-2 top-2">
                             <div
@@ -638,7 +608,7 @@ export default function DownloadsPage() {
                           </div>
 
                           {/* Site Icon */}
-                          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-lg border border-accent-200 bg-white shadow-sm transition-all duration-200 group-hover:scale-105 group-hover:shadow-md">
+                          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-lg border border-accent-200 dark:border-gray-600 bg-white dark:bg-gray-600 shadow-sm transition-all duration-200 group-hover:scale-105 group-hover:shadow-md dark:group-hover:shadow-gray-500/20">
                             {isEmojiIcon(getSourceIcon(siteName)) ? (
                               <div
                                 className={`h-full w-full ${getSiteColor(siteName)} flex items-center justify-center rounded-lg text-lg text-white`}
@@ -672,7 +642,7 @@ export default function DownloadsPage() {
 
                           {/* Site Name */}
                           <h4
-                            className="mb-2 text-center text-sm font-semibold leading-tight text-accent-900"
+                            className="mb-2 text-center text-sm font-semibold leading-tight text-accent-900 dark:text-gray-100"
                             title={siteName}
                           >
                             {siteName.length > 10
@@ -703,109 +673,35 @@ export default function DownloadsPage() {
               </div>
 
               {/* Price range summary */}
-              <div className="mt-4 rounded-lg bg-accent-50 p-3">
+              <div className="mt-4 rounded-lg bg-accent-50 dark:bg-gray-700 p-3 transition-colors duration-200">
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-accent-700">نطاق الأسعار:</span>
-                  <span className="font-semibold text-primary-700">
+                  <span className="text-accent-700 dark:text-gray-300">نطاق الأسعار:</span>
+                  <span className="font-semibold text-primary-700 dark:text-primary-300">
                     من 1 إلى 15 نقطة
                   </span>
                 </div>
-                <div className="mt-1 text-center text-xs text-accent-500">
+                <div className="mt-1 text-center text-xs text-accent-500 dark:text-gray-400">
                   اسحب يميناً ويساراً لرؤية جميع المواقع
                 </div>
               </div>
             </div>
           ) : (
-            <div className="py-8 text-center text-accent-500">
+            <div className="py-8 text-center text-accent-500 dark:text-gray-400">
               <FileImage size={48} className="mx-auto mb-2 opacity-50" />
               <p>لا توجد مواقع متاحة حالياً</p>
             </div>
           )}
         </div>
 
-        {/* Plan Selector - Only show if user has both plans */}
-        {(creditPlanCredits && creditPlanCredits > 0 && monthlyPlanCredits && monthlyPlanCredits > 0) ? (
-            <div className="rounded-lg border border-accent-200 bg-white p-4 shadow-sm">
-              <div className="mb-3">
-                <h3 className="mb-2 text-lg font-semibold text-accent-900">
-                  اختر الباقة للتحميل
-                </h3>
-                <p className="text-sm text-accent-600">
-                  لديك باقتان متاحتان، اختر الباقة التي تريد استخدامها للتحميل
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div
-                  className={`cursor-pointer rounded-lg border-2 p-4 transition-all duration-200 ${
-                    selectedPlan === 'credit'
-                      ? 'border-primary-500 bg-primary-50'
-                      : 'border-accent-200 bg-white hover:border-accent-300'
-                  }`}
-                  onClick={() => setSelectedPlan('credit')}
-                >
-                  <div className="mb-2 flex items-center justify-between">
-                    <h4 className="font-semibold text-accent-900">
-                      باقة النقاط
-                    </h4>
-                    <div
-                      className={`h-4 w-4 rounded-full border-2 ${
-                        selectedPlan === 'credit'
-                          ? 'border-primary-500 bg-primary-500'
-                          : 'border-accent-300'
-                      }`}
-                    >
-                      {selectedPlan === 'credit' && (
-                        <div className="m-0.5 h-2 w-2 rounded-full bg-white"></div>
-                      )}
-                    </div>
-                  </div>
-                  <div className="mb-1 text-2xl font-bold text-primary-700">
-                    {creditPlanCredits?.toLocaleString() || 0} نقطة
-                  </div>
-                  <div className="text-sm text-accent-600">متاحة للاستخدام</div>
-                </div>
-
-                <div
-                  className={`cursor-pointer rounded-lg border-2 p-4 transition-all duration-200 ${
-                    selectedPlan === 'monthly'
-                      ? 'border-primary-500 bg-primary-50'
-                      : 'border-accent-200 bg-white hover:border-accent-300'
-                  }`}
-                  onClick={() => setSelectedPlan('monthly')}
-                >
-                  <div className="mb-2 flex items-center justify-between">
-                    <h4 className="font-semibold text-accent-900">
-                      الاشتراك الشهري
-                    </h4>
-                    <div
-                      className={`h-4 w-4 rounded-full border-2 ${
-                        selectedPlan === 'monthly'
-                          ? 'border-primary-500 bg-primary-500'
-                          : 'border-accent-300'
-                      }`}
-                    >
-                      {selectedPlan === 'monthly' && (
-                        <div className="m-0.5 h-2 w-2 rounded-full bg-white"></div>
-                      )}
-                    </div>
-                  </div>
-                  <div className="mb-1 text-2xl font-bold text-primary-700">
-                    {monthlyPlanCredits?.toLocaleString() || 0} نقطة
-                  </div>
-                  <div className="text-sm text-accent-600">متاحة للاستخدام</div>
-                </div>
-              </div>
-            </div>
-          ) : null}
+        {/* Plan Selector removed - unified credit system now */}
 
         {/* URL Input Section */}
-        <div className="rounded-lg border border-accent-200 bg-white p-6 shadow-sm">
+        <div className="rounded-lg border border-accent-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-6 shadow-sm transition-colors duration-200">
           <div className="mb-4">
-            <h3 className="mb-2 text-lg font-semibold text-accent-900">
+            <h3 className="mb-2 text-lg font-semibold text-accent-900 dark:text-gray-100">
               روابط الملفات
             </h3>
-            <p className="text-sm text-accent-600">
+            <p className="text-sm text-accent-600 dark:text-gray-400">
               أدخل روابط الملفات (كل رابط في سطر منفصل، حد أقصى 10 روابط)
             </p>
           </div>
@@ -821,7 +717,7 @@ export default function DownloadsPage() {
 https://www.shutterstock.com/image-photo/...
 https://stock.adobe.com/...
 https://www.istockphoto.com/...`}
-                className="h-48 w-full resize-none rounded-lg border border-accent-300 px-4 py-3 font-mono text-sm focus:border-primary-500 focus:ring-2 focus:ring-primary-500"
+                className="h-48 w-full resize-none rounded-lg border border-accent-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-accent-900 dark:text-gray-100 px-4 py-3 font-mono text-sm focus:border-primary-500 focus:ring-2 focus:ring-primary-500 transition-colors duration-200"
                 dir="ltr"
               />
             </div>
@@ -829,17 +725,17 @@ https://www.istockphoto.com/...`}
             {/* URL Detection Results */}
             {parsedUrls.length > 0 && (
               <div className="space-y-2">
-                <h4 className="text-sm font-medium text-accent-900">
+                <h4 className="text-sm font-medium text-accent-900 dark:text-gray-100">
                   الروابط المُتعرف عليها:
                 </h4>
-                <div className="max-h-40 overflow-y-auto rounded-lg bg-accent-50 p-3">
+                <div className="max-h-40 overflow-y-auto rounded-lg bg-accent-50 dark:bg-gray-700 p-3 transition-colors duration-200">
                   {parsedUrls.map((urlData, index) => (
                     <div
                       key={index}
                       className="flex items-center justify-between py-1 text-xs"
                     >
                       <div className="flex-1 truncate">
-                        <span className="text-accent-700">{index + 1}. </span>
+                        <span className="text-accent-700 dark:text-gray-300">{index + 1}. </span>
                         {urlData.site && urlData.id ? (
                           <span className="text-green-600">
                             {urlData.site} - ID: {urlData.id}
@@ -887,8 +783,8 @@ https://www.istockphoto.com/...`}
 
         {/* Results section - only show after downloads start */}
         {parsedUrls.some((u) => u.status !== 'pending') && (
-          <div className="rounded-lg border border-accent-200 bg-white p-6 shadow-sm">
-            <h3 className="mb-4 text-lg font-semibold text-accent-900">
+          <div className="rounded-lg border border-accent-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-6 shadow-sm transition-colors duration-200">
+            <h3 className="mb-4 text-lg font-semibold text-accent-900 dark:text-gray-100">
               نتائج البحث (
               {parsedUrls.filter((u) => u.status !== 'pending').length})
             </h3>
@@ -899,10 +795,10 @@ https://www.istockphoto.com/...`}
                 .map((urlData, index) => (
                   <div
                     key={index}
-                    className="flex items-center space-x-4 space-x-reverse rounded-lg border border-accent-200 p-4"
+                    className="flex items-center space-x-4 space-x-reverse rounded-lg border border-accent-200 dark:border-gray-600 p-4"
                   >
                     {/* Thumbnail */}
-                    <div className="flex h-16 w-20 flex-shrink-0 items-center justify-center rounded-lg bg-accent-100">
+                    <div className="flex h-16 w-20 flex-shrink-0 items-center justify-center rounded-lg bg-accent-100 dark:bg-gray-600">
                       {urlData.info?.image ? (
                         <img
                           src={urlData.info.image}
@@ -910,16 +806,16 @@ https://www.istockphoto.com/...`}
                           className="h-full w-full rounded-lg object-cover"
                         />
                       ) : (
-                        <FileImage className="text-accent-400" size={24} />
+                        <FileImage className="text-accent-400 dark:text-gray-300" size={24} />
                       )}
                     </div>
 
                     {/* Content */}
                     <div className="min-w-0 flex-1">
-                      <h4 className="truncate font-medium text-accent-900">
+                      <h4 className="truncate font-medium text-accent-900 dark:text-gray-100">
                         {urlData.info?.title || 'جاري التحميل...'}
                       </h4>
-                      <div className="mt-1 flex items-center space-x-4 space-x-reverse text-sm text-accent-600">
+                      <div className="mt-1 flex items-center space-x-4 space-x-reverse text-sm text-accent-600 dark:text-gray-400">
                         <span>{urlData.info?.source || urlData.site}</span>
                         {urlData.info?.ext && <span>{urlData.info.ext}</span>}
                         {urlData.site && (
@@ -936,7 +832,7 @@ https://www.istockphoto.com/...`}
                     {/* Status & Actions */}
                     <div className="flex flex-shrink-0 items-center space-x-2 space-x-reverse">
                       {getStatusIcon(urlData.status)}
-                      <span className="text-sm text-accent-600">
+                      <span className="text-sm text-accent-600 dark:text-gray-400">
                         {getStatusText(urlData.status)}
                       </span>
 
@@ -960,14 +856,14 @@ https://www.istockphoto.com/...`}
         {/* Preview Modal */}
         {showPreviewModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4">
-            <div className="max-h-[80vh] w-full max-w-4xl overflow-y-auto rounded-lg bg-white">
-              <div className="flex items-center justify-between border-b border-accent-200 p-6">
-                <h3 className="text-lg font-semibold text-accent-900">
+            <div className="max-h-[80vh] w-full max-w-4xl overflow-y-auto rounded-lg bg-white dark:bg-gray-800 transition-colors duration-200">
+              <div className="flex items-center justify-between border-b border-accent-200 dark:border-gray-600 p-6">
+                <h3 className="text-lg font-semibold text-accent-900 dark:text-gray-100">
                   معاينة الملفات قبل التحميل
                 </h3>
                 <button
                   onClick={() => setShowPreviewModal(false)}
-                  className="rounded-lg p-2 text-accent-600 hover:bg-accent-100"
+                  className="rounded-lg p-2 text-accent-600 dark:text-gray-400 hover:bg-accent-100 dark:hover:bg-gray-700"
                 >
                   <X size={20} />
                 </button>
@@ -978,10 +874,10 @@ https://www.istockphoto.com/...`}
                   {previewUrls.map((urlData, index) => (
                     <div
                       key={index}
-                      className="flex items-center space-x-4 space-x-reverse rounded-lg border border-accent-200 p-4"
+                      className="flex items-center space-x-4 space-x-reverse rounded-lg border border-accent-200 dark:border-gray-600 p-4"
                     >
                       {/* Thumbnail */}
-                      <div className="flex h-20 w-24 flex-shrink-0 items-center justify-center rounded-lg bg-accent-100">
+                      <div className="flex h-20 w-24 flex-shrink-0 items-center justify-center rounded-lg bg-accent-100 dark:bg-gray-600">
                         {urlData.info?.image ? (
                           <img
                             src={urlData.info.image}
@@ -989,16 +885,16 @@ https://www.istockphoto.com/...`}
                             className="h-full w-full rounded-lg object-cover"
                           />
                         ) : (
-                          <FileImage className="text-accent-400" size={32} />
+                          <FileImage className="text-accent-400 dark:text-gray-300" size={32} />
                         )}
                       </div>
 
                       {/* Info */}
                       <div className="flex-1">
-                        <h4 className="mb-2 font-medium text-accent-900">
+                        <h4 className="mb-2 font-medium text-accent-900 dark:text-gray-100">
                           {urlData.info?.title || 'غير معروف'}
                         </h4>
-                        <div className="grid grid-cols-2 gap-2 text-sm text-accent-600">
+                        <div className="grid grid-cols-2 gap-2 text-sm text-accent-600 dark:text-gray-400">
                           <div>
                             المصدر: {urlData.info?.source || urlData.site}
                           </div>
@@ -1011,7 +907,7 @@ https://www.istockphoto.com/...`}
                           </div>
                         </div>
                         {urlData.info?.author && (
-                          <div className="mt-2 text-sm text-accent-500">
+                          <div className="mt-2 text-sm text-accent-500 dark:text-gray-400">
                             المؤلف: {urlData.info.author}
                           </div>
                         )}
@@ -1036,40 +932,26 @@ https://www.istockphoto.com/...`}
                 </div>
 
                 {/* Cost Summary */}
-                <div className="mb-6 rounded-lg bg-primary-50 p-4">
+                <div className="mb-6 rounded-lg bg-primary-50 dark:bg-primary-900/20 p-4 transition-colors duration-200">
                   <div className="flex items-center justify-between">
                     <div>
-                      <span className="text-accent-700">إجمالي التكلفة:</span>
-                      <span className="mr-2 font-bold text-primary-700">
+                      <span className="text-accent-700 dark:text-gray-300">إجمالي التكلفة:</span>
+                      <span className="mr-2 font-bold text-primary-700 dark:text-primary-300">
                         {totalCost} نقطة
                       </span>
                     </div>
                     <div>
-                      <span className="text-accent-700">
-                        {selectedPlan === 'credit'
-                          ? 'باقة النقاط:'
-                          : 'الاشتراك الشهري:'}
+                      <span className="text-accent-700 dark:text-gray-300">
+                        النقاط المتاحة:
                       </span>
-                      <span className="mr-2 font-bold text-primary-700">
-                        {(selectedPlan === 'credit'
-                          ? creditPlanCredits
-                          : monthlyPlanCredits
-                        )?.toLocaleString() || 0}{' '}
-                        نقطة
+                      <span className="mr-2 font-bold text-primary-700 dark:text-primary-300">
+                        {credits?.toLocaleString() || 0} نقطة
                       </span>
                     </div>
                   </div>
-                  {totalCost >
-                    ((selectedPlan === 'credit'
-                      ? creditPlanCredits
-                      : monthlyPlanCredits) || 0) && (
+                  {totalCost > (credits || 0) && (
                     <div className="mt-2 text-sm text-red-600">
-                      تحتاج إلى{' '}
-                      {totalCost -
-                        ((selectedPlan === 'credit'
-                          ? creditPlanCredits
-                          : monthlyPlanCredits) || 0)}{' '}
-                      نقطة إضافية لإتمام التحميل
+                      تحتاج إلى {totalCost - (credits || 0)} نقطة إضافية لإتمام التحميل
                     </div>
                   )}
                 </div>
@@ -1078,17 +960,14 @@ https://www.istockphoto.com/...`}
                 <div className="flex justify-center space-x-3 space-x-reverse">
                   <button
                     onClick={() => setShowPreviewModal(false)}
-                    className="rounded-lg border border-accent-300 px-6 py-2 text-accent-700 hover:bg-accent-50"
+                    className="rounded-lg border border-accent-300 dark:border-gray-600 px-6 py-2 text-accent-700 dark:text-gray-300 hover:bg-accent-50 dark:hover:bg-gray-700"
                   >
                     إلغاء
                   </button>
                   <button
                     onClick={confirmDownloads}
                     disabled={
-                      totalCost >
-                        ((selectedPlan === 'credit'
-                          ? creditPlanCredits
-                          : monthlyPlanCredits) || 0) ||
+                      totalCost > (credits || 0) ||
                       previewUrls.every((u) => u.status === 'error')
                     }
                     className="rounded-lg bg-primary-500 px-6 py-2 text-white hover:bg-primary-600 disabled:cursor-not-allowed disabled:opacity-50"

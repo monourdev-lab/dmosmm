@@ -1,6 +1,6 @@
 'use client';
 
-console.log('🚨 DASHBOARD FILE LOADING - This should appear if the file is being imported at all');
+// Debug logging removed for security
 
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
@@ -24,7 +24,7 @@ import SiteLogo from '@/components/ui/SiteLogo';
 import AnnouncementBanner from '@/components/AnnouncementBanner';
 
 export default function DashboardPage() {
-  console.log('💫 DashboardPage component mounted/rendered!');
+  // Component initialization (debug logs removed for security)
   const { data: session, status } = useSession();
   const router = useRouter();
   const { credits } = useUserCredits();
@@ -35,82 +35,35 @@ export default function DashboardPage() {
   const [isLoadingStats, setIsLoadingStats] = useState(true);
   const [isLoadingNews, setIsLoadingNews] = useState(true);
   
-  console.log('🔍 Dashboard state:', { 
-    supportedSitesCount: Object.keys(supportedSites).length,
-    sessionStatus: status,
-    hasSession: !!session,
-    isLoading: isLoadingSites
-  });
-  
-  // TEMPORARY: Force load supported sites on component mount for debugging
-  useEffect(() => {
-    console.log('💥 FORCE: Loading supported sites on component mount...');
-    loadSupportedSites();
-  }, []); // Empty dependency array means this runs only once on mount
-
   useEffect(() => {
     if (status === 'loading') return; // Still loading
     if (!session) router.push('/login');
   }, [session, status, router]);
 
   useEffect(() => {
-    console.log('🔍 useEffect triggered - Session status:', { session: !!session, status });
     if (session) {
-      console.log('✅ Session exists, loading data...');
       loadSupportedSites();
       loadUserStats();
       loadNews();
-    } else {
-      console.log('❌ No session found - this might be the issue!');
-      // Let's try loading supported sites anyway to test if session is required
-      console.log('🧪 Testing API call without session...');
-      loadSupportedSites();
     }
   }, [session]);
 
   const loadSupportedSites = async () => {
-    console.log('🔄 Starting loadSupportedSites...');
     try {
       setIsLoadingSites(true);
-      console.log('📡 Calling getSupportedSites API...');
       const response = await fetch('/api/stock/sites');
       const data = response.ok ? await response.json() : null;
-      console.log('📥 API Response received:', data);
-      console.log('📥 Response type:', typeof data);
-      console.log('📥 Response keys:', data ? Object.keys(data) : 'null');
       
       if (data && typeof data === 'object') {
-        console.log('✅ Setting supported sites state...');
-        console.log('✅ Response structure:', data);
-        console.log('✅ Response entries:', Object.entries(data));
-        
         setSupportedSites(data);
-        
-        const filteredCount = Object.entries(data).filter(([key]) => key !== 'notificationChannel').length;
-        console.log('📊 Filtered sites count:', filteredCount);
-        console.log('📊 All keys:', Object.keys(data));
-        console.log('📊 Sample sites:', Object.entries(data).slice(0, 3));
-        
-        // Force a re-render to make sure the state is updated
-        setTimeout(() => {
-          console.log('🔄 Checking state after update:', supportedSites);
-          console.log('🔄 Current count in state:', Object.keys(supportedSites).length);
-        }, 100);
-      } else {
-        console.warn('⚠️ Invalid response format:', data);
-        console.warn('⚠️ Response type:', typeof data);
-        console.warn('⚠️ Response value:', data);
       }
     } catch (error) {
-      console.error('❌ Error loading supported sites:', error);
-      console.error('❌ Error details:', {
-        message: error instanceof Error ? error.message : 'Unknown error',
-        stack: error instanceof Error ? error.stack : undefined,
-        name: error instanceof Error ? error.name : 'Unknown'
-      });
+      // Log only in development mode
+      if (process.env.NODE_ENV === 'development') {
+        console.error('Error loading supported sites:', error);
+      }
     } finally {
       setIsLoadingSites(false);
-      console.log('🏁 loadSupportedSites completed');
     }
   };
 
@@ -125,7 +78,10 @@ export default function DashboardPage() {
         }
       }
     } catch (error) {
-      console.error('Error loading user stats:', error);
+      // Log only in development mode
+      if (process.env.NODE_ENV === 'development') {
+        console.error('Error loading user stats:', error);
+      }
     } finally {
       setIsLoadingStats(false);
     }
@@ -147,7 +103,10 @@ export default function DashboardPage() {
         }
       }
     } catch (error) {
-      console.error('Error loading news:', error);
+      // Log only in development mode
+      if (process.env.NODE_ENV === 'development') {
+        console.error('Error loading news:', error);
+      }
     } finally {
       setIsLoadingNews(false);
     }
@@ -264,7 +223,7 @@ export default function DashboardPage() {
           {stats.map((stat, index) => {
             const Icon = stat.icon;
             return (
-              <div key={index} className="bg-white rounded-lg p-6 shadow-sm border border-accent-200">
+              <div key={index} className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm border border-accent-200 dark:border-gray-700 transition-colors duration-300">
                 <div className="flex items-center justify-between mb-4">
                   <div className={`w-10 h-10 ${stat.color} rounded-lg flex items-center justify-center`}>
                     <Icon className="text-white" size={20} />
@@ -273,16 +232,16 @@ export default function DashboardPage() {
                     <span className="text-green-600 text-sm font-medium">{stat.change}</span>
                   )}
                 </div>
-                <div className="text-2xl font-bold text-accent-900 mb-1">{stat.value}</div>
-                <div className="text-sm text-accent-600">{stat.title}</div>
+                <div className="text-2xl font-bold text-accent-900 dark:text-gray-100 mb-1">{stat.value}</div>
+                <div className="text-sm text-accent-600 dark:text-gray-400">{stat.title}</div>
               </div>
             );
           })}
         </div>
 
         {/* Quick Actions */}
-        <div className="bg-white rounded-lg p-6 shadow-sm border border-accent-200">
-          <h3 className="text-lg font-semibold text-accent-900 mb-4">إجراءات سريعة</h3>
+        <div className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm border border-accent-200 dark:border-gray-700 transition-colors duration-300">
+          <h3 className="text-lg font-semibold text-accent-900 dark:text-gray-100 mb-4">إجراءات سريعة</h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {quickActions.map((action, index) => {
               const Icon = action.icon;
@@ -290,16 +249,16 @@ export default function DashboardPage() {
                 <a
                   key={index}
                   href={action.href}
-                  className="flex items-center p-4 rounded-lg border border-accent-200 hover:border-primary-300 hover:bg-primary-50 transition-all group"
+                  className="flex items-center p-4 rounded-lg border border-accent-200 dark:border-gray-600 hover:border-primary-300 dark:hover:border-primary-400 hover:bg-primary-50 dark:hover:bg-primary-900/20 transition-all group"
                 >
                   <div className={`w-12 h-12 ${action.color} rounded-lg flex items-center justify-center ml-4`}>
                     <Icon className="text-white" size={20} />
                   </div>
                   <div>
-                    <div className="font-medium text-accent-900 group-hover:text-primary-600">
+                    <div className="font-medium text-accent-900 dark:text-gray-100 group-hover:text-primary-600 dark:group-hover:text-primary-400">
                       {action.name}
                     </div>
-                    <div className="text-sm text-accent-600">{action.description}</div>
+                    <div className="text-sm text-accent-600 dark:text-gray-400">{action.description}</div>
                   </div>
                 </a>
               );
@@ -308,17 +267,17 @@ export default function DashboardPage() {
         </div>
 
         {/* Supported Sites */}
-        <div className="bg-white rounded-lg p-6 shadow-sm border border-accent-200">
+        <div className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm border border-accent-200 dark:border-gray-700 transition-colors duration-300">
           <div className="flex items-center justify-between mb-6">
             <div>
-              <h3 className="text-lg font-semibold text-accent-900">المواقع المدعومة</h3>
-              <p className="text-sm text-accent-600">
+              <h3 className="text-lg font-semibold text-accent-900 dark:text-gray-100">المواقع المدعومة</h3>
+              <p className="text-sm text-accent-600 dark:text-gray-400">
                 {Object.entries(supportedSites).filter(([key]) => key !== 'notificationChannel').length} موقع متاح للتحميل
               </p>
             </div>
             <a 
               href="/dashboard/downloads" 
-              className="text-primary-600 hover:text-primary-700 text-sm font-medium flex items-center space-x-1 space-x-reverse"
+              className="text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 text-sm font-medium flex items-center space-x-1 space-x-reverse"
             >
               <span>ابدأ التحميل</span>
               <ArrowRight size={16} />
@@ -464,8 +423,8 @@ export default function DashboardPage() {
                     key={siteKey} 
                     className={`relative p-3 rounded-lg border ${
                       isActive 
-                        ? 'border-green-200 bg-green-50' 
-                        : 'border-gray-200 bg-gray-50'
+                        ? 'border-green-200 dark:border-green-700 bg-green-50 dark:bg-green-900/20' 
+                        : 'border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700'
                     } text-center transition-all hover:shadow-md`}
                   >
                     {/* Status Indicator */}
@@ -484,21 +443,21 @@ export default function DashboardPage() {
                     </div>
                     
                     {/* Site Name */}
-                    <div className="text-xs font-medium text-accent-900 mb-1 truncate" title={name}>
+                    <div className="text-xs font-medium text-accent-900 dark:text-gray-100 mb-1 truncate" title={name}>
                       {name}
                     </div>
                     
                     {/* Price */}
                     <div className={`text-xs font-bold ${
-                      isActive ? 'text-green-600' : 'text-gray-500'
+                      isActive ? 'text-green-600 dark:text-green-400' : 'text-gray-500 dark:text-gray-400'
                     }`}>
                       {price} نقطة
                     </div>
                     
                     {/* Inactive Overlay */}
                     {!isActive && (
-                      <div className="absolute inset-0 bg-gray-200 bg-opacity-50 rounded-lg flex items-center justify-center">
-                        <span className="text-xs text-gray-600 font-medium">غير متاح</span>
+                      <div className="absolute inset-0 bg-gray-200 dark:bg-gray-600 bg-opacity-50 dark:bg-opacity-70 rounded-lg flex items-center justify-center">
+                        <span className="text-xs text-gray-600 dark:text-gray-300 font-medium">غير متاح</span>
                       </div>
                     )}
                   </div>
@@ -509,12 +468,12 @@ export default function DashboardPage() {
         </div>
 
         {/* News & Updates */}
-        <div className="bg-white rounded-lg p-6 shadow-sm border border-accent-200">
+        <div className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm border border-accent-200 dark:border-gray-700 transition-colors duration-300">
           <div className="flex items-center justify-between mb-6">
-            <h3 className="text-lg font-semibold text-accent-900">الأخبار والتحديثات</h3>
+            <h3 className="text-lg font-semibold text-accent-900 dark:text-gray-100">الأخبار والتحديثات</h3>
             <a 
               href="/dashboard/news" 
-              className="text-primary-600 hover:text-primary-700 text-sm font-medium"
+              className="text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 text-sm font-medium"
             >
               عرض الكل
             </a>
@@ -524,21 +483,21 @@ export default function DashboardPage() {
             {newsItems.map((item) => {
               const Icon = item.icon;
               return (
-                <div key={item.id} className="flex items-start space-x-4 space-x-reverse p-4 rounded-lg hover:bg-accent-50 transition-colors">
-                  <div className="w-10 h-10 bg-accent-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                    <Icon className="text-accent-600" size={18} />
+                <div key={item.id} className="flex items-start space-x-4 space-x-reverse p-4 rounded-lg hover:bg-accent-50 dark:hover:bg-gray-700 transition-colors">
+                  <div className="w-10 h-10 bg-accent-100 dark:bg-gray-700 rounded-lg flex items-center justify-center flex-shrink-0">
+                    <Icon className="text-accent-600 dark:text-gray-300" size={18} />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between mb-1">
-                      <h4 className="text-sm font-medium text-accent-900 truncate">
+                      <h4 className="text-sm font-medium text-accent-900 dark:text-gray-100 truncate">
                         {item.title}
                       </h4>
                       <span className={`px-2 py-1 text-xs font-medium rounded-full ${item.color}`}>
                         {item.type}
                       </span>
                     </div>
-                    <p className="text-sm text-accent-600 mb-2">{item.description}</p>
-                    <div className="flex items-center text-xs text-accent-500">
+                    <p className="text-sm text-accent-600 dark:text-gray-400 mb-2">{item.description}</p>
+                    <div className="flex items-center text-xs text-accent-500 dark:text-gray-500">
                       <Calendar size={12} className="ml-1" />
                       {formatArabicDate(item.date, { format: 'medium' })}
                     </div>

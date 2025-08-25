@@ -163,7 +163,9 @@ export async function GET(request: NextRequest) {
 
     // Process admin activity data
     const adminActivityStats = summaryStats[1].reduce((acc, item) => {
-      acc[item.adminId] = item._count;
+      if (item.adminId) {
+        acc[item.adminId] = item._count;
+      }
       return acc;
     }, {} as Record<string, number>);
 

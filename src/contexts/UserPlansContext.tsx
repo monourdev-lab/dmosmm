@@ -47,9 +47,11 @@ export function UserPlansProvider({ children }: { children: React.ReactNode }) {
       setError(null);
 
       // Fetch user profile and dashboard stats data to get plan information
+      // Add timestamp to prevent caching issues after admin changes
+      const timestamp = Date.now();
       const [statsResponse, profileResponse] = await Promise.all([
-        fetch('/api/dashboard/stats'),
-        fetch('/api/user/profile')
+        fetch(`/api/dashboard/stats?t=${timestamp}`),
+        fetch(`/api/user/profile?t=${timestamp}`)
       ]);
 
       let totalCredits = 0;
@@ -70,21 +72,28 @@ export function UserPlansProvider({ children }: { children: React.ReactNode }) {
         if (profileData.success && profileData.user) {
           const user = profileData.user;
 
-          // Fetch manual credits only (excluding subscription credits)
-          let manualCreditsOnly = 0
+          // If plan was removed (planType is NONE), user should have 0 credits
+          let manualCreditsOnly = 0;
           
-          try {
-            const manualCreditsResponse = await fetch('/api/user/manual-credits')
-            if (manualCreditsResponse.ok) {
-              const manualCreditsData = await manualCreditsResponse.json()
-              if (manualCreditsData.success) {
-                manualCreditsOnly = manualCreditsData.data.manualCreditsOnly
+          if (user.planType === 'NONE') {
+            // Plan was removed - user should have 0 credits regardless of what's in the database
+            manualCreditsOnly = 0;
+          } else {
+            // User still has an active plan, use actual credits
+            manualCreditsOnly = user.credits || 0;
+            
+            // For users with active plans, try to get manual credits separately
+            try {
+              const manualCreditsResponse = await fetch(`/api/user/manual-credits?t=${timestamp}`)
+              if (manualCreditsResponse.ok) {
+                const manualCreditsData = await manualCreditsResponse.json()
+                if (manualCreditsData.success) {
+                  manualCreditsOnly = manualCreditsData.data.manualCreditsOnly
+                }
               }
+            } catch (error) {
+              console.warn('Could not fetch manual credits, using user.credits as fallback')
             }
-          } catch (error) {
-            console.warn('Could not fetch manual credits, using fallback')
-            // Fallback: assume subscription was 100 credits, so manual = total - 100
-            manualCreditsOnly = Math.max(0, (user.credits || 0) - 100)
           }
 
           // Get all active subscriptions
@@ -95,8 +104,36 @@ export function UserPlansProvider({ children }: { children: React.ReactNode }) {
               })
             : []
           
-          // Show credit plan if user has manual credits
-          if (manualCreditsOnly > 0) {
+          // Determine which plan to show based on user's current plan type and active subscriptions
+          const activeSubscription = activeSubscriptions[0]
+          
+          if (activeSubscription && activeSubscription.plan) {
+            // User has an active subscription - show plan based on subscription type
+            if (activeSubscription.plan.type === 'CREDIT_BASED') {
+              creditPlanData = {
+                id: 'user_credit_subscription',
+                name: activeSubscription.plan.name || 'باقة النقاط',
+                type: 'CREDIT_BASED',
+                credits: activeSubscription.creditsTotal || 0,
+                creditsUsed: activeSubscription.creditsUsed || 0,
+                status: 'active',
+                currency: 'USD'
+              }
+            } else if (activeSubscription.plan.type === 'TIME_BASED') {
+              monthlyPlanData = {
+                id: 'user_monthly_subscription',
+                name: activeSubscription.plan.name || 'الاشتراك الشهري',
+                type: 'TIME_BASED',
+                credits: activeSubscription.creditsTotal || 0,
+                creditsUsed: activeSubscription.creditsUsed || 0,
+                endDate: activeSubscription.endDate || '2025-09-21T00:00:00.000Z',
+                status: 'active',
+                currency: 'USD',
+                price: activeSubscription.price || 0
+              }
+            }
+          } else if (manualCreditsOnly > 0) {
+            // User has no active subscription but has manual credits
             creditPlanData = {
               id: 'user_credit_balance',
               name: 'باقة النقاط',
@@ -106,21 +143,16 @@ export function UserPlansProvider({ children }: { children: React.ReactNode }) {
               status: 'active',
               currency: 'USD'
             }
-          }
-          
-          // Show active subscriptions as separate monthly plans
-          const activeSubscription = activeSubscriptions[0]
-          if (activeSubscription) {
-            monthlyPlanData = {
-              id: 'user_monthly_subscription',
-              name: 'الاشتراك الشهري',
-              type: 'TIME_BASED',
-              credits: activeSubscription.creditsTotal || 0,
-              creditsUsed: activeSubscription.creditsUsed || 0,
-              endDate: activeSubscription.endDate || '2025-09-21T00:00:00.000Z',
+          } else if (user.credits && user.credits > 0 && user.planType === 'NONE') {
+            // Special case: user has manual credits but planType is NONE
+            creditPlanData = {
+              id: 'user_manual_credits',
+              name: 'أرصدة يدوية',
+              type: 'CREDIT_BASED',
+              credits: user.credits,
+              creditsUsed: 0,
               status: 'active',
-              currency: 'USD',
-              price: activeSubscription.price || 0
+              currency: 'USD'
             }
           }
         } else {

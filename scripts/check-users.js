@@ -39,22 +39,7 @@ async function checkUsers() {
       console.log('');
     });
 
-    // Test password for admin user
-    const admin = users.find(u => u.role === 'SUPER_ADMIN' || u.role === 'ADMIN');
-    if (admin) {
-      console.log(`🔑 Testing password for admin user (${admin.email})...`);
-      
-      const userWithPassword = await prisma.user.findUnique({
-        where: { email: admin.email },
-        select: { password: true }
-      });
-      
-      if (userWithPassword) {
-        const testPassword = 'admin123456';
-        const isValid = await bcrypt.compare(testPassword, userWithPassword.password);
-        console.log(`   Password '${testPassword}': ${isValid ? '✅ CORRECT' : '❌ INCORRECT'}`);
-      }
-    }
+    // Admin users found - password testing removed for security
 
   } catch (error) {
     console.error('❌ Error checking users:', error);

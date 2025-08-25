@@ -17,7 +17,7 @@ import {
   ChevronRight,
   Eye
 } from 'lucide-react';
-import { getUserFiles, redownloadFile } from '@/services/stockApi';
+import { getUserFiles } from '@/services/stockApi';
 
 interface UserFile {
   id: string;
@@ -333,8 +333,19 @@ export default function FilesPage() {
       
       console.log('🔄 Starting redownload for:', fileKey);
       
-      // Call redownload API to generate link
-      const result = await redownloadFile(file.source, file.id);
+      // Call redownload API via server route to generate link
+      const response = await fetch('/api/redownload', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          source: file.source,
+          imageId: file.id
+        })
+      });
+      
+      const result = await response.json();
       
       if (result.success && 'downloadLink' in result && result.downloadLink) {
         console.log('✅ Redownload link generated successfully');
@@ -406,21 +417,21 @@ export default function FilesPage() {
         {/* Header */}
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-accent-900">الملفات المحملة</h1>
-            <p className="mt-1 text-accent-600">
+            <h1 className="text-2xl font-bold text-accent-900 dark:text-gray-100">الملفات المحملة</h1>
+            <p className="mt-1 text-accent-600 dark:text-gray-400">
               عرض وإدارة جميع الملفات التي قمت بتحميلها
             </p>
           </div>
           
           <div className="mt-4 lg:mt-0 flex items-center space-x-2 space-x-reverse">
-            <div className="bg-primary-50 px-3 py-2 rounded-lg">
-              <span className="text-sm text-primary-700">المجموع: </span>
-              <span className="font-bold text-primary-900">{totalCount.toLocaleString()} ملف</span>
+            <div className="bg-primary-50 dark:bg-primary-900/20 px-3 py-2 rounded-lg">
+              <span className="text-sm text-primary-700 dark:text-primary-300">المجموع: </span>
+              <span className="font-bold text-primary-900 dark:text-primary-200">{totalCount.toLocaleString()} ملف</span>
             </div>
             <button
               onClick={refreshFiles}
               disabled={isLoading}
-              className="px-3 py-2 bg-white border border-accent-300 text-accent-700 rounded-lg hover:bg-accent-50 disabled:opacity-50"
+              className="px-3 py-2 bg-white dark:bg-gray-800 border border-accent-300 dark:border-gray-600 text-accent-700 dark:text-gray-300 rounded-lg hover:bg-accent-50 dark:hover:bg-gray-700 disabled:opacity-50 transition-colors duration-200"
             >
               <RefreshCw className={`${isLoading ? 'animate-spin' : ''}`} size={16} />
             </button>
@@ -428,17 +439,17 @@ export default function FilesPage() {
         </div>
 
         {/* Search and Filters */}
-        <div className="bg-white rounded-lg p-6 shadow-sm border border-accent-200">
+        <div className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm border border-accent-200 dark:border-gray-700 transition-colors duration-200">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* Search */}
             <div className="relative">
-              <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 text-accent-400" size={20} />
+              <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 text-accent-400 dark:text-gray-500" size={20} />
               <input
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="البحث في الملفات (العنوان، المصدر، أو الرقم مثل: shutterstock_123456)"
-                className="w-full pr-10 pl-4 py-2 border border-accent-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                className="w-full pr-10 pl-4 py-2 border border-accent-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors duration-200"
               />
             </div>
 
@@ -447,7 +458,7 @@ export default function FilesPage() {
               <select
                 value={selectedSource}
                 onChange={(e) => handleSourceChange(e.target.value)}
-                className="w-full px-4 py-2 border border-accent-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                className="w-full px-4 py-2 border border-accent-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors duration-200"
               >
                 {sources.map(source => (
                   <option key={source.value} value={source.value}>
@@ -464,7 +475,7 @@ export default function FilesPage() {
                 value={selectedTag}
                 onChange={(e) => setSelectedTag(e.target.value)}
                 placeholder="البحث بالتاغ..."
-                className="w-full px-4 py-2 border border-accent-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                className="w-full px-4 py-2 border border-accent-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors duration-200"
               />
             </div>
           </div>
@@ -475,14 +486,14 @@ export default function FilesPage() {
           <div className="flex items-center justify-center py-12">
             <div className="text-center">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto mb-4"></div>
-              <p className="text-accent-600">جاري تحميل الملفات...</p>
+              <p className="text-accent-600 dark:text-gray-400">جاري تحميل الملفات...</p>
             </div>
           </div>
         ) : filteredFiles.length === 0 ? (
-          <div className="bg-white rounded-lg p-12 shadow-sm border border-accent-200 text-center">
-            <FileImage className="mx-auto h-12 w-12 text-accent-400 mb-4" />
-            <h3 className="text-lg font-medium text-accent-900 mb-2">لا توجد ملفات</h3>
-            <p className="text-accent-600">
+          <div className="bg-white dark:bg-gray-800 rounded-lg p-12 shadow-sm border border-accent-200 dark:border-gray-700 text-center transition-colors duration-200">
+            <FileImage className="mx-auto h-12 w-12 text-accent-400 dark:text-gray-500 mb-4" />
+            <h3 className="text-lg font-medium text-accent-900 dark:text-gray-100 mb-2">لا توجد ملفات</h3>
+            <p className="text-accent-600 dark:text-gray-400">
               {searchTerm || selectedSource || selectedTag 
                 ? 'لم يتم العثور على ملفات تطابق معايير البحث'
                 : 'لم تقم بتحميل أي ملفات بعد'
@@ -501,12 +512,12 @@ export default function FilesPage() {
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {filteredFiles.map((file) => (
-                <div key={file.id} className="bg-white rounded-lg shadow-sm border border-accent-200 overflow-hidden hover:shadow-md transition-shadow">
+                <div key={file.id} className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-accent-200 dark:border-gray-700 overflow-hidden hover:shadow-md transition-all duration-200">
                   {/* Thumbnail */}
-                  <div className="aspect-video bg-accent-100 relative">
+                  <div className="aspect-video bg-accent-100 dark:bg-gray-600 relative">
                     {file.thumbnail === '/placeholder-image.svg' ? (
                       <div className="w-full h-full flex items-center justify-center">
-                        <FileImage className="text-accent-400" size={48} />
+                        <FileImage className="text-accent-400 dark:text-gray-400" size={48} />
                       </div>
                     ) : (
                       <img
@@ -554,14 +565,14 @@ export default function FilesPage() {
 
                   {/* Content */}
                   <div className="p-4">
-                    <h3 className="font-medium text-accent-900 truncate mb-2" title={file.title}>
+                    <h3 className="font-medium text-accent-900 dark:text-gray-100 truncate mb-2" title={file.title}>
                       {file.title}
                     </h3>
                     
-                    <div className="space-y-1 text-sm text-accent-600 mb-4">
+                    <div className="space-y-1 text-sm text-accent-600 dark:text-gray-400 mb-4">
                       <div className="flex items-center justify-between">
                         <span>المعرف:</span>
-                        <span className="font-mono text-xs bg-accent-100 px-2 py-1 rounded" title={`${file.source}_${file.id}`}>
+                        <span className="font-mono text-xs bg-accent-100 dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-2 py-1 rounded" title={`${file.source}_${file.id}`}>
                           {file.source}_{file.id}
                         </span>
                       </div>
@@ -631,7 +642,7 @@ export default function FilesPage() {
                       })()}
                       <button 
                         onClick={() => handlePreview(file)}
-                        className="flex items-center justify-center p-2 border border-accent-300 text-accent-600 rounded-lg hover:bg-accent-50"
+                        className="flex items-center justify-center p-2 border border-accent-300 dark:border-gray-600 text-accent-600 dark:text-gray-300 rounded-lg hover:bg-accent-50 dark:hover:bg-gray-700 transition-colors duration-200"
                         title="معاينة الملف"
                       >
                         <Eye size={16} />
@@ -644,14 +655,14 @@ export default function FilesPage() {
                         {file.tags.slice(0, 3).map((tag, index) => (
                           <span
                             key={index}
-                            className="inline-flex items-center px-2 py-1 text-xs bg-accent-100 text-accent-700 rounded"
+                            className="inline-flex items-center px-2 py-1 text-xs bg-accent-100 dark:bg-gray-700 text-accent-700 dark:text-gray-300 rounded"
                           >
                             <Tag size={12} className="ml-1" />
                             {tag}
                           </span>
                         ))}
                         {file.tags.length > 3 && (
-                          <span className="text-xs text-accent-500">
+                          <span className="text-xs text-accent-500 dark:text-gray-400">
                             +{file.tags.length - 3}
                           </span>
                         )}
@@ -685,7 +696,7 @@ export default function FilesPage() {
               </div>
             ) : files.length > 0 && (
               <div className="text-center py-6">
-                <p className="text-accent-500 text-sm">تم عرض جميع الملفات المتاحة</p>
+                <p className="text-accent-500 dark:text-gray-400 text-sm">تم عرض جميع الملفات المتاحة</p>
               </div>
             )}
           </>
@@ -694,15 +705,15 @@ export default function FilesPage() {
         {/* Preview Modal */}
         {showPreviewModal && selectedFileForPreview && (
           <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" onClick={closePreviewModal}>
-            <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="bg-white dark:bg-gray-800 rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto transition-colors duration-200" onClick={(e) => e.stopPropagation()}>
               {/* Modal Header */}
-              <div className="flex items-center justify-between p-6 border-b border-accent-200">
-                <h2 className="text-xl font-bold text-accent-900">معاينة الملف</h2>
+              <div className="flex items-center justify-between p-6 border-b border-accent-200 dark:border-gray-700">
+                <h2 className="text-xl font-bold text-accent-900 dark:text-gray-100">معاينة الملف</h2>
                 <button 
                   onClick={closePreviewModal}
-                  className="p-2 hover:bg-accent-100 rounded-lg transition-colors"
+                  className="p-2 hover:bg-accent-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
                 >
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className="w-5 h-5 text-gray-600 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                   </svg>
                 </button>
@@ -713,10 +724,10 @@ export default function FilesPage() {
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                   {/* Image Preview */}
                   <div className="space-y-4">
-                    <div className="aspect-video bg-accent-100 rounded-lg overflow-hidden relative">
+                    <div className="aspect-video bg-accent-100 dark:bg-gray-600 rounded-lg overflow-hidden relative">
                       {selectedFileForPreview.thumbnail === '/placeholder-image.svg' ? (
                         <div className="w-full h-full flex items-center justify-center">
-                          <FileImage className="text-accent-400" size={64} />
+                          <FileImage className="text-accent-400 dark:text-gray-400" size={64} />
                         </div>
                       ) : (
                         <img
@@ -728,10 +739,10 @@ export default function FilesPage() {
                             target.style.display = 'none';
                             const parent = target.parentElement;
                             if (parent && !parent.querySelector('.fallback-icon')) {
-                              const fallback = document.createElement('div');
-                              fallback.className = 'fallback-icon w-full h-full flex items-center justify-center';
-                              fallback.innerHTML = '<div class="text-accent-400 text-center"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21,15 16,10 5,21"/></svg><p class="mt-2 text-sm">فشل تحميل الصورة</p></div>';
-                              parent.appendChild(fallback);
+                            const fallback = document.createElement('div');
+                            fallback.className = 'fallback-icon w-full h-full flex items-center justify-center';
+                            fallback.innerHTML = '<div class="text-accent-400 dark:text-gray-400 text-center"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21,15 16,10 5,21"/></svg><p class="mt-2 text-sm">فشل تحميل الصورة</p></div>';
+                            parent.appendChild(fallback);
                             }
                           }}
                         />
@@ -739,7 +750,7 @@ export default function FilesPage() {
                       <div className="absolute top-2 left-2 bg-black bg-opacity-70 text-white text-xs px-2 py-1 rounded">
                         {selectedFileForPreview.format.toUpperCase()}
                       </div>
-                      <div className="absolute top-2 right-2 bg-white bg-opacity-90 p-1 rounded">
+                      <div className="absolute top-2 right-2 bg-white dark:bg-gray-700 bg-opacity-90 dark:bg-opacity-90 p-1 rounded">
                         <img 
                           src={getSourceIcon(selectedFileForPreview.source)} 
                           alt={selectedFileForPreview.source} 
@@ -794,25 +805,25 @@ export default function FilesPage() {
                   {/* File Details */}
                   <div className="space-y-6">
                     <div>
-                      <h3 className="text-lg font-bold text-accent-900 mb-2">
+                      <h3 className="text-lg font-bold text-accent-900 dark:text-gray-100 mb-2">
                         {selectedFileForPreview.title}
                       </h3>
                     </div>
 
                     {/* File Information */}
-                    <div className="bg-accent-50 rounded-lg p-4 space-y-3">
-                      <h4 className="font-medium text-accent-800 mb-3">معلومات الملف</h4>
+                    <div className="bg-accent-50 dark:bg-gray-700 rounded-lg p-4 space-y-3">
+                      <h4 className="font-medium text-accent-800 dark:text-gray-200 mb-3">معلومات الملف</h4>
                       
                       <div className="space-y-2 text-sm">
                         <div className="flex items-center justify-between">
-                          <span className="text-accent-600">المعرف:</span>
-                          <span className="font-mono text-xs bg-white px-2 py-1 rounded border" title={`${selectedFileForPreview.source}_${selectedFileForPreview.id}`}>
+                          <span className="text-accent-600 dark:text-gray-400">المعرف:</span>
+                          <span className="font-mono text-xs bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-2 py-1 rounded border border-gray-300 dark:border-gray-600" title={`${selectedFileForPreview.source}_${selectedFileForPreview.id}`}>
                             {selectedFileForPreview.source}_{selectedFileForPreview.id}
                           </span>
                         </div>
                         
                         <div className="flex items-center justify-between">
-                          <span className="text-accent-600">المصدر:</span>
+                          <span className="text-accent-600 dark:text-gray-400">المصدر:</span>
                           <div className="flex items-center space-x-2 space-x-reverse">
                             <img 
                               src={getSourceIcon(selectedFileForPreview.source)} 
@@ -820,31 +831,31 @@ export default function FilesPage() {
                               className="w-4 h-4 object-contain"
                               onError={(e) => (e.target as HTMLImageElement).style.display = 'none'}
                             />
-                            <span className="font-medium">{selectedFileForPreview.source}</span>
+                            <span className="font-medium text-gray-900 dark:text-gray-100">{selectedFileForPreview.source}</span>
                           </div>
                         </div>
                         
                         <div className="flex items-center justify-between">
-                          <span className="text-accent-600">الصيغة:</span>
-                          <span className="font-medium">{selectedFileForPreview.format}</span>
+                          <span className="text-accent-600 dark:text-gray-400">الصيغة:</span>
+                          <span className="font-medium text-gray-900 dark:text-gray-100">{selectedFileForPreview.format}</span>
                         </div>
                         
                         <div className="flex items-center justify-between">
-                          <span className="text-accent-600">الحالة:</span>
-                          <span className="text-green-600 font-medium">{selectedFileForPreview.status}</span>
+                          <span className="text-accent-600 dark:text-gray-400">الحالة:</span>
+                          <span className="text-green-600 dark:text-green-400 font-medium">{selectedFileForPreview.status}</span>
                         </div>
                         
                         <div className="flex items-center justify-between">
-                          <span className="text-accent-600">تاريخ التحميل:</span>
-                          <span className="font-medium">
+                          <span className="text-accent-600 dark:text-gray-400">تاريخ التحميل:</span>
+                          <span className="font-medium text-gray-900 dark:text-gray-100">
                             {new Date(selectedFileForPreview.dateDownloaded).toLocaleDateString('ar-SA')}
                           </span>
                         </div>
                         
                         {selectedFileForPreview.size && selectedFileForPreview.size !== 'N/A' && (
                           <div className="flex items-center justify-between">
-                            <span className="text-accent-600">الحجم:</span>
-                            <span className="font-medium">{selectedFileForPreview.size}</span>
+                            <span className="text-accent-600 dark:text-gray-400">الحجم:</span>
+                            <span className="font-medium text-gray-900 dark:text-gray-100">{selectedFileForPreview.size}</span>
                           </div>
                         )}
                       </div>
@@ -853,12 +864,12 @@ export default function FilesPage() {
                     {/* Tags */}
                     {selectedFileForPreview.tags && selectedFileForPreview.tags.length > 0 && (
                       <div>
-                        <h4 className="font-medium text-accent-800 mb-2">العلامات</h4>
+                        <h4 className="font-medium text-accent-800 dark:text-gray-200 mb-2">العلامات</h4>
                         <div className="flex flex-wrap gap-2">
                           {selectedFileForPreview.tags.map((tag, index) => (
                             <span
                               key={index}
-                              className="inline-flex items-center px-3 py-1 text-xs bg-accent-100 text-accent-700 rounded-full"
+                              className="inline-flex items-center px-3 py-1 text-xs bg-accent-100 dark:bg-gray-600 text-accent-700 dark:text-gray-200 rounded-full"
                             >
                               <Tag size={12} className="ml-1" />
                               {tag}
@@ -871,13 +882,13 @@ export default function FilesPage() {
                     {/* Original URL */}
                     {selectedFileForPreview.downloadUrl && selectedFileForPreview.downloadUrl !== '#' && (
                       <div>
-                        <h4 className="font-medium text-accent-800 mb-2">الرابط الأصلي</h4>
-                        <div className="bg-accent-50 p-3 rounded-lg">
+                        <h4 className="font-medium text-accent-800 dark:text-gray-200 mb-2">الرابط الأصلي</h4>
+                        <div className="bg-accent-50 dark:bg-gray-700 p-3 rounded-lg">
                           <a 
                             href={selectedFileForPreview.downloadUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-sm text-primary-600 hover:text-primary-700 underline break-all"
+                            className="text-sm text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 underline break-all"
                           >
                             {selectedFileForPreview.downloadUrl}
                           </a>

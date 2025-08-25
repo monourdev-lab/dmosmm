@@ -218,25 +218,23 @@ export const getStockInfo = async (site: string, id: string, url?: string) => {
       apiUrl += `?url=${encodeURIComponent(url)}`;
     }
     
-    console.log('Making API call to:', apiUrl);
-    console.log('Headers:', getHeaders());
+    // Only log in development
+    if (process.env.NODE_ENV === 'development') {
+      console.log('Making API call to stock info endpoint');
+    }
     
     const response = await fetch(apiUrl, {
       method: 'GET',
       headers: getHeaders(),
     });
     
-    console.log('Response status:', response.status);
-    console.log('Response ok:', response.ok);
-    
     const data = await response.json();
-    console.log('API Response:', data);
     return data;
   } catch (error) {
-    console.error('Error getting stock info:', error);
+    console.error('Error getting stock info');
     return {
       error: true,
-      message: 'Network error: ' + (error as Error).message
+      message: 'Network error occurred'
     };
   }
 };
@@ -356,16 +354,25 @@ export const getSupportedSites = async () => {
 export const getUserBalance = async () => {
   try {
     const apiUrl = `${API_BASE_URL}/me`;
+    console.log('🔍 Fetching balance from:', apiUrl);
     
     const response = await fetch(apiUrl, {
       method: 'GET',
       headers: getHeaders(),
     });
     
+    console.log('📡 Balance API response status:', response.status);
+    console.log('📡 Balance API response ok:', response.ok);
+    
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+    
     const data = await response.json();
+    console.log('💰 Balance API response:', data);
     return data;
   } catch (error) {
-    console.error('Error getting user balance:', error);
+    console.error('❌ Error getting user balance:', error);
     throw error;
   }
 };
@@ -448,7 +455,7 @@ export const downloadFile = async (url: string, provider: string, imageId?: stri
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ url, provider, imageId, selectedPlan }),
+      body: JSON.stringify({ url, source: provider, imageId, selectedPlan }),
     });
 
     const data = await response.json();
@@ -464,13 +471,19 @@ export const downloadFile = async (url: string, provider: string, imageId?: stri
 };
 
 // Redownload a previously downloaded file
-export const redownloadFile = async (source: string, imageId: string) => {
+export const redownloadFile = async (source: string, imageId: string, originalUrl?: string | null) => {
   try {
-    console.log('🔄 Redownloading file:', { source, imageId });
+    // Only log in development
+    if (process.env.NODE_ENV === 'development') {
+      console.log('🔄 Redownloading file:', { source, imageId, hasOriginalUrl: !!originalUrl });
+    }
     
-    // Step 1: Order the stock again
-    const orderResponse = await orderStock(source, imageId);
-    console.log('📋 Redownload order response:', orderResponse);
+    // Step 1: Order the stock again, with original URL if available
+    const orderResponse = await orderStock(source, imageId, originalUrl || undefined);
+    
+    if (process.env.NODE_ENV === 'development') {
+      console.log('📋 Redownload order response:', orderResponse);
+    }
     
     if (!orderResponse.success || !orderResponse.task_id) {
       throw new Error(orderResponse.message || 'Failed to create redownload order');
@@ -482,13 +495,17 @@ export const redownloadFile = async (source: string, imageId: string) => {
     
     const pollStatus = async (): Promise<DownloadResponse> => {
       const statusResponse = await checkOrderStatus(orderResponse.task_id!);
-      console.log(`🔍 Redownload status check ${attempts + 1}:`, statusResponse);
+      if (process.env.NODE_ENV === 'development') {
+        console.log(`🔍 Redownload status check ${attempts + 1}:`, statusResponse);
+      }
       
       if (statusResponse.success) {
         if (statusResponse.status === 'ready') {
           // Generate fresh download link
           const downloadResponse = await generateDownloadLink(orderResponse.task_id!);
-          console.log('⬇️ Fresh download link generated:', downloadResponse);
+          if (process.env.NODE_ENV === 'development') {
+            console.log('⬇️ Fresh download link generated:', downloadResponse);
+          }
           
           if (downloadResponse.success && downloadResponse.downloadLink) {
             return {

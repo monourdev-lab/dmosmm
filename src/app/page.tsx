@@ -18,10 +18,10 @@ export default function HomePage() {
         <HeroSection />
         
         {/* Supported Sites with improved styling */}
-        <section className="py-20 bg-gradient-to-br from-primary-50 via-white to-secondary-50/30 relative overflow-hidden">
+        <section className="py-20 bg-gradient-to-br from-primary-50 via-white to-secondary-50/30 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900/90 relative overflow-hidden">
           {/* Background decoration */}
-          <div className="absolute inset-0 bg-gradient-to-r from-primary-100/20 to-secondary-100/20" />
-          <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-96 h-96 bg-gradient-to-br from-primary-200/30 to-secondary-200/30 rounded-full blur-3xl" />
+          <div className="absolute inset-0 bg-gradient-to-r from-primary-100/20 to-secondary-100/20 dark:from-primary-900/20 dark:to-secondary-900/20" />
+          <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-96 h-96 bg-gradient-to-br from-primary-200/30 to-secondary-200/30 dark:from-primary-800/20 dark:to-secondary-800/20 rounded-full blur-3xl" />
           
           <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <SimpleSupportedSites />
@@ -31,9 +31,9 @@ export default function HomePage() {
         {/* How It Works with enhanced background */}
         <section className="relative overflow-hidden">
           {/* Enhanced background */}
-          <div className="absolute inset-0 bg-gradient-to-br from-white via-blue-50/30 to-purple-50/20" />
-          <div className="absolute top-1/2 left-0 w-72 h-72 bg-gradient-to-br from-blue-200/30 to-purple-200/30 rounded-full blur-3xl transform -translate-y-1/2 -translate-x-1/2" />
-          <div className="absolute top-1/4 right-0 w-96 h-96 bg-gradient-to-br from-purple-200/20 to-pink-200/30 rounded-full blur-3xl transform translate-x-1/2" />
+          <div className="absolute inset-0 bg-gradient-to-br from-white via-blue-50/30 to-purple-50/20 dark:from-gray-800 dark:via-gray-900 dark:to-gray-800" />
+          <div className="absolute top-1/2 left-0 w-72 h-72 bg-gradient-to-br from-blue-200/30 to-purple-200/30 dark:from-blue-800/20 dark:to-purple-800/20 rounded-full blur-3xl transform -translate-y-1/2 -translate-x-1/2" />
+          <div className="absolute top-1/4 right-0 w-96 h-96 bg-gradient-to-br from-purple-200/20 to-pink-200/30 dark:from-purple-800/15 dark:to-pink-800/20 rounded-full blur-3xl transform translate-x-1/2" />
           
           <div className="relative">
             <HowItWorksSection />
@@ -46,8 +46,8 @@ export default function HomePage() {
         {/* Features with enhanced styling */}
         <section className="relative overflow-hidden">
           {/* Enhanced background */}
-          <div className="absolute inset-0 bg-gradient-to-br from-white to-blue-50/30" />
-          <div className="absolute bottom-0 right-1/4 w-80 h-80 bg-gradient-to-br from-primary-200/20 to-secondary-200/20 rounded-full blur-3xl" />
+          <div className="absolute inset-0 bg-gradient-to-br from-white to-blue-50/30 dark:from-gray-900 dark:to-gray-800/50" />
+          <div className="absolute bottom-0 right-1/4 w-80 h-80 bg-gradient-to-br from-primary-200/20 to-secondary-200/20 dark:from-primary-800/15 dark:to-secondary-800/15 rounded-full blur-3xl" />
           
           <div className="relative">
             <FeaturesSection />

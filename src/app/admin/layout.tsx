@@ -5,7 +5,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import { 
   LayoutDashboard, Users, Download, Activity, Settings, 
   LogOut, Menu, X, CreditCard, Shield, ShoppingBag, ChevronLeft, ChevronRight,
-  Lock, Eye, MessageSquare
+  Lock, Eye, MessageSquare, Tag
 } from 'lucide-react';
 
 interface AdminLayoutProps {
@@ -68,6 +68,11 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
       name: 'إدارة الإعلانات',
       href: '/admin/announcements',
       icon: MessageSquare,
+    },
+    {
+      name: 'إدارة الكوبونات',
+      href: '/admin/coupons',
+      icon: Tag,
     },
     {
       name: 'إدارة السوق',

@@ -58,3 +58,18 @@ tunnel.log
 next-env.d.ts
 
 /src/generated/prisma
+
+# Development and diagnostic scripts (should not be in production)
+check-auto-sync.js
+check-plan-*.js
+check-user-*.js
+diagnose-*.js
+test-*.js
+fix-user-*.js
+fix-nour-*.js
+force-*.js
+cleanup-*.js
+# Essential production scripts are kept:
+# - check-balance.js (monitoring)
+# - fix-downloads.js (production fix)
+# - scripts/ folder contents

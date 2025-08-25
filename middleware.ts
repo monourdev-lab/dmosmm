@@ -3,20 +3,34 @@ import { isMaintenanceModeEnabled } from '@/lib/maintenance';
 import { securityHeaders } from '@/lib/security/validation';
 import { createRateLimit, RATE_LIMITS } from '@/lib/security/rate-limiting';
 import { logRateLimitEvent, logSuspiciousActivity, shouldBlockIP, extractClientInfo } from '@/lib/security/logging';
+import { 
+  applySecurityHeaders, 
+  applyCORS, 
+  enforceHTTPS, 
+  APIVersion, 
+  IPSecurityManager,
+  NetworkSecurityHeaders 
+} from '@/lib/network-security';
 
-// Fixed static file serving for uploads directory
+// Initialize IP security manager
+const ipSecurityManager = new IPSecurityManager();
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   
-  // Check if IP should be blocked (early security check)
+  // 1. HTTPS enforcement (in production)
+  if (process.env.NODE_ENV === 'production') {
+    const httpsResponse = enforceHTTPS(request);
+    if (httpsResponse) {
+      return httpsResponse;
+    }
+  }
+  
+  // 2. Early IP security check
   try {
-    const { ipAddress } = extractClientInfo(request);
-    const blockStatus = await shouldBlockIP(ipAddress);
+    const clientIP = ipSecurityManager.getClientIP(request);
     
-    if (blockStatus.shouldBlock) {
-      console.warn(`🚫 Blocked request from ${ipAddress}: ${blockStatus.reason}`);
-      
+    if (ipSecurityManager.isIPBlocked(clientIP)) {
       const response = NextResponse.json(
         {
           error: 'Access denied',
@@ -25,15 +39,17 @@ export async function middleware(request: NextRequest) {
         { status: 403 }
       );
       
-      // Add security headers even to blocked responses
-      Object.entries(securityHeaders).forEach(([key, value]) => {
-        response.headers.set(key, value);
-      });
-      
+      // Apply security headers even to blocked responses
+      applySecurityHeaders(response, NetworkSecurityHeaders.STRICT);
       return response;
     }
+    
+    // Check for suspicious activity patterns
+    if (ipSecurityManager.isSuspiciousRequest(request)) {
+      ipSecurityManager.reportSuspiciousActivity(clientIP, 'Suspicious request pattern');
+    }
   } catch (error) {
-    console.error('Error checking IP block status:', error);
+    console.error('Error in IP security check:', error);
     // Continue processing if IP check fails
   }
   
@@ -128,24 +144,41 @@ export async function middleware(request: NextRequest) {
     // If we can't check maintenance status, allow the request
   }
   
-  // Apply security headers to all responses
+  // 3. Create response and apply comprehensive security measures
   const response = NextResponse.next();
   
-  // Add comprehensive security headers
-  Object.entries(securityHeaders).forEach(([key, value]) => {
-    response.headers.set(key, value);
-  });
+  // 4. Apply CORS headers
+  const corsMode = process.env.NODE_ENV === 'production' ? 'production' : 'development';
+  applyCORS(response, corsMode);
   
-  // Add additional security headers based on request type
-  if (pathname.startsWith('/admin')) {
-    response.headers.set('X-Admin-Route', 'true');
-    response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
-  }
-  
+  // 5. Apply security headers based on route type
   if (pathname.startsWith('/api/')) {
+    // API routes get strict security headers
+    applySecurityHeaders(response, NetworkSecurityHeaders.STRICT);
+    
+    // Add API versioning headers
+    const apiVersion = APIVersion.detectVersion(request);
+    response.headers.set('X-API-Version', apiVersion.current);
+    response.headers.set('X-API-Supported-Versions', apiVersion.supported.join(', '));
+    
+    // Additional API-specific headers
     response.headers.set('X-Content-Type-Options', 'nosniff');
     response.headers.set('X-Frame-Options', 'DENY');
+  } else if (pathname.startsWith('/admin')) {
+    // Admin routes get maximum security
+    applySecurityHeaders(response, NetworkSecurityHeaders.STRICT);
+    response.headers.set('X-Admin-Route', 'true');
+    response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+  } else {
+    // Regular pages get standard security headers
+    applySecurityHeaders(response, NetworkSecurityHeaders.STANDARD);
   }
+  
+  // 6. Add request tracking headers for monitoring
+  const requestId = crypto.randomUUID();
+  response.headers.set('X-Request-ID', requestId);
+  response.headers.set('X-Timestamp', Date.now().toString());
   
   return response;
 }

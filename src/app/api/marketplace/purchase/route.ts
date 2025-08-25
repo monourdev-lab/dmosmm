@@ -2,9 +2,42 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth/next'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
+import { sanitizePlainText, securityHeaders, checkRateLimit } from '@/lib/security'
+import { logPurchaseEvent, logRateLimitExceeded, detectAnomalousActivity } from '@/lib/audit'
 
 export async function POST(request: NextRequest) {
   try {
+    // Rate limiting: 10 purchases per minute per IP (strict for financial operations)
+    const rateLimitResult = checkRateLimit(request, {
+      windowMs: 60 * 1000,
+      maxRequests: 10
+    });
+    
+    if (!rateLimitResult.allowed) {
+      // Log rate limiting event
+      const ipAddress = request.headers.get('x-forwarded-for') || 
+                       request.headers.get('x-real-ip') || 
+                       'unknown';
+      const userAgent = request.headers.get('user-agent');
+      
+      await logRateLimitExceeded(
+        ipAddress,
+        '/api/marketplace/purchase',
+        userAgent || undefined
+      );
+      
+      const response = NextResponse.json(
+        { error: 'Too many purchase attempts. Please try again later.' },
+        { status: 429 }
+      );
+      
+      Object.entries(securityHeaders).forEach(([key, value]) => {
+        response.headers.set(key, value);
+      });
+      
+      return response;
+    }
+
     // Check user authentication
     const session = await getServerSession(authOptions)
     if (!session?.user?.email) {
@@ -34,8 +67,19 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // Check for anomalous activity
+    const isAnomalous = await detectAnomalousActivity(user.id);
+    if (isAnomalous) {
+      // Continue but log the event - don't block legitimate users
+      console.warn('Anomalous activity detected for user:', user.id);
+    }
+
     const body = await request.json()
-    const { productId, quantity = 1, paymentMethod } = body
+    
+    // Sanitize inputs
+    const productId = sanitizePlainText(body.productId || '')
+    const quantity = Math.max(1, Math.min(100, parseInt(body.quantity) || 1)) // Limit quantity range
+    const paymentMethod = sanitizePlainText(body.paymentMethod || '')
 
     // Validation
     if (!productId || !paymentMethod) {
@@ -153,11 +197,34 @@ export async function POST(request: NextRequest) {
         return order
       })
 
-      return NextResponse.json({
+      // Log successful purchase
+      const ipAddress = request.headers.get('x-forwarded-for') || 
+                       request.headers.get('x-real-ip');
+      await logPurchaseEvent(
+        true,
+        user.id,
+        productId,
+        totalAmount,
+        paymentMethod,
+        ipAddress || undefined,
+        {
+          orderId: result.id,
+          quantity,
+        }
+      );
+
+      const response = NextResponse.json({
         success: true,
         order: result,
         message: 'Purchase completed successfully'
       })
+      
+      // Add security headers
+      Object.entries(securityHeaders).forEach(([key, value]) => {
+        response.headers.set(key, value);
+      });
+      
+      return response;
     } else {
       // For other payment methods (PayPal, Stripe, etc.)
       // Create pending order and return payment info
@@ -183,18 +250,57 @@ export async function POST(request: NextRequest) {
         }
       })
 
-      return NextResponse.json({
+      const response = NextResponse.json({
         success: true,
         order,
         paymentRequired: true,
         message: 'Order created. Please complete payment.'
       })
+      
+      // Add security headers
+      Object.entries(securityHeaders).forEach(([key, value]) => {
+        response.headers.set(key, value);
+      });
+      
+      return response;
     }
   } catch (error) {
     console.error('Error creating marketplace order:', error)
-    return NextResponse.json(
+    
+    // Log failed purchase attempt if we have user context
+    const session = await getServerSession(authOptions).catch(() => null);
+    if (session?.user?.email) {
+      const user = await prisma.user.findUnique({
+        where: { email: session.user.email }
+      }).catch(() => null);
+      
+      if (user) {
+        const ipAddress = request.headers.get('x-forwarded-for') || 
+                         request.headers.get('x-real-ip');
+        await logPurchaseEvent(
+          false,
+          user.id,
+          'unknown',
+          0,
+          'unknown',
+          ipAddress || undefined,
+          {
+            error: error instanceof Error ? error.message : 'Unknown error',
+          }
+        ).catch(() => {}); // Don't let logging errors break the response
+      }
+    }
+    
+    const response = NextResponse.json(
       { error: 'Failed to create order' },
       { status: 500 }
     )
+    
+    // Add security headers
+    Object.entries(securityHeaders).forEach(([key, value]) => {
+      response.headers.set(key, value);
+    });
+    
+    return response;
   }
 }

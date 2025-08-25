@@ -81,34 +81,34 @@ export default function AnnouncementBanner({
   }, []);
 
   const getAnnouncementStyle = (type: string, priority: string) => {
-    const baseClass = 'border-l-4 p-4 rounded-lg shadow-sm';
+    const baseClass = 'border-l-4 p-4 rounded-lg shadow-sm transition-colors duration-300';
     
     switch (type) {
       case 'ERROR':
-        return `${baseClass} bg-red-50 border-red-400 text-red-800`;
+        return `${baseClass} bg-red-50 dark:bg-red-900/20 border-red-400 dark:border-red-500 text-red-800 dark:text-red-200`;
       case 'WARNING':
-        return `${baseClass} bg-yellow-50 border-yellow-400 text-yellow-800`;
+        return `${baseClass} bg-yellow-50 dark:bg-yellow-900/20 border-yellow-400 dark:border-yellow-500 text-yellow-800 dark:text-yellow-200`;
       case 'SUCCESS':
-        return `${baseClass} bg-green-50 border-green-400 text-green-800`;
+        return `${baseClass} bg-green-50 dark:bg-green-900/20 border-green-400 dark:border-green-500 text-green-800 dark:text-green-200`;
       case 'SYSTEM':
-        return `${baseClass} bg-blue-50 border-blue-400 text-blue-800`;
+        return `${baseClass} bg-blue-50 dark:bg-blue-900/20 border-blue-400 dark:border-blue-500 text-blue-800 dark:text-blue-200`;
       default:
-        return `${baseClass} bg-blue-50 border-blue-400 text-blue-800`;
+        return `${baseClass} bg-blue-50 dark:bg-blue-900/20 border-blue-400 dark:border-blue-500 text-blue-800 dark:text-blue-200`;
     }
   };
 
   const getAnnouncementIcon = (type: string) => {
     switch (type) {
       case 'ERROR':
-        return <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0" />;
+        return <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400 flex-shrink-0" />;
       case 'WARNING':
-        return <AlertTriangle className="w-5 h-5 text-yellow-600 flex-shrink-0" />;
+        return <AlertTriangle className="w-5 h-5 text-yellow-600 dark:text-yellow-400 flex-shrink-0" />;
       case 'SUCCESS':
-        return <CheckCircle className="w-5 h-5 text-green-600 flex-shrink-0" />;
+        return <CheckCircle className="w-5 h-5 text-green-600 dark:text-green-400 flex-shrink-0" />;
       case 'SYSTEM':
-        return <Info className="w-5 h-5 text-blue-600 flex-shrink-0" />;
+        return <Info className="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0" />;
       default:
-        return <Info className="w-5 h-5 text-blue-600 flex-shrink-0" />;
+        return <Info className="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0" />;
     }
   };
 
@@ -146,7 +146,7 @@ export default function AnnouncementBanner({
             </div>
             <button
               onClick={() => dismissAnnouncement(announcement.id)}
-              className="text-gray-400 hover:text-gray-600 transition-colors ml-4"
+              className="text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 transition-colors ml-4"
               aria-label="إخفاء الإعلان"
             >
               <X className="w-4 h-4" />

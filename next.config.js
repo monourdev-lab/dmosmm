@@ -1,7 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // Enable asset prefix for tunneled access
-  assetPrefix: process.env.NODE_ENV === 'production' ? undefined : '',
+  assetPrefix: process.env.NODE_ENV === 'production' ? undefined : undefined,
   // Ensure assets work with tunnels
   trailingSlash: false,
   
@@ -64,6 +64,10 @@ const nextConfig = {
       {
         protocol: 'https',
         hostname: 'logo.clearbit.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 'cdn.clearbit.com',
       },
       {
         protocol: 'https',

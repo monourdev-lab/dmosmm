@@ -35,80 +35,26 @@ export function UserCreditsProvider({ children }: { children: React.ReactNode })
       setLoading(true)
       setError(null)
       
-      // Fetch real user profile data to get plan-specific balances
-      const [statsResponse, profileResponse] = await Promise.all([
-        fetch('/api/dashboard/stats'),
-        fetch('/api/user/profile')
-      ])
+      // SINGLE SOURCE OF TRUTH: Use dashboard stats API which gets user.credits directly
+      const timestamp = Date.now();
+      const statsResponse = await fetch(`/api/dashboard/stats?t=${timestamp}`)
       
-      let totalCredits = 0
-      let creditPlanBalance = 0
-      let monthlyPlanBalance = 0
-      
-      // Get total credits from stats (aggregate)
       if (statsResponse.ok) {
         const statsData = await statsResponse.json()
         if (statsData.success && statsData.stats) {
-          totalCredits = statsData.stats.currentCredits || 0
-        }
-      }
-      
-      // Get per-plan data from profile (supports having both plans simultaneously)
-      if (profileResponse.ok) {
-        const profileData = await profileResponse.json()
-        if (profileData.success && profileData.user) {
-          const user = profileData.user
-
-          // Fetch manual credits only (excluding subscription credits)
-          let manualCreditsOnly = 0
+          // Use the user.credits value directly - this is the single source of truth
+          const totalCredits = statsData.stats.currentCredits || 0
           
-          try {
-            const manualCreditsResponse = await fetch('/api/user/manual-credits')
-            if (manualCreditsResponse.ok) {
-              const manualCreditsData = await manualCreditsResponse.json()
-              if (manualCreditsData.success) {
-                manualCreditsOnly = manualCreditsData.data.manualCreditsOnly
-              }
-            }
-          } catch (error) {
-            console.warn('Could not fetch manual credits, using fallback')
-            // Fallback: assume subscription was 100 credits, so manual = total - 100
-            manualCreditsOnly = Math.max(0, (user.credits || 0) - 100)
-          }
-
-          // Get all active subscriptions
-          const activeSubscriptions = Array.isArray(user.userSubscriptions)
-            ? user.userSubscriptions.filter((sub: any) => {
-                const notExpired = !sub.endDate || new Date(sub.endDate) >= new Date()
-                return sub.status === 'ACTIVE' && notExpired
-              })
-            : []
-
-          // Calculate remaining credits from subscriptions only
-          let subscriptionCredits = 0
-          activeSubscriptions.forEach((sub: any) => {
-            const remaining = Math.max(0, (sub.creditsTotal || 0) - (sub.creditsUsed || 0))
-            subscriptionCredits += remaining
-          })
-          
-          // Set balances for each plan type - separate pools
-          creditPlanBalance = manualCreditsOnly
-          monthlyPlanBalance = subscriptionCredits
+          // Set all values to the same total - no separate pools, one unified credit system
+          setCredits(totalCredits)
+          setCreditPlanCredits(totalCredits)  // For backward compatibility
+          setMonthlyPlanCredits(0)           // No separate monthly credits
         } else {
-          throw new Error('Invalid profile response format')
+          throw new Error('Invalid stats response format')
         }
       } else {
-        // Fallback values if profile fetch fails
-        console.warn('Profile API not available, using fallback credits distribution')
-        creditPlanBalance = totalCredits || 64
-        monthlyPlanBalance = 0
+        throw new Error('Failed to fetch dashboard stats')
       }
-      
-      // Set all credit values: overall credits = sum of available balances
-      const overall = creditPlanBalance + monthlyPlanBalance
-      setCredits(overall)
-      setCreditPlanCredits(creditPlanBalance)
-      setMonthlyPlanCredits(monthlyPlanBalance)
       
     } catch (error) {
       console.error('Error fetching user credits:', error)

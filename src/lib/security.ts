@@ -1,5 +1,7 @@
 import sanitizeHtml from 'sanitize-html';
 import { NextRequest } from 'next/server';
+import { z } from 'zod';
+import validator from 'validator';
 
 /**
  * Security utilities for the DMOSMM application
@@ -344,4 +346,224 @@ export const securityHeaders = {
   'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none';",
+};
+
+/**
+ * Comprehensive Zod validation schemas for API security
+ */
+export const validationSchemas = {
+  // User input validation
+  email: z.string().email().max(254),
+  url: z.string().url().max(2000),
+  
+  // File and download validation
+  source: z.enum([
+    'shutterstock', 'adobestock', 'freepik', 'istockphoto', 
+    'depositphotos', 'dreamstime', '123rf', 'vectorstock',
+    'gettyimages', 'pond5', 'storyblocks', 'pngtree',
+    'vecteezy', 'envato', 'rawpixel', 'yellowimages', 'alamy'
+  ]),
+  
+  imageId: z.string()
+    .regex(/^[a-zA-Z0-9_-]+$/, 'Invalid characters in image ID')
+    .min(1)
+    .max(100),
+    
+  // Search and filter validation
+  searchTerm: z.string()
+    .min(1)
+    .max(200)
+    .regex(/^[a-zA-Z0-9\s\-_.\u0600-\u06FF]+$/, 'Invalid search characters'),
+    
+  // Pagination validation
+  page: z.number().int().min(1).max(1000).default(1),
+  limit: z.number().int().min(1).max(100).default(20),
+  
+  // User profile validation
+  username: z.string()
+    .min(3)
+    .max(30)
+    .regex(/^[a-zA-Z0-9_]+$/, 'Username can only contain letters, numbers, and underscores'),
+    
+  name: z.string()
+    .min(1)
+    .max(100)
+    .regex(/^[a-zA-Z\s\u0600-\u06FF]+$/, 'Name can only contain letters and Arabic characters'),
+    
+  // Download request validation
+  downloadRequest: z.object({
+    url: z.string().url().max(2000),
+    source: z.enum([
+      'shutterstock', 'adobestock', 'freepik', 'istockphoto', 
+      'depositphotos', 'dreamstime', '123rf', 'vectorstock',
+      'gettyimages', 'pond5', 'storyblocks', 'pngtree',
+      'vecteezy', 'envato', 'rawpixel', 'yellowimages', 'alamy'
+    ]),
+    imageId: z.string()
+      .regex(/^[a-zA-Z0-9_-]+$/, 'Invalid image ID')
+      .min(1)
+      .max(100)
+      .optional(),
+    selectedPlan: z.enum(['credit', 'monthly']).optional()
+  }),
+  
+  // Redownload request validation
+  redownloadRequest: z.object({
+    source: z.enum([
+      'shutterstock', 'adobestock', 'freepik', 'istockphoto', 
+      'depositphotos', 'dreamstime', '123rf', 'vectorstock',
+      'gettyimages', 'pond5', 'storyblocks', 'pngtree',
+      'vecteezy', 'envato', 'rawpixel', 'yellowimages', 'alamy'
+    ]),
+    imageId: z.string()
+      .regex(/^[a-zA-Z0-9_-]+$/, 'Invalid image ID')
+      .min(1)
+      .max(100)
+  }),
+  
+  // Search parameters validation
+  searchParams: z.object({
+    query: z.string()
+      .min(1)
+      .max(200)
+      .regex(/^[a-zA-Z0-9\s\-_.\u0600-\u06FF]+$/, 'Invalid search characters')
+      .optional(),
+    source: z.enum([
+      'shutterstock', 'adobestock', 'freepik', 'istockphoto', 
+      'depositphotos', 'dreamstime', '123rf', 'vectorstock',
+      'gettyimages', 'pond5', 'storyblocks', 'pngtree',
+      'vecteezy', 'envato', 'rawpixel', 'yellowimages', 'alamy'
+    ]).optional(),
+    page: z.number().int().min(1).max(1000).default(1),
+    limit: z.number().int().min(1).max(100).default(20)
+  })
+};
+
+/**
+ * Validation helper functions
+ */
+export const validate = {
+  /**
+   * Validate and sanitize download request
+   */
+  downloadRequest: (data: any) => {
+    try {
+      const validated = validationSchemas.downloadRequest.parse(data);
+      return {
+        success: true,
+        data: {
+          url: sanitizeUrl(validated.url),
+          source: validated.source,
+          imageId: validated.imageId,
+          selectedPlan: validated.selectedPlan
+        }
+      };
+    } catch (error) {
+      return {
+        success: false,
+        error: 'Invalid download request',
+        details: error instanceof z.ZodError ? error.errors : undefined
+      };
+    }
+  },
+
+  /**
+   * Validate redownload request
+   */
+  redownloadRequest: (data: any) => {
+    try {
+      const validated = validationSchemas.redownloadRequest.parse(data);
+      return {
+        success: true,
+        data: validated
+      };
+    } catch (error) {
+      return {
+        success: false,
+        error: 'Invalid redownload request',
+        details: error instanceof z.ZodError ? error.errors : undefined
+      };
+    }
+  },
+
+  /**
+   * Validate search parameters
+   */
+  searchParams: (data: any) => {
+    try {
+      const validated = validationSchemas.searchParams.parse(data);
+      return {
+        success: true,
+        data: {
+          query: validated.query ? sanitizePlainText(validated.query) : undefined,
+          source: validated.source,
+          page: validated.page,
+          limit: validated.limit
+        }
+      };
+    } catch (error) {
+      return {
+        success: false,
+        error: 'Invalid search parameters',
+        details: error instanceof z.ZodError ? error.errors : undefined
+      };
+    }
+  }
+};
+
+/**
+ * Security logging for production monitoring
+ */
+export const securityLogger = {
+  logSecurityEvent: (event: {
+    type: string;
+    severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+    user?: string;
+    ip?: string;
+    userAgent?: string;
+    details?: any;
+  }) => {
+    const logData = {
+      ...event,
+      timestamp: new Date().toISOString(),
+      environment: process.env.NODE_ENV
+    };
+    
+    // In development, log to console
+    if (process.env.NODE_ENV === 'development') {
+      console.log('🔒 Security Event:', logData);
+    }
+    
+    // In production, this should integrate with your monitoring service
+    // Examples: Winston, Sentry, DataDog, New Relic, etc.
+    if (process.env.NODE_ENV === 'production') {
+      // TODO: Implement production security logging
+      // Example: Sentry.captureMessage(JSON.stringify(logData));
+    }
+    
+    // For critical events, you might want to send immediate alerts
+    if (event.severity === 'CRITICAL') {
+      // TODO: Implement critical alert system (email, SMS, Slack, etc.)
+    }
+  }
+};
+
+/**
+ * Rate limiting configurations for different endpoint types
+ */
+export const rateLimitConfigs = {
+  // Authentication endpoints
+  auth: { windowMs: 15 * 60 * 1000, maxRequests: 5 }, // 5 attempts per 15 minutes
+  register: { windowMs: 60 * 60 * 1000, maxRequests: 3 }, // 3 attempts per hour
+  
+  // Download endpoints
+  download: { windowMs: 60 * 1000, maxRequests: 10 }, // 10 downloads per minute
+  redownload: { windowMs: 60 * 1000, maxRequests: 5 }, // 5 redownloads per minute
+  
+  // Information endpoints
+  stockSites: { windowMs: 60 * 1000, maxRequests: 30 }, // 30 requests per minute
+  dashboard: { windowMs: 60 * 1000, maxRequests: 20 }, // 20 requests per minute
+  
+  // Default fallback
+  default: { windowMs: 60 * 1000, maxRequests: 100 } // 100 requests per minute
 };

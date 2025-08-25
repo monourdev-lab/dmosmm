@@ -70,6 +70,7 @@ model User {
   passwordHistory    PasswordHistory[]
   securitySessions   SecuritySession[]
   announcements      Announcement[]      @relation("AnnouncementCreator")
+  couponUsages       CouponUsage[]
 }
 
 model VerificationToken {
@@ -218,18 +219,22 @@ model MarketplaceOrder {
   quantity        Int                    @default(1)
   price           Float
   totalAmount     Float
+  discountAmount  Float                  @default(0) // Total discount applied
+  finalAmount     Float?                 // Final amount after discounts
   currency        String                 @default("USD")
   status          MarketplaceOrderStatus @default(PENDING)
   paymentMethod   String?
   paymentId       String?
   deliveryDetails String?
   notes           String?
+  couponId        String?                // Applied coupon
   createdAt       DateTime               @default(now())
   updatedAt       DateTime               @updatedAt
   deliveredAt     DateTime?
   completedAt     DateTime?              // When payment was completed
   product         MarketplaceProduct     @relation(fields: [productId], references: [id])
   user            User                   @relation(fields: [userId], references: [id])
+  coupon          Coupon?                @relation(fields: [couponId], references: [id])
 }
 
 enum Role {
@@ -351,6 +356,96 @@ enum ActivityType {
   API_ACCESS
   SEARCH
   PAGE_VIEW
+  COUPON_APPLIED
+  COUPON_CREATED
+}
+
+// ============= COUPON & DISCOUNT SYSTEM =============
+
+model Coupon {
+  id              String            @id @default(cuid())
+  code            String            @unique
+  name            String?           // Internal name for admin
+  description     String?
+  type            CouponType        @default(PERCENTAGE)
+  value           Float             // Percentage (0-100) or fixed amount
+  minOrderAmount  Float?            // Minimum order amount to apply
+  maxDiscount     Float?            // Maximum discount amount (for percentage coupons)
+  usageLimit      Int?              // Total usage limit
+  usageCount      Int               @default(0) // Current usage count
+  userLimit       Int?              // Per-user usage limit
+  isActive        Boolean           @default(true)
+  startDate       DateTime          @default(now())
+  endDate         DateTime?
+  applicableProducts String[]        @default([]) // Product IDs this coupon applies to (empty = all)
+  applicableCategories String[]      @default([]) // Category IDs this coupon applies to (empty = all)
+  createdBy       String?           // Admin who created it
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  orders          MarketplaceOrder[]
+  usageHistory    CouponUsage[]
+
+  @@index([code])
+  @@index([isActive])
+  @@index([startDate, endDate])
+}
+
+model CouponUsage {
+  id        String   @id @default(cuid())
+  couponId  String
+  userId    String
+  orderId   String   @unique
+  discount  Float    // Actual discount applied
+  createdAt DateTime @default(now())
+  coupon    Coupon   @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([couponId])
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model PromotionalCampaign {
+  id          String                @id @default(cuid())
+  name        String
+  description String?
+  type        PromotionalType       @default(DISCOUNT)
+  isActive    Boolean               @default(true)
+  startDate   DateTime              @default(now())
+  endDate     DateTime?
+  conditions  Json?                 // Flexible conditions (product categories, user segments, etc.)
+  rewards     Json?                 // Flexible rewards (discounts, free shipping, etc.)
+  priority    Int                   @default(0) // Higher priority campaigns apply first
+  usageCount  Int                   @default(0)
+  budgetLimit Float?                // Maximum budget for this campaign
+  budgetUsed  Float                 @default(0)
+  createdBy   String?
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+
+  @@index([isActive])
+  @@index([startDate, endDate])
+  @@index([priority])
+}
+
+// Add CouponUsage relation to User model
+// Note: This requires adding to the User model:
+// couponUsages CouponUsage[]
+
+enum CouponType {
+  PERCENTAGE  // e.g., 10% off
+  FIXED_AMOUNT // e.g., $5 off
+  FREE_SHIPPING
+  BUY_X_GET_Y // Buy X get Y free
+}
+
+enum PromotionalType {
+  DISCOUNT
+  FREE_SHIPPING
+  BUNDLE_DEAL
+  LOYALTY_REWARD
+  SEASONAL_SALE
+  FLASH_SALE
 }
 
 // ============= SECURITY MONITORING TABLES =============

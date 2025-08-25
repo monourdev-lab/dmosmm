@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { checkRateLimit, sanitizeEmail, sanitizePlainText, securityHeaders, validatePasswordStrength } from '@/lib/security';
+import { generateUserAvatar, AVATAR_STYLES } from '@/lib/avatar';
 
 // Enhanced email validation function
 const validateEmail = (email: string): boolean => {
@@ -160,6 +161,13 @@ export async function POST(request: NextRequest) {
     // Hash password
     const hashedPassword = await bcrypt.hash(validatedData.password, 12);
 
+    // Generate unique avatar for the new user
+    const userAvatar = generateUserAvatar(
+      validatedData.name, 
+      validatedData.email, 
+      { ...AVATAR_STYLES.gradient, size: 120 }
+    );
+
     // Create user in database
     const newUser = await prisma.user.create({
       data: {
@@ -167,12 +175,16 @@ export async function POST(request: NextRequest) {
         email: validatedData.email,
         phone: validatedData.phone,
         password: hashedPassword,
+        image: userAvatar, // Store the generated avatar
+        credits: 50, // Give new users 50 free credits
       },
       select: {
         id: true,
         name: true,
         email: true,
         phone: true,
+        image: true,
+        credits: true,
         createdAt: true,
         // Don't select password for security
       }

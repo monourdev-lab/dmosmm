@@ -7,6 +7,7 @@ import { useSession, signOut } from 'next-auth/react';
 import { useUserCredits } from '@/contexts/UserCreditsContext';
 import { useUserPlans } from '@/contexts/UserPlansContext';
 import UserPlanCard from './UserPlanCard';
+import Avatar from '@/components/ui/Avatar';
 import { 
   Home, 
   Download, 
@@ -120,7 +121,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   ];
 
   return (
-    <div className="min-h-screen bg-primary-50 text-accent-900" dir="rtl">
+    <div className="min-h-screen bg-primary-50 dark:bg-gray-900 text-accent-900 dark:text-gray-100 transition-colors duration-300" dir="rtl">
       {/* Mobile Sidebar Backdrop */}
       {isSidebarOpen && (
         <div 
@@ -130,14 +131,14 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
       )}
 
       {/* Sidebar */}
-      <div className={`fixed inset-y-0 right-0 z-50 bg-white shadow-xl transform transition-all duration-300 ease-in-out ${
+      <div className={`fixed inset-y-0 right-0 z-50 bg-white dark:bg-gray-800 shadow-xl transform transition-all duration-300 ease-in-out ${
         isCollapsed ? 'w-16' : 'w-64'
       } ${
         isSidebarOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0'
       }`}>
         <div className="flex flex-col h-screen">
           {/* Logo */}
-          <div className={`flex items-center h-16 border-b border-accent-200 flex-shrink-0 ${
+          <div className={`flex items-center h-16 border-b border-accent-200 dark:border-gray-700 flex-shrink-0 ${
             isCollapsed ? 'justify-center px-2' : 'justify-between px-6'
           }`}>
             <Link href="/dashboard" className={`flex items-center ${
@@ -147,21 +148,21 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                 <span className="text-white font-bold text-sm">د</span>
               </div>
               {!isCollapsed && (
-                <span className="text-lg font-bold text-accent-900">دكان مصمم</span>
+                <span className="text-lg font-bold text-accent-900 dark:text-gray-100">دكان مصمم</span>
               )}
             </Link>
             {!isCollapsed && (
               <>
                 <button
                   onClick={toggleCollapse}
-                  className="hidden lg:flex p-1 text-accent-600 hover:text-accent-900 hover:bg-accent-100 rounded"
+                  className="hidden lg:flex p-1 text-accent-600 dark:text-gray-400 hover:text-accent-900 dark:hover:text-gray-200 hover:bg-accent-100 dark:hover:bg-gray-700 rounded transition-colors"
                   title="طي الشريط الجانبي"
                 >
                   <ChevronRight size={20} />
                 </button>
                 <button
                   onClick={() => setIsSidebarOpen(false)}
-                  className="lg:hidden p-1 text-accent-600 hover:text-accent-900"
+                  className="lg:hidden p-1 text-accent-600 dark:text-gray-400 hover:text-accent-900 dark:hover:text-gray-200 transition-colors"
                 >
                   <X size={20} />
                 </button>
@@ -171,25 +172,29 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 
           {/* User Info & Plans */}
           {!isCollapsed && (
-            <div className="p-4 border-b border-accent-200 flex-shrink-0 max-h-80 overflow-y-auto">
+            <div className="p-4 border-b border-accent-200 dark:border-gray-700 flex-shrink-0 max-h-80 overflow-y-auto">
               {/* User Info */}
               <div className="flex items-center space-x-3 space-x-reverse mb-4">
-                <div className="w-10 h-10 bg-primary-500 rounded-full flex items-center justify-center">
-                  <User className="text-white" size={20} />
-                </div>
+                <Avatar
+                  src={session?.user?.image}
+                  name={session?.user?.name || ''}
+                  email={session?.user?.email || ''}
+                  size="md"
+                  className="flex-shrink-0"
+                />
                 <div>
-                  <h3 className="text-sm font-medium text-accent-900">
+                  <h3 className="text-sm font-medium text-accent-900 dark:text-gray-100">
                     {session?.user?.name || 'المستخدم'}
                   </h3>
-                  <p className="text-xs text-accent-600">{session?.user?.email}</p>
+                  <p className="text-xs text-accent-600 dark:text-gray-400">{session?.user?.email}</p>
                 </div>
               </div>
 
               {/* Plans */}
               {plansLoading ? (
                 <div className="space-y-2">
-                  <div className="h-16 bg-accent-100 rounded-lg animate-pulse"></div>
-                  <div className="h-16 bg-accent-100 rounded-lg animate-pulse"></div>
+                  <div className="h-16 bg-accent-100 dark:bg-gray-700 rounded-lg animate-pulse"></div>
+                  <div className="h-16 bg-accent-100 dark:bg-gray-700 rounded-lg animate-pulse"></div>
                 </div>
               ) : (
                 <div className="space-y-2">
@@ -200,11 +205,11 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                     <UserPlanCard plan={monthlyPlan} isCompact={true} showDetails={false} />
                   )}
                   {!creditPlan && !monthlyPlan && (
-                    <div className="p-3 text-center text-xs text-accent-500 bg-accent-50 rounded-lg">
+                    <div className="p-3 text-center text-xs text-accent-500 dark:text-gray-400 bg-accent-50 dark:bg-gray-700 rounded-lg">
                       <p>لا توجد باقات نشطة</p>
                       <Link 
                         href="/dashboard/billing"
-                        className="text-primary-600 hover:text-primary-700 underline mt-1 inline-block"
+                        className="text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 underline mt-1 inline-block"
                       >
                         عرض الباقات المتاحة
                       </Link>
@@ -215,10 +220,15 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             </div>
           )}
           {isCollapsed && (
-            <div className="p-2 border-b border-accent-200 flex-shrink-0 flex justify-center">
-              <div className="w-10 h-10 bg-primary-500 rounded-full flex items-center justify-center" title={session?.user?.name || 'المستخدم'}>
-                <User className="text-white" size={20} />
-              </div>
+            <div className="p-2 border-b border-accent-200 dark:border-gray-700 flex-shrink-0 flex justify-center">
+              <Avatar
+                src={session?.user?.image}
+                name={session?.user?.name || ''}
+                email={session?.user?.email || ''}
+                size="md"
+                className="flex-shrink-0"
+                title={session?.user?.name || 'المستخدم'}
+              />
             </div>
           )}
 
@@ -236,7 +246,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                   } ${
                     item.active
                       ? 'bg-primary-500 text-white'
-                      : 'text-accent-700 hover:bg-accent-100 hover:text-accent-900'
+                      : 'text-accent-700 dark:text-gray-300 hover:bg-accent-100 dark:hover:bg-gray-700 hover:text-accent-900 dark:hover:text-gray-100'
                   }`}
                   title={isCollapsed ? item.name : ''}
                 >
@@ -257,10 +267,10 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 
           {/* Expand Button for Collapsed State */}
           {isCollapsed && (
-            <div className="p-2 border-t border-accent-200 flex-shrink-0">
+            <div className="p-2 border-t border-accent-200 dark:border-gray-700 flex-shrink-0">
               <button
                 onClick={toggleCollapse}
-                className="group flex items-center justify-center w-full px-2 py-3 rounded-lg text-sm font-medium text-accent-700 hover:bg-accent-100 hover:text-accent-900 transition-all duration-200 relative"
+                className="group flex items-center justify-center w-full px-2 py-3 rounded-lg text-sm font-medium text-accent-700 dark:text-gray-300 hover:bg-accent-100 dark:hover:bg-gray-700 hover:text-accent-900 dark:hover:text-gray-100 transition-all duration-200 relative"
                 title="توسيع الشريط الجانبي"
               >
                 <ChevronLeft size={18} />
@@ -275,7 +285,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           )}
 
           {/* Logout */}
-          <div className="p-4 border-t border-accent-200 flex-shrink-0">
+          <div className="p-4 border-t border-accent-200 dark:border-gray-700 flex-shrink-0">
             <button
               onClick={() => signOut()}
               className={`group flex items-center w-full rounded-lg text-sm font-medium text-red-600 hover:bg-red-50 transition-all duration-200 relative ${
@@ -303,26 +313,26 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
         isCollapsed ? 'lg:mr-16' : 'lg:mr-64'
       }`}>
         {/* Top Bar */}
-        <div className="bg-white shadow-sm border-b border-accent-200 px-4 lg:px-6 h-16 flex items-center justify-between flex-shrink-0">
+        <div className="bg-white dark:bg-gray-800 shadow-sm border-b border-accent-200 dark:border-gray-700 px-4 lg:px-6 h-16 flex items-center justify-between flex-shrink-0 transition-colors duration-300">
           <button
             onClick={() => setIsSidebarOpen(true)}
-            className="lg:hidden p-2 text-accent-600 hover:text-accent-900 rounded-lg hover:bg-accent-100"
+            className="lg:hidden p-2 text-accent-600 dark:text-gray-400 hover:text-accent-900 dark:hover:text-gray-200 rounded-lg hover:bg-accent-100 dark:hover:bg-gray-700 transition-colors"
           >
             <Menu size={20} />
           </button>
           
           <div className="flex items-center space-x-4 space-x-reverse">
             <div className="hidden sm:block">
-              <h1 className="text-lg font-semibold text-accent-900">
+              <h1 className="text-lg font-semibold text-accent-900 dark:text-gray-100">
                 لوحة التحكم
               </h1>
             </div>
           </div>
 
           <div className="flex items-center space-x-4 space-x-reverse">
-            <div className="hidden md:flex items-center space-x-2 space-x-reverse text-sm text-accent-600">
+            <div className="hidden md:flex items-center space-x-2 space-x-reverse text-sm text-accent-600 dark:text-gray-400">
               <span>مرحباً،</span>
-              <span className="font-medium text-accent-900">{session?.user?.name}</span>
+              <span className="font-medium text-accent-900 dark:text-gray-100">{session?.user?.name}</span>
             </div>
           </div>
         </div>

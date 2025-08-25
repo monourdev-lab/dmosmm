@@ -5,6 +5,7 @@ import { isValidUrl } from '@/lib/utils';
 import { prisma } from '@/lib/prisma';
 import { getProviderCreditCost, getProviderInfo } from '@/config/providerCredits';
 import type { ApiResponse, DownloadRequest } from '@/types';
+import { checkRateLimit, validate, securityHeaders, securityLogger, rateLimitConfigs } from '@/lib/security';
 
 export async function POST(request: NextRequest) {
   try {
@@ -19,34 +20,85 @@ export async function POST(request: NextRequest) {
       } as ApiResponse<null>, { status: 401 });
     }
 
-    const body = await request.json() as DownloadRequest;
-    const { url, provider, imageId, selectedPlan } = body;
+    // Rate limiting for downloads
+    const rateLimitResult = checkRateLimit(request, {
+      ...rateLimitConfigs.download,
+      identifier: session.user.email
+    });
     
-    console.log('Download request:', { url, provider, imageId, selectedPlan });
-
-    // Validate input
-    if (!url) {
-      return NextResponse.json({
+    if (!rateLimitResult.allowed) {
+      // Log security event
+      securityLogger.logSecurityEvent({
+        type: 'RATE_LIMIT_EXCEEDED',
+        severity: 'MEDIUM',
+        user: session.user.email,
+        ip: request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || 'unknown',
+        userAgent: request.headers.get('user-agent') || 'unknown',
+        details: { endpoint: '/api/download' }
+      });
+      
+      const response = NextResponse.json({
         success: false,
-        error: 'URL is required',
-        message: 'يرجى تقديم رابط الملف'
-      } as ApiResponse<null>, { status: 400 });
+        error: 'Rate limit exceeded',
+        message: 'تم تجاوز عدد محاولات التحميل. حاول مرة أخرى لاحقاً.'
+      } as ApiResponse<null>, { status: 429 });
+      
+      // Add security headers
+      Object.entries(securityHeaders).forEach(([key, value]) => {
+        response.headers.set(key, value);
+      });
+      
+      return response;
     }
 
-    if (!isValidUrl(url)) {
-      return NextResponse.json({
+    let body;
+    try {
+      body = await request.json() as DownloadRequest;
+    } catch (parseError) {
+      const response = NextResponse.json({
         success: false,
-        error: 'Invalid URL format',
-        message: 'رابط غير صحيح'
+        error: 'Invalid JSON',
+        message: 'البيانات المرسلة غير صالحة'
       } as ApiResponse<null>, { status: 400 });
+      
+      Object.entries(securityHeaders).forEach(([key, value]) => {
+        response.headers.set(key, value);
+      });
+      
+      return response;
     }
 
-    if (!provider) {
-      return NextResponse.json({
+    // Validate input using comprehensive security validation
+    const downloadValidation = validate.downloadRequest(body);
+    if (!downloadValidation.success) {
+      // Log security event for invalid input
+      securityLogger.logSecurityEvent({
+        type: 'INVALID_INPUT',
+        severity: 'LOW',
+        user: session.user.email,
+        ip: request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || 'unknown',
+        userAgent: request.headers.get('user-agent') || 'unknown',
+        details: { endpoint: '/api/download', error: downloadValidation.error }
+      });
+      
+      const response = NextResponse.json({
         success: false,
-        error: 'Provider is required',
-        message: 'يرجى تحديد مصدر الملف'
+        error: downloadValidation.error,
+        message: 'بيانات الطلب غير صالحة'
       } as ApiResponse<null>, { status: 400 });
+      
+      Object.entries(securityHeaders).forEach(([key, value]) => {
+        response.headers.set(key, value);
+      });
+      
+      return response;
+    }
+    
+    const { url, source: provider, imageId, selectedPlan } = downloadValidation.data;
+    
+    // Log only in development
+    if (process.env.NODE_ENV === 'development') {
+      console.log('Download request:', { url, provider, imageId, selectedPlan });
     }
 
     // Get credit cost for this provider

@@ -54,8 +54,8 @@ export default function HeroSection() {
   return (
     <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
       {/* Enhanced Multi-layer Background */}
-      <div className="absolute inset-0 bg-gradient-to-br from-gray-50 via-blue-50/30 to-purple-50/20" />
-      <div className="absolute inset-0 bg-gradient-to-tr from-primary-50/20 via-transparent to-secondary-50/20" />
+      <div className="absolute inset-0 bg-gradient-to-br from-gray-50 via-blue-50/30 to-purple-50/20 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900" />
+      <div className="absolute inset-0 bg-gradient-to-tr from-primary-50/20 via-transparent to-secondary-50/20 dark:from-primary-900/10 dark:via-transparent dark:to-secondary-900/10" />
       
       {/* Advanced Animated background elements */}
       <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-gradient-to-br from-primary-300/20 to-secondary-300/20 rounded-full blur-3xl animate-float" />
@@ -111,31 +111,31 @@ export default function HeroSection() {
       <div className="relative max-w-5xl mx-auto px-6 text-center z-10">
         {/* Enhanced Badge with multiple elements */}
         <div className="flex justify-center mb-8">
-          <div className="inline-flex items-center gap-3 px-6 py-3 bg-white/90 backdrop-blur-md border border-primary-200/50 rounded-full text-primary-700 font-semibold text-sm shadow-2xl hover:shadow-3xl hover:scale-105 transition-all duration-300 group">
+          <div className="inline-flex items-center gap-3 px-6 py-3 bg-white/90 dark:bg-gray-800/90 backdrop-blur-md border border-primary-200/50 dark:border-primary-700/50 rounded-full text-primary-700 dark:text-primary-300 font-semibold text-sm shadow-2xl hover:shadow-3xl hover:scale-105 transition-all duration-300 group">
             <div className="flex items-center gap-2">
               <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
-              <span className="text-green-700 font-bold">متاح الآن</span>
+              <span className="text-green-700 dark:text-green-400 font-bold">متاح الآن</span>
             </div>
-            <div className="h-4 w-px bg-primary-200" />
-            <span className="group-hover:text-primary-800 transition-colors">أكثر من 25 موقع مدعوم</span>
-            <div className="w-5 h-5 bg-primary-100 rounded-full flex items-center justify-center">
-              <span className="text-xs font-bold text-primary-600">✨</span>
+            <div className="h-4 w-px bg-primary-200 dark:bg-primary-600" />
+            <span className="group-hover:text-primary-800 dark:group-hover:text-primary-200 transition-colors">أكثر من 25 موقع مدعوم</span>
+            <div className="w-5 h-5 bg-primary-100 dark:bg-primary-800 rounded-full flex items-center justify-center">
+              <span className="text-xs font-bold text-primary-600 dark:text-primary-300">✨</span>
             </div>
           </div>
         </div>
 
         {/* Enhanced Main Title with better typography */}
-        <h1 className="text-3xl md:text-4xl lg:text-5xl font-black bg-gradient-to-r from-gray-900 via-primary-600 to-secondary-600 bg-clip-text text-transparent mb-8 leading-tight tracking-tight">
-          كل ما يحتاج <span className="text-primary-600">المصمم العربي</span> في مكان واحد.
+        <h1 className="text-3xl md:text-4xl lg:text-5xl font-black bg-gradient-to-r from-gray-900 via-primary-600 to-secondary-600 dark:from-gray-100 dark:via-primary-400 dark:to-secondary-400 bg-clip-text text-transparent mb-8 leading-tight tracking-tight">
+          كل ما يحتاج <span className="text-primary-600 dark:text-primary-400">المصمم العربي</span> في مكان واحد.
         </h1>
         
         {/* Enhanced Subtitle with highlights */}
         <div className="mb-12">
-          <p className="text-xl md:text-2xl text-gray-600 mb-4 max-w-4xl mx-auto leading-relaxed">
+          <p className="text-xl md:text-2xl text-gray-600 dark:text-gray-300 mb-4 max-w-4xl mx-auto leading-relaxed">
             احصل على ملفات عالية الجودة من أشهر المواقع العالمية 
-            <span className="font-bold text-primary-600">بأسعار لا تقبل المنافسة</span>
+            <span className="font-bold text-primary-600 dark:text-primary-400">بأسعار لا تقبل المنافسة</span>
           </p>
-          <div className="flex flex-wrap justify-center items-center gap-6 text-sm font-medium text-gray-500">
+          <div className="flex flex-wrap justify-center items-center gap-6 text-sm font-medium text-gray-500 dark:text-gray-400">
             <div className="flex items-center gap-2">
               <div className="w-2 h-2 bg-green-400 rounded-full" />
               <span>توفير حتى 80%</span>

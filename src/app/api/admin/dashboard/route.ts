@@ -4,6 +4,7 @@ export const dynamic = 'force-dynamic';
 import { adminMiddleware, isAdminAuthSuccess } from '@/app/middleware/admin';
 import { prisma } from '@/lib/prisma';
 import { getUserBalance } from '@/services/stockApi';
+import '@/lib/app-initializer'; // Initialize app services
 
 export async function GET(request: NextRequest) {
   // Check admin authentication
@@ -100,21 +101,29 @@ export async function GET(request: NextRequest) {
       })
     ]);
 
-    // Process API credits
+    // Process API credits with proper fallback logic
     let apiCredits = 0;
+    
     if (apiCreditsResponse.success && apiCreditsResponse.balance) {
+      // API call succeeded - use the fresh balance and update database
       apiCredits = parseFloat(String(apiCreditsResponse.balance));
-    }
-
-    // Update API credit record if exists
-    if (apiCreditRecord) {
-      await prisma.apiCredit.update({
-        where: { id: apiCreditRecord.id },
-        data: { 
-          currentBalance: apiCredits,
-          lastUpdated: new Date()
-        }
-      });
+      
+      // Update API credit record with fresh data
+      if (apiCreditRecord) {
+        await prisma.apiCredit.update({
+          where: { id: apiCreditRecord.id },
+          data: { 
+            currentBalance: apiCredits,
+            lastUpdated: new Date()
+          }
+        });
+      }
+      
+      console.log(`✅ API Balance updated: ${apiCredits}`);
+    } else {
+      // API call failed - use database fallback
+      apiCredits = apiCreditRecord ? parseFloat(String(apiCreditRecord.currentBalance)) : 0;
+      console.log(`⚠️ API call failed, using database fallback: ${apiCredits}`);
     }
 
     // Process user statistics

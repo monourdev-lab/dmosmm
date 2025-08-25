@@ -491,9 +491,15 @@ export default function AdminDashboardPage() {
         return;
       }
 
-      // Use the new consolidated dashboard API endpoint
-      const response = await fetch('/api/admin/dashboard', {
-        headers: { 'Authorization': `Bearer ${token}` }
+      // Use the new consolidated dashboard API endpoint with cache-busting
+      const cacheBuster = `?t=${Date.now()}`;
+      const response = await fetch(`/api/admin/dashboard${cacheBuster}`, {
+        headers: { 
+          'Authorization': `Bearer ${token}`,
+          'Cache-Control': 'no-cache, no-store, must-revalidate',
+          'Pragma': 'no-cache',
+          'Expires': '0'
+        }
       });
 
       if (!response.ok) {

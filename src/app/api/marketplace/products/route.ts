@@ -2,10 +2,29 @@ import { NextRequest, NextResponse } from 'next/server'
 
 export const dynamic = 'force-dynamic';
 import { prisma } from '@/lib/prisma'
-import { sanitizePlainText, securityHeaders } from '@/lib/security'
+import { sanitizePlainText, securityHeaders, checkRateLimit } from '@/lib/security'
 
 export async function GET(request: NextRequest) {
   try {
+    // Rate limiting: 100 requests per minute per IP
+    const rateLimitResult = checkRateLimit(request, {
+      windowMs: 60 * 1000,
+      maxRequests: 100
+    });
+    
+    if (!rateLimitResult.allowed) {
+      const response = NextResponse.json(
+        { error: 'Too many requests. Please try again later.' },
+        { status: 429 }
+      );
+      
+      Object.entries(securityHeaders).forEach(([key, value]) => {
+        response.headers.set(key, value);
+      });
+      
+      return response;
+    }
+
     const { searchParams } = new URL(request.url)
     const page = Math.max(1, Math.min(100, parseInt(searchParams.get('page') || '1'))) // Limit page range
     const limit = Math.max(1, Math.min(100, parseInt(searchParams.get('limit') || '12'))) // Limit results per page

@@ -27,6 +27,9 @@ interface Product {
 interface CheckoutFormProps {
   product: Product;
   quantity: number;
+  finalAmount?: number;
+  discount?: number;
+  couponId?: string;
   onClose?: () => void;
 }
 
@@ -36,7 +39,7 @@ interface PaymentMethod {
   nameAr: string;
 }
 
-export default function CheckoutForm({ product, quantity, onClose }: CheckoutFormProps) {
+export default function CheckoutForm({ product, quantity, finalAmount, discount, couponId, onClose }: CheckoutFormProps) {
   const router = useRouter();
   const [selectedMethod, setSelectedMethod] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -44,7 +47,7 @@ export default function CheckoutForm({ product, quantity, onClose }: CheckoutFor
   const [paymentData, setPaymentData] = useState<any>(null);
   const [step, setStep] = useState<'select' | 'processing' | 'instructions' | 'success'>('select');
 
-  const totalAmount = product.price * quantity;
+  const totalAmount = finalAmount ?? (product.price * quantity);
 
   const handleMethodSelect = (method: PaymentMethod) => {
     setSelectedMethod(method.id);
@@ -90,6 +93,9 @@ export default function CheckoutForm({ product, quantity, onClose }: CheckoutFor
           productId: product.id,
           quantity,
           currency: product.currency,
+          finalAmount: totalAmount,
+          discount,
+          couponId,
           ...(selectedMethod === 'crypto' && { cryptocurrency: 'BTC' }) // Default to BTC
         })
       });
