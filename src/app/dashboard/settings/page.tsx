@@ -83,6 +83,7 @@ interface SecuritySettings {
 
 export default function SettingsPage() {
   const { data: session, update: updateSession } = useSession();
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState('overview');
   const [loading, setLoading] = useState(false);
   const [showApiKey, setShowApiKey] = useState(false);
@@ -174,6 +175,26 @@ export default function SettingsPage() {
     },
     recentActivity: []
   });
+
+  const tabs = [
+    { id: 'overview', label: 'لمحة عامة', icon: UserCheck },
+    { id: 'profile', label: 'الملف الشخصي', icon: User },
+    { id: 'security', label: 'الأمان', icon: Shield },
+    { id: 'preferences', label: 'التفضيلات', icon: Bell },
+    { id: 'extension', label: 'إضافة المتصفح', icon: Monitor },
+    { id: 'api', label: 'إعدادات API', icon: Key },
+    { id: 'billing', label: 'الفوترة والاشتراك', icon: CreditCard },
+    { id: 'data', label: 'البيانات والخصوصية', icon: Archive }
+  ];
+
+  // Check URL parameters for direct tab navigation
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const tabParam = params.get('tab');
+    if (tabParam && tabs.some(tab => tab.id === tabParam)) {
+      setActiveTab(tabParam);
+    }
+  }, []);
 
   // Load profile data on component mount
   useEffect(() => {
@@ -406,17 +427,6 @@ export default function SettingsPage() {
       setLoading(false);
     }
   };
-
-  const tabs = [
-    { id: 'overview', label: 'لمحة عامة', icon: UserCheck },
-    { id: 'profile', label: 'الملف الشخصي', icon: User },
-    { id: 'security', label: 'الأمان', icon: Shield },
-    { id: 'preferences', label: 'التفضيلات', icon: Bell },
-    { id: 'extension', label: 'إضافة المتصفح', icon: Monitor },
-    { id: 'api', label: 'إعدادات API', icon: Key },
-    { id: 'billing', label: 'الفوترة والاشتراك', icon: CreditCard },
-    { id: 'data', label: 'البيانات والخصوصية', icon: Archive }
-  ];
 
   return (
     <DashboardLayout>

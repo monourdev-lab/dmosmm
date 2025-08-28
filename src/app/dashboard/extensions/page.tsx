@@ -329,6 +329,62 @@ export default function ExtensionsPage() {
               </div>
             </div>
 
+            {/* Token Setup Guide - IMPORTANT FIRST STEP */}
+            <div className="bg-gradient-to-br from-orange-50 to-red-50 dark:from-orange-900/20 dark:to-red-900/20 rounded-2xl p-8 shadow-lg border-2 border-orange-200 dark:border-orange-800">
+              <div className="flex items-center justify-center mb-6">
+                <div className="bg-orange-500 p-3 rounded-xl">
+                  <Settings className="h-8 w-8 text-white" />
+                </div>
+                <div className="mr-4">
+                  <h3 className="text-2xl font-bold text-orange-900 dark:text-orange-100">
+                    خطوة مهمة: إنشاء رمز الإضافة
+                  </h3>
+                  <p className="text-orange-700 dark:text-orange-300">
+                    يجب إنشاء رمز أولاً قبل استخدام الإضافة
+                  </p>
+                </div>
+              </div>
+              
+              <div className="bg-white dark:bg-gray-800 rounded-xl p-6 border border-orange-300 dark:border-orange-700 mb-6">
+                <div className="flex items-center space-x-3 space-x-reverse mb-4">
+                  <div className="bg-orange-100 dark:bg-orange-900/30 p-2 rounded-lg">
+                    <AlertCircle className="h-5 w-5 text-orange-600 dark:text-orange-400" />
+                  </div>
+                  <h4 className="font-bold text-accent-900 dark:text-gray-100">
+                    ⚠️ لن تعمل الإضافة بدون رمز!
+                  </h4>
+                </div>
+                <p className="text-accent-600 dark:text-gray-400 mb-4">
+                  الإضافة تحتاج رمز خاص بك للاتصال بحسابك وتحميل الملفات. هذا الرمز آمن ومشفر.
+                </p>
+                
+                <div className="bg-blue-50 dark:bg-blue-900/30 p-4 rounded-lg border border-blue-200 dark:border-blue-600">
+                  <h5 className="font-medium text-blue-900 dark:text-blue-200 mb-2">خطوات إنشاء الرمز:</h5>
+                  <ol className="text-sm text-blue-800 dark:text-blue-300 space-y-1 list-decimal list-inside">
+                    <li>اذهب إلى <strong>الإعدادات → إضافة المتصفح</strong></li>
+                    <li>اضغط على <strong>"إنشاء رمز جديد"</strong></li>
+                    <li>اختر اسماً للرمز (مثل: "جهاز المكتب")</li>
+                    <li><strong>انسخ الرمز فوراً</strong> - لن تراه مرة أخرى!</li>
+                    <li>احفظ الرمز في مكان آمن</li>
+                  </ol>
+                </div>
+              </div>
+              
+              <div className="text-center">
+                <button
+                  onClick={() => router.push('/dashboard/settings?tab=extension')}
+                  className="bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white px-8 py-4 rounded-xl font-bold text-lg shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105 flex items-center space-x-3 space-x-reverse mx-auto"
+                >
+                  <Settings className="h-6 w-6" />
+                  <span>إنشاء رمز الإضافة الآن</span>
+                  <ExternalLink className="h-5 w-5" />
+                </button>
+                <p className="text-sm text-orange-600 dark:text-orange-400 mt-3">
+                  ✨ بعد إنشاء الرمز، ارجع هنا لتحميل وتثبيت الإضافة
+                </p>
+              </div>
+            </div>
+
             {/* Installation Guide */}
             <div className="bg-white dark:bg-gray-800 rounded-2xl p-8 shadow-lg border border-accent-200 dark:border-gray-700">
               <h3 className="text-2xl font-bold text-accent-900 dark:text-gray-100 mb-6 text-center">
