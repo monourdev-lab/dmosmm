@@ -55,23 +55,23 @@ model User {
   lastLogin          DateTime?
   downloadCount      Int                 @default(0)
   accounts           Account[]
-  targetLogs         AdminLog[]          @relation("TargetUser")
   adminLogs          AdminLog[]          @relation("AdminUser")
+  targetLogs         AdminLog[]          @relation("TargetUser")
+  couponUsages       CouponUsage[]
   creditTransactions CreditTransaction[]
   downloads          Download[]
+  extensionTokens    ExtensionToken[]
   marketplaceOrders  MarketplaceOrder[]
   sessions           Session[]
   plan               Plan?               @relation(fields: [planId], references: [id])
-  userSubscriptions  UserSubscription[]
   activities         UserActivity[]
-  securityEvents     SecurityEvent[]
+  userSubscriptions  UserSubscription[]
+  announcements      Announcement[]      @relation("AnnouncementCreator")
   errorLogs          ErrorLog[]
   ipBlacklists       IpBlacklist[]
   passwordHistory    PasswordHistory[]
+  securityEvents     SecurityEvent[]
   securitySessions   SecuritySession[]
-  announcements      Announcement[]      @relation("AnnouncementCreator")
-  couponUsages       CouponUsage[]
-  extensionTokens    ExtensionToken[]
 }
 
 model VerificationToken {
@@ -107,7 +107,7 @@ model CreditTransaction {
   description String
   adminId     String?
   reference   String?
-  orderId     String?               // Reference to marketplace order
+  orderId     String?
   createdAt   DateTime              @default(now())
   user        User                  @relation(fields: [userId], references: [id])
 }
@@ -119,11 +119,17 @@ model Download {
   imageId    String
   url        String?
   thumbnail  String?
-  fileName   String?        // Store the actual filename with correct extension
   status     DownloadStatus @default(COMPLETED)
   creditUsed Int            @default(1)
   createdAt  DateTime       @default(now())
+  costUsd    Float?
+  debugId    String?
+  fileName   String?
+  fileSize   String?
   user       User           @relation(fields: [userId], references: [id])
+
+  @@index([debugId])
+  @@index([userId, createdAt])
 }
 
 model SystemConfig {
@@ -143,8 +149,8 @@ model AdminLog {
   details      String
   ipAddress    String?
   createdAt    DateTime @default(now())
-  targetUser   User?    @relation("TargetUser", fields: [targetUserId], references: [id])
   admin        User?    @relation("AdminUser", fields: [adminId], references: [id])
+  targetUser   User?    @relation("TargetUser", fields: [targetUserId], references: [id])
 }
 
 model ApiCredit {
@@ -219,7 +225,7 @@ model MarketplaceProduct {
   isActive       Boolean             @default(true)
   isFeatured     Boolean             @default(false)
   stockCount     Int?
-  credits        Int?                // Credits awarded for this product
+  credits        Int?
   deliveryTime   String              @default("Instant")
   deliveryTimeAr String              @default("فوري")
   instructions   String?
@@ -238,22 +244,278 @@ model MarketplaceOrder {
   quantity        Int                    @default(1)
   price           Float
   totalAmount     Float
-  discountAmount  Float                  @default(0) // Total discount applied
-  finalAmount     Float?                 // Final amount after discounts
   currency        String                 @default("USD")
   status          MarketplaceOrderStatus @default(PENDING)
   paymentMethod   String?
   paymentId       String?
   deliveryDetails String?
   notes           String?
-  couponId        String?                // Applied coupon
   createdAt       DateTime               @default(now())
   updatedAt       DateTime               @updatedAt
   deliveredAt     DateTime?
-  completedAt     DateTime?              // When payment was completed
+  completedAt     DateTime?
+  couponId        String?
+  discountAmount  Float                  @default(0)
+  finalAmount     Float?
+  coupon          Coupon?                @relation(fields: [couponId], references: [id])
   product         MarketplaceProduct     @relation(fields: [productId], references: [id])
   user            User                   @relation(fields: [userId], references: [id])
-  coupon          Coupon?                @relation(fields: [couponId], references: [id])
+}
+
+model UserActivity {
+  id           String       @id @default(cuid())
+  userId       String
+  activityType ActivityType
+  metadata     Json?
+  description  String?
+  ipAddress    String?
+  userAgent    String?
+  createdAt    DateTime     @default(now())
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([activityType])
+  @@index([createdAt])
+}
+
+model BankTransferInstruction {
+  id              String   @id @default(cuid())
+  orderId         String   @unique
+  accountName     String
+  accountNumber   String
+  bankName        String
+  routingNumber   String?
+  swiftCode       String?
+  referenceNumber String
+  amount          Float
+  currency        String   @default("USD")
+  instructions    String
+  createdAt       DateTime @default(now())
+  expiresAt       DateTime
+}
+
+model CryptoPaymentInstruction {
+  id              String   @id @default(cuid())
+  orderId         String   @unique
+  cryptoCurrency  String
+  walletAddress   String
+  amount          String
+  usdAmount       Float
+  qrCodeUrl       String?
+  referenceNumber String
+  instructions    String
+  createdAt       DateTime @default(now())
+  expiresAt       DateTime
+}
+
+model Coupon {
+  id                   String             @id @default(cuid())
+  code                 String             @unique
+  name                 String?
+  description          String?
+  type                 CouponType         @default(PERCENTAGE)
+  value                Float
+  minOrderAmount       Float?
+  maxDiscount          Float?
+  usageLimit           Int?
+  usageCount           Int                @default(0)
+  userLimit            Int?
+  isActive             Boolean            @default(true)
+  startDate            DateTime           @default(now())
+  endDate              DateTime?
+  applicableProducts   String[]           @default([])
+  applicableCategories String[]           @default([])
+  createdBy            String?
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+  usageHistory         CouponUsage[]
+  orders               MarketplaceOrder[]
+
+  @@index([code])
+  @@index([isActive])
+  @@index([startDate, endDate])
+}
+
+model CouponUsage {
+  id        String   @id @default(cuid())
+  couponId  String
+  userId    String
+  orderId   String   @unique
+  discount  Float
+  createdAt DateTime @default(now())
+  coupon    Coupon   @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([couponId])
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model PromotionalCampaign {
+  id          String          @id @default(cuid())
+  name        String
+  description String?
+  type        PromotionalType @default(DISCOUNT)
+  isActive    Boolean         @default(true)
+  startDate   DateTime        @default(now())
+  endDate     DateTime?
+  conditions  Json?
+  rewards     Json?
+  priority    Int             @default(0)
+  usageCount  Int             @default(0)
+  budgetLimit Float?
+  budgetUsed  Float           @default(0)
+  createdBy   String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@index([isActive])
+  @@index([startDate, endDate])
+  @@index([priority])
+}
+
+model SecurityEvent {
+  id        String            @id @default(cuid())
+  eventType SecurityEventType
+  severity  SecuritySeverity  @default(MEDIUM)
+  userId    String?
+  ipAddress String
+  userAgent String
+  resource  String?
+  action    String
+  allowed   Boolean
+  reason    String?
+  metadata  Json?
+  createdAt DateTime          @default(now())
+  user      User?             @relation(fields: [userId], references: [id])
+
+  @@index([eventType])
+  @@index([severity])
+  @@index([ipAddress])
+  @@index([createdAt])
+  @@index([userId])
+  @@map("security_events")
+}
+
+model ErrorLog {
+  id         String           @id @default(cuid())
+  level      ErrorLevel       @default(ERROR)
+  message    String
+  code       String?
+  statusCode Int?
+  userId     String?
+  ipAddress  String
+  userAgent  String
+  endpoint   String
+  method     String
+  stack      String?
+  details    Json?
+  severity   SecuritySeverity @default(MEDIUM)
+  resolved   Boolean          @default(false)
+  resolvedAt DateTime?
+  resolvedBy String?
+  createdAt  DateTime         @default(now())
+  user       User?            @relation(fields: [userId], references: [id])
+
+  @@index([level])
+  @@index([severity])
+  @@index([endpoint])
+  @@index([createdAt])
+  @@index([resolved])
+  @@map("error_logs")
+}
+
+model IpBlacklist {
+  id           String    @id @default(cuid())
+  ipAddress    String    @unique
+  reason       String
+  blockedUntil DateTime?
+  adminId      String
+  isActive     Boolean   @default(true)
+  attempts     Int       @default(0)
+  lastAttempt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  admin        User      @relation(fields: [adminId], references: [id])
+
+  @@index([ipAddress])
+  @@index([isActive])
+  @@index([blockedUntil])
+  @@map("ip_blacklist")
+}
+
+model PasswordHistory {
+  id           String   @id @default(cuid())
+  userId       String
+  passwordHash String
+  createdAt    DateTime @default(now())
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([createdAt])
+  @@map("password_history")
+}
+
+model SecurityConfig {
+  id              String   @id @default(cuid())
+  key             String   @unique
+  value           String
+  description     String?
+  category        String   @default("general")
+  isActive        Boolean  @default(true)
+  lastModified    DateTime @updatedAt
+  modifiedBy      String?
+  validationRules Json?
+
+  @@index([category])
+  @@index([isActive])
+  @@map("security_config")
+}
+
+model SecuritySession {
+  id           String    @id @default(cuid())
+  userId       String
+  sessionToken String    @unique
+  ipAddress    String
+  userAgent    String
+  isActive     Boolean   @default(true)
+  lastActivity DateTime  @default(now())
+  expiresAt    DateTime
+  createdAt    DateTime  @default(now())
+  revokedAt    DateTime?
+  revokedBy    String?
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([sessionToken])
+  @@index([isActive])
+  @@index([expiresAt])
+  @@map("security_sessions")
+}
+
+model Announcement {
+  id         String               @id @default(cuid())
+  title      String
+  content    String
+  type       AnnouncementType     @default(INFO)
+  priority   AnnouncementPriority @default(MEDIUM)
+  targetRole Role?
+  isActive   Boolean              @default(true)
+  publishAt  DateTime?
+  expiresAt  DateTime?
+  createdBy  String
+  createdAt  DateTime             @default(now())
+  updatedAt  DateTime             @updatedAt
+  viewCount  Int                  @default(0)
+  clickCount Int                  @default(0)
+  creator    User                 @relation("AnnouncementCreator", fields: [createdBy], references: [id])
+
+  @@index([type])
+  @@index([priority])
+  @@index([isActive])
+  @@index([publishAt])
+  @@index([expiresAt])
+  @@map("announcements")
 }
 
 enum Role {
@@ -297,52 +559,6 @@ enum SubscriptionStatus {
   SUSPENDED
 }
 
-model UserActivity {
-  id           String          @id @default(cuid())
-  userId       String
-  activityType ActivityType
-  metadata     Json?           // Flexible data storage for activity-specific info
-  description  String?
-  ipAddress    String?
-  userAgent    String?
-  createdAt    DateTime        @default(now())
-  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId, createdAt])
-  @@index([activityType])
-  @@index([createdAt])
-}
-
-model BankTransferInstruction {
-  id              String   @id @default(cuid())
-  orderId         String   @unique
-  accountName     String
-  accountNumber   String
-  bankName        String
-  routingNumber   String?
-  swiftCode       String?
-  referenceNumber String
-  amount          Float
-  currency        String   @default("USD")
-  instructions    String
-  createdAt       DateTime @default(now())
-  expiresAt       DateTime
-}
-
-model CryptoPaymentInstruction {
-  id              String   @id @default(cuid())
-  orderId         String   @unique
-  cryptoCurrency  String   // BTC, ETH, USDT, etc.
-  walletAddress   String
-  amount          String   // Crypto amount as string for precision
-  usdAmount       Float    // USD equivalent
-  qrCodeUrl       String?  // QR code for wallet address
-  referenceNumber String
-  instructions    String
-  createdAt       DateTime @default(now())
-  expiresAt       DateTime
-}
-
 enum MarketplaceOrderStatus {
   PENDING
   CONFIRMED
@@ -379,83 +595,11 @@ enum ActivityType {
   COUPON_CREATED
 }
 
-// ============= COUPON & DISCOUNT SYSTEM =============
-
-model Coupon {
-  id              String            @id @default(cuid())
-  code            String            @unique
-  name            String?           // Internal name for admin
-  description     String?
-  type            CouponType        @default(PERCENTAGE)
-  value           Float             // Percentage (0-100) or fixed amount
-  minOrderAmount  Float?            // Minimum order amount to apply
-  maxDiscount     Float?            // Maximum discount amount (for percentage coupons)
-  usageLimit      Int?              // Total usage limit
-  usageCount      Int               @default(0) // Current usage count
-  userLimit       Int?              // Per-user usage limit
-  isActive        Boolean           @default(true)
-  startDate       DateTime          @default(now())
-  endDate         DateTime?
-  applicableProducts String[]        @default([]) // Product IDs this coupon applies to (empty = all)
-  applicableCategories String[]      @default([]) // Category IDs this coupon applies to (empty = all)
-  createdBy       String?           // Admin who created it
-  createdAt       DateTime          @default(now())
-  updatedAt       DateTime          @updatedAt
-  orders          MarketplaceOrder[]
-  usageHistory    CouponUsage[]
-
-  @@index([code])
-  @@index([isActive])
-  @@index([startDate, endDate])
-}
-
-model CouponUsage {
-  id        String   @id @default(cuid())
-  couponId  String
-  userId    String
-  orderId   String   @unique
-  discount  Float    // Actual discount applied
-  createdAt DateTime @default(now())
-  coupon    Coupon   @relation(fields: [couponId], references: [id], onDelete: Cascade)
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([couponId])
-  @@index([userId])
-  @@index([createdAt])
-}
-
-model PromotionalCampaign {
-  id          String                @id @default(cuid())
-  name        String
-  description String?
-  type        PromotionalType       @default(DISCOUNT)
-  isActive    Boolean               @default(true)
-  startDate   DateTime              @default(now())
-  endDate     DateTime?
-  conditions  Json?                 // Flexible conditions (product categories, user segments, etc.)
-  rewards     Json?                 // Flexible rewards (discounts, free shipping, etc.)
-  priority    Int                   @default(0) // Higher priority campaigns apply first
-  usageCount  Int                   @default(0)
-  budgetLimit Float?                // Maximum budget for this campaign
-  budgetUsed  Float                 @default(0)
-  createdBy   String?
-  createdAt   DateTime              @default(now())
-  updatedAt   DateTime              @updatedAt
-
-  @@index([isActive])
-  @@index([startDate, endDate])
-  @@index([priority])
-}
-
-// Add CouponUsage relation to User model
-// Note: This requires adding to the User model:
-// couponUsages CouponUsage[]
-
 enum CouponType {
-  PERCENTAGE  // e.g., 10% off
-  FIXED_AMOUNT // e.g., $5 off
+  PERCENTAGE
+  FIXED_AMOUNT
   FREE_SHIPPING
-  BUY_X_GET_Y // Buy X get Y free
+  BUY_X_GET_Y
 }
 
 enum PromotionalType {
@@ -465,153 +609,6 @@ enum PromotionalType {
   LOYALTY_REWARD
   SEASONAL_SALE
   FLASH_SALE
-}
-
-// ============= SECURITY MONITORING TABLES =============
-
-model SecurityEvent {
-  id          String             @id @default(cuid())
-  eventType   SecurityEventType
-  severity    SecuritySeverity   @default(MEDIUM)
-  userId      String?
-  ipAddress   String
-  userAgent   String
-  resource    String?            // API endpoint or resource accessed
-  action      String             // Action attempted
-  allowed     Boolean            // Whether the action was allowed
-  reason      String?            // Reason for blocking (if blocked)
-  metadata    Json?              // Additional context data
-  createdAt   DateTime           @default(now())
-  user        User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
-
-  @@index([eventType])
-  @@index([severity])
-  @@index([ipAddress])
-  @@index([createdAt])
-  @@index([userId])
-  @@map("security_events")
-}
-
-model ErrorLog {
-  id          String           @id @default(cuid())
-  level       ErrorLevel       @default(ERROR)
-  message     String
-  code        String?
-  statusCode  Int?
-  userId      String?
-  ipAddress   String
-  userAgent   String
-  endpoint    String
-  method      String
-  stack       String?
-  details     Json?
-  severity    SecuritySeverity @default(MEDIUM)
-  resolved    Boolean          @default(false)
-  resolvedAt  DateTime?
-  resolvedBy  String?
-  createdAt   DateTime         @default(now())
-  user        User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
-
-  @@index([level])
-  @@index([severity])
-  @@index([endpoint])
-  @@index([createdAt])
-  @@index([resolved])
-  @@map("error_logs")
-}
-
-model IpBlacklist {
-  id          String    @id @default(cuid())
-  ipAddress   String    @unique
-  reason      String
-  blockedUntil DateTime?
-  adminId     String
-  isActive    Boolean   @default(true)
-  attempts    Int       @default(0)
-  lastAttempt DateTime?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-  admin       User      @relation(fields: [adminId], references: [id])
-
-  @@index([ipAddress])
-  @@index([isActive])
-  @@index([blockedUntil])
-  @@map("ip_blacklist")
-}
-
-model PasswordHistory {
-  id           String   @id @default(cuid())
-  userId       String
-  passwordHash String
-  createdAt    DateTime @default(now())
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId])
-  @@index([createdAt])
-  @@map("password_history")
-}
-
-model SecurityConfig {
-  id              String   @id @default(cuid())
-  key             String   @unique
-  value           String
-  description     String?
-  category        String   @default("general")
-  isActive        Boolean  @default(true)
-  lastModified    DateTime @updatedAt
-  modifiedBy      String?
-  validationRules Json?    // JSON schema for value validation
-
-  @@index([category])
-  @@index([isActive])
-  @@map("security_config")
-}
-
-model SecuritySession {
-  id           String    @id @default(cuid())
-  userId       String
-  sessionToken String    @unique
-  ipAddress    String
-  userAgent    String
-  isActive     Boolean   @default(true)
-  lastActivity DateTime  @default(now())
-  expiresAt    DateTime
-  createdAt    DateTime  @default(now())
-  revokedAt    DateTime?
-  revokedBy    String?
-  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId])
-  @@index([sessionToken])
-  @@index([isActive])
-  @@index([expiresAt])
-  @@map("security_sessions")
-}
-
-model Announcement {
-  id          String            @id @default(cuid())
-  title       String
-  content     String
-  type        AnnouncementType  @default(INFO)
-  priority    AnnouncementPriority @default(MEDIUM)
-  targetRole  Role?             // null means all users
-  isActive    Boolean           @default(true)
-  publishAt   DateTime?         // Schedule for future publishing
-  expiresAt   DateTime?         // Auto-hide after this date
-  createdBy   String            // Admin user ID
-  createdAt   DateTime          @default(now())
-  updatedAt   DateTime          @updatedAt
-  viewCount   Int               @default(0)
-  clickCount  Int               @default(0)
-  
-  creator     User              @relation("AnnouncementCreator", fields: [createdBy], references: [id])
-  
-  @@index([type])
-  @@index([priority])
-  @@index([isActive])
-  @@index([publishAt])
-  @@index([expiresAt])
-  @@map("announcements")
 }
 
 enum AnnouncementType {

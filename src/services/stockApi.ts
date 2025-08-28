@@ -63,11 +63,14 @@ export const parseStockUrl = (url: string): { site: string | null; id: string | 
       // Common patterns:
       // https://www.freepik.com/free-photo/beautiful-landscape_123456.htm
       // https://www.freepik.com/premium-vector/abstract-design_987654.htm
-      const match = url.match(/freepik\.com\/.*?_([0-9]+)\.htm/) ||
+      // https://www.freepik.com/premium-ai-image/ai-generated-content_123456789
+      const match = url.match(/freepik\.com\/(?:free-photo|free-vector|free-psd|premium-photo|premium-vector|premium-psd|premium-ai-image)\/.*?_([0-9]+)/) ||
+                   url.match(/freepik\.com\/.*?_([0-9]+)\.htm/) ||
+                   url.match(/freepik\.com\/.*?_([0-9]+)/) ||
                    url.match(/freepik\.com\/.*?-([0-9]+)/) ||
-                   url.match(/_([0-9]+)\.htm/);
+                   url.match(/_([0-9]+)/);
       const id = match ? match[1] : null;
-      logger.debug('Freepik ID extracted', { id });
+      logger.debug('Freepik ID extracted', { id, url });
       return { site: 'freepik', id };
     }
     

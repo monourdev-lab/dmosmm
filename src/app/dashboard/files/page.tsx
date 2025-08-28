@@ -4,7 +4,8 @@ import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import DashboardLayout from '@/components/dashboard/DashboardLayout';
-import { 
+import { getUserFiles } from '@/services/stockApi';
+import {
   Download,
   Search,
   Filter,
@@ -15,22 +16,51 @@ import {
   RefreshCw,
   ChevronLeft,
   ChevronRight,
-  Eye
+  Eye,
+  DollarSign,
+  BarChart3,
+  TrendingUp,
+  Hash,
+  FileText,
+  Copy,
+  ArrowUpRight,
+  ArrowDownRight,
+  Activity,
+  PieChart,
+  Clock,
+  Sparkles,
+  FileDown,
+  X,
+  Layers
 } from 'lucide-react';
-import { getUserFiles } from '@/services/stockApi';
 
 interface UserFile {
   id: string;
+  debug_id?: string;
   title: string;
   source: string;
   thumbnail: string;
   downloadUrl: string;
+  file_name?: string;
+  file_size?: string;
   status: string;
   dateDownloaded: string;
   format: string;
   size: string;
   cost: number;
+  cost_usd?: number;
+  credit_used?: number;
   tags?: string[];
+}
+
+interface DownloadAnalytics {
+  totalDownloads: number;
+  totalCost: number;
+  avgCostPerDownload: number;
+  topProviders: Array<{ source: string; count: number; cost: number }>;
+  monthlyStats: Array<{ month: string; downloads: number; cost: number }>;
+  fileTypes: Array<{ type: string; count: number; percentage: number }>;
+  recentActivity: Array<{ date: string; downloads: number }>;
 }
 
 export default function FilesPage() {
@@ -54,6 +84,16 @@ export default function FilesPage() {
   }>>(new Map());
   const [selectedFileForPreview, setSelectedFileForPreview] = useState<UserFile | null>(null);
   const [showPreviewModal, setShowPreviewModal] = useState(false);
+  const [analytics, setAnalytics] = useState<DownloadAnalytics | null>(null);
+  const [showAnalytics, setShowAnalytics] = useState(false);
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [sortBy, setSortBy] = useState<'date' | 'cost' | 'source' | 'size'>('date');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  const [debugIdSearch, setDebugIdSearch] = useState('');
+  const [selectedFormat, setSelectedFormat] = useState('');
+  const [copiedDebugId, setCopiedDebugId] = useState('');
 
   const sources = [
     { value: '', label: 'جميع المصادر' },
@@ -163,7 +203,9 @@ export default function FilesPage() {
     try {
       setIsLoading(true);
       
+      console.log('🔍 Loading files, page:', page);
       const response = await getUserFiles(page, 20, selectedSource || undefined, undefined);
+      console.log('📡 API Response:', response);
       
       if (response.success && response.files) {
         // Transform API response to our interface
@@ -249,17 +291,24 @@ export default function FilesPage() {
             }
           }
           
+          console.log('🔄 Processing file:', file);
+          
           return {
             id: file.image_id || file.debug_id || Math.random().toString(),
+            debug_id: file.debug_id,
             title: title,
             source: file.source || 'unknown',
             thumbnail: validThumbnail,
             downloadUrl: file.url || '#',
+            file_name: file.file_name,
+            file_size: file.file_size,
             status: file.status || 'ready',
             dateDownloaded: file.last_download_at || new Date().toISOString(),
             format: format,
-            size: 'N/A', // Size not provided in API
-            cost: 0, // Cost not provided in this API
+            size: file.file_size || 'N/A',
+            cost: file.cost_usd || 0,
+            cost_usd: file.cost_usd,
+            credit_used: file.credit_used,
             tags: []
           };
         });
@@ -576,6 +625,34 @@ export default function FilesPage() {
                           {file.source}_{file.id}
                         </span>
                       </div>
+                      
+                      {/* Debug ID */}
+                      {file.debug_id && (
+                        <div className="flex items-center justify-between">
+                          <span>Debug ID:</span>
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono text-xs bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 px-2 py-1 rounded border">
+                              {file.debug_id}
+                            </span>
+                            <button
+                              onClick={() => {
+                                navigator.clipboard.writeText(file.debug_id || '');
+                                setCopiedDebugId(file.debug_id || '');
+                                setTimeout(() => setCopiedDebugId(''), 2000);
+                              }}
+                              className="p-1 hover:bg-gray-200 dark:hover:bg-gray-600 rounded transition-colors"
+                              title="نسخ Debug ID"
+                            >
+                              {copiedDebugId === file.debug_id ? (
+                                <span className="text-green-500 text-xs">✓</span>
+                              ) : (
+                                <Copy size={12} className="text-gray-500" />
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                      
                       <div className="flex items-center justify-between">
                         <span>المصدر:</span>
                         <div className="flex items-center space-x-2 space-x-reverse">
@@ -591,13 +668,29 @@ export default function FilesPage() {
                           <span className="font-medium">{file.source}</span>
                         </div>
                       </div>
+                      
+                      {/* Cost - Only Points */}
+                      <div className="flex items-center justify-between">
+                        <span>التكلفة:</span>
+                        <div className="flex items-center gap-2">
+                          {file.credit_used && file.credit_used > 0 ? (
+                            <span className="text-orange-600 dark:text-orange-400 font-medium">
+                              {file.credit_used} نقطة
+                            </span>
+                          ) : (
+                            <span className="text-green-600 dark:text-green-400 font-medium">مجاني</span>
+                          )}
+                        </div>
+                      </div>
+                      
                       <div className="flex items-center justify-between">
                         <span>الصيغة:</span>
                         <span>{file.format}</span>
                       </div>
+                      
                       <div className="flex items-center justify-between">
                         <span>التاريخ:</span>
-                        <span>{new Date(file.dateDownloaded).toLocaleDateString('ar-SA')}</span>
+                        <span>{new Date(file.dateDownloaded).toLocaleDateString('en-GB')}</span>
                       </div>
                     </div>
 
@@ -848,7 +941,7 @@ export default function FilesPage() {
                         <div className="flex items-center justify-between">
                           <span className="text-accent-600 dark:text-gray-400">تاريخ التحميل:</span>
                           <span className="font-medium text-gray-900 dark:text-gray-100">
-                            {new Date(selectedFileForPreview.dateDownloaded).toLocaleDateString('ar-SA')}
+                            {new Date(selectedFileForPreview.dateDownloaded).toLocaleDateString('en-GB')}
                           </span>
                         </div>
                         

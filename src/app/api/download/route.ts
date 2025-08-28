@@ -219,15 +219,50 @@ export async function POST(request: NextRequest) {
     // Only deduct credits after successful download
     await deductUserCredits(userEmail, creditCost, selectedPlan);
 
-    // Log download activity with proper file information
+    // Generate debug ID for tracking
+    const timestamp = Math.floor(Date.now() / 1000);
+    const crypto = require('crypto');
+    const random = crypto.randomBytes(4).toString('hex');
+    const debugId = `${provider}_${timestamp}_${random}`;
+    
+    // Calculate cost in USD based on provider
+    let costUsd = 0;
+    switch (provider.toLowerCase()) {
+      case 'freepik':
+        costUsd = 0.10;
+        break;
+      case 'shutterstock':
+        costUsd = 0.25;
+        break;
+      case 'adobestock':
+      case 'adobe':
+        costUsd = 0.30;
+        break;
+      case 'istockphoto':
+      case 'istock':
+        costUsd = 0.20;
+        break;
+      case 'depositphotos':
+        costUsd = 0.18;
+        break;
+      case 'dreamstime':
+        costUsd = 0.15;
+        break;
+      default:
+        costUsd = 0.15;
+    }
+    
+    // Log download activity with enhanced data
     await logDownloadActivity({
       userId: userEmail,
       url,
       provider,
       imageId: imageId,
+      debugId: debugId,
       timestamp: new Date(),
       success: true,
       creditCost: creditCost,
+      costUsd: costUsd,
       stockInfo: downloadResult.stockInfo, // Pass stock info which includes thumbnail
       fileName: downloadResult.fileName,
       fileExtension: downloadResult.fileExtension
@@ -614,9 +649,11 @@ async function logDownloadActivity(activity: {
   url: string;
   provider: string;
   imageId?: string;
+  debugId?: string;
   timestamp: Date;
   success: boolean;
   creditCost?: number;
+  costUsd?: number;
   stockInfo?: any;
   fileName?: string;
   fileExtension?: string;
@@ -698,16 +735,57 @@ async function logDownloadActivity(activity: {
     
     console.log('Generated proper filename:', properFileName);
     
-    // Create download record with proper filename
+    // Estimate file size based on provider and file type
+    let estimatedFileSize = '2-3 MB';
+    if (activity.fileExtension) {
+      const ext = activity.fileExtension.toLowerCase();
+      const provider = activity.provider?.toLowerCase() || 'unknown';
+      
+      switch (ext) {
+        case 'zip': // Usually vector files from Freepik
+          estimatedFileSize = provider === 'freepik' ? '1-5 MB' : '2-8 MB';
+          break;
+        case 'jpg':
+        case 'jpeg':
+          estimatedFileSize = '0.5-3 MB';
+          break;
+        case 'png':
+          estimatedFileSize = '1-4 MB';
+          break;
+        case 'eps':
+          estimatedFileSize = '2-10 MB';
+          break;
+        case 'ai':
+          estimatedFileSize = '1-8 MB';
+          break;
+        case 'psd':
+          estimatedFileSize = '5-25 MB';
+          break;
+        case 'svg':
+          estimatedFileSize = '50-500 KB';
+          break;
+        case 'tiff':
+        case 'tif':
+          estimatedFileSize = '3-15 MB';
+          break;
+        default:
+          estimatedFileSize = '1-5 MB';
+      }
+    }
+
+    // Create download record with enhanced fields
     await prisma.download.create({
       data: {
         userId: user.id,
         source: activity.provider || 'unknown',
         imageId: cleanImageId || 'unknown',
+        debugId: activity.debugId, // Add debug ID
         url: activity.url,
         thumbnail: thumbnailUrl,
         status: activity.success ? 'COMPLETED' : 'FAILED',
         creditUsed: activity.success ? (activity.creditCost || 1) : 0,
+        costUsd: activity.costUsd, // Add cost in USD
+        fileSize: estimatedFileSize, // More accurate file size estimate
         createdAt: activity.timestamp,
         fileName: properFileName // Store the proper filename with correct extension
       }

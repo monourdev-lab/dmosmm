@@ -81,12 +81,13 @@ const SITE_PATTERNS: URLPattern[] = [
     pattern: 'freepik.com',
     site: 'freepik',
     baseUrl: 'https://www.freepik.com',
-    idPattern: /(?:free-photo|free-vector|free-psd|premium-photo|premium-vector|premium-psd)\/[^\/]+?_(\d+)/,
+    idPattern: /(?:free-photo|free-vector|free-psd|premium-photo|premium-vector|premium-psd|premium-ai-image)\/[^\/]+?_(\d+)/,
     examples: [
       'https://www.freepik.com/free-photo/nature-landscape_123456',
       'https://www.freepik.com/free-vector/business-template_987654',
       'https://www.freepik.com/premium-vector/islamic-culture-illustrations_412045198',
-      'https://www.freepik.com/premium-photo/beautiful-sunset_789012'
+      'https://www.freepik.com/premium-photo/beautiful-sunset_789012',
+      'https://www.freepik.com/premium-ai-image/ai-generated-artwork_123456789'
     ]
   },
   {

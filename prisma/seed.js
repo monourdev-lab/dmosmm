@@ -52,7 +52,7 @@ async function main() {
 
     console.log('✅ Plans created:', creditPlan.name, monthlyPlan.name);
     
-    // Create admin user if doesn't exist
+    // Create super admin user if doesn't exist
     const adminEmail = process.env.ADMIN_EMAIL || 'nour@dmosmm.com';
     const adminPassword = process.env.ADMIN_PASSWORD || 'Nour@010';
     const adminName = process.env.ADMIN_NAME || 'Nour';
@@ -70,31 +70,33 @@ async function main() {
           name: adminName,
           email: adminEmail,
           password: hashedPassword,
-          role: 'ADMIN',
+          role: 'SUPER_ADMIN',
           status: 'ACTIVE',
           planId: creditPlan.id,
           emailVerified: new Date(),
+          credits: 10000 // Give super admin plenty of credits
         }
       });
       
-      console.log('✅ Admin user created:', adminUser.email);
+      console.log('✅ Super Admin user created:', adminUser.email);
     } else {
       adminUser = existingAdmin;
-      // Update existing user to admin if not already
-      if (existingAdmin.role !== 'ADMIN') {
+      // Update existing user to super admin if not already
+      if (existingAdmin.role !== 'SUPER_ADMIN') {
         const hashedPassword = await bcrypt.hash(adminPassword, 12);
         adminUser = await prisma.user.update({
           where: { email: adminEmail },
           data: {
-            role: 'ADMIN',
+            role: 'SUPER_ADMIN',
             status: 'ACTIVE',
             password: hashedPassword,
-            planId: creditPlan.id
+            planId: creditPlan.id,
+            credits: 10000
           }
         });
-        console.log('✅ Updated user to admin:', adminEmail);
+        console.log('✅ Updated user to super admin:', adminEmail);
       } else {
-        console.log('ℹ️ Admin user already exists:', adminEmail);
+        console.log('ℹ️ Super Admin user already exists:', adminEmail);
       }
     }
 
@@ -211,9 +213,29 @@ async function main() {
     });
 
     console.log('✅ System configurations created');
+
+    // Initialize API Credit balance
+    try {
+      const existingApiCredit = await prisma.apiCredit.findFirst();
+      if (!existingApiCredit) {
+        await prisma.apiCredit.create({
+          data: {
+            currentBalance: 10000.0, // Start with $10,000 balance
+            totalUsed: 0.0
+          }
+        });
+        console.log('✅ API Credit balance initialized: $10,000');
+      } else {
+        console.log('ℹ️ API Credit balance already exists:', existingApiCredit.currentBalance);
+      }
+    } catch (error) {
+      console.log('Error initializing API credits:', error.message);
+    }
     
     console.log('🎉 Seeding completed successfully!');
-    console.log('👤 Admin user:', adminEmail);
+    console.log('👤 Super Admin user:', adminEmail, '(Password: Nour@010)');
+    console.log('💰 User Credits: 10,000');
+    console.log('💳 API Balance: $10,000');
     console.log('📦 Plans: Credit plan (9/100), Monthly plan (400/500)');
   } catch (error) {
     console.error('❌ Error during seeding:', error);

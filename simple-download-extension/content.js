@@ -71,6 +71,8 @@ class MultiSiteDownloader {
       return 'eps'; // or 'ai' or 'svg' - vectors usually come as EPS
     } else if (url.includes('/premium-photo/') || url.includes('/free-photo/')) {
       return 'jpg';
+    } else if (url.includes('/premium-ai-image/')) {
+      return 'jpg'; // AI generated images are typically JPG
     } else if (url.includes('shutterstock.com')) {
       // Shutterstock is mostly photos
       return 'jpg';
@@ -766,12 +768,12 @@ class MultiSiteDownloader {
     
     let match;
     
-    // Freepik patterns - Enhanced to support all file types
+    // Freepik patterns - Enhanced to support all file types including AI images
     // Pattern 1: /premium-psd/model-house-hand_411872283.htm
-    match = url.match(/(?:premium-psd|free-psd|premium-photo|free-photo|premium-vector|free-vector)[\/_-].*?_(\d{6,})/);
+    match = url.match(/(?:premium-psd|free-psd|premium-photo|free-photo|premium-vector|free-vector|premium-ai-image)[\/_-].*?_(\d{6,})/);
     if (match) {
       data.id = match[1];
-      console.log('🎯 Found Freepik ID with pattern 1 (PSD/Photo/Vector):', data.id);
+      console.log('🎯 Found Freepik ID with pattern 1 (PSD/Photo/Vector/AI):', data.id);
       return;
     }
     
@@ -915,7 +917,7 @@ class MultiSiteDownloader {
           if (this.isValidPageForInjection()) {
             setTimeout(() => this.injectButtons(), 1000);
           } else {
-            console.log('🚫 New page is not valid for injection');
+            console.log('😫 New page is not valid for injection');
           }
         } else {
           // Check for modal/overlay changes (Freepik previews)
@@ -926,7 +928,7 @@ class MultiSiteDownloader {
             this.injectButtons();
           }
         }
-      }, 1000);
+      }, 500); // Reduced timeout for faster modal detection
     }).observe(document.body, { childList: true, subtree: true });
     
     // Also listen for history changes (back/forward buttons)
@@ -940,6 +942,17 @@ class MultiSiteDownloader {
         }
       }, 1000);
     });
+    
+    // Additional aggressive modal detection for Freepik
+    if (this.currentSite === 'freepik') {
+      // Check every 2 seconds for new download buttons in modals
+      setInterval(() => {
+        if (!document.querySelector('.dmosmm-btn')) {
+          console.log('🔍 Periodic check for new modals/content...');
+          this.scanForNewDownloadButtons();
+        }
+      }, 2000);
+    }
   }
 
   checkForModalChanges(mutations) {
@@ -982,7 +995,14 @@ class MultiSiteDownloader {
       '[class*="preview"]',
       '[data-testid*="modal"]',
       '[data-testid*="dialog"]',
-      '[data-testid*="overlay"]'
+      '[data-testid*="overlay"]',
+      // Freepik-specific modal selectors
+      '[class*="resource-detail"]',
+      '[class*="detail-modal"]',
+      '[class*="preview-modal"]',
+      '[class*="asset-modal"]',
+      '[data-cy*="modal"]',
+      '[data-cy*="preview"]'
     ];
   }
 
@@ -1060,6 +1080,37 @@ class MultiSiteDownloader {
       this.createFreepikButton(modal);
       console.log('✅ DMOSMM button injected at top of modal');
     }
+  }
+  
+  scanForNewDownloadButtons() {
+    console.log('🔍 Scanning for new download buttons...');
+    
+    // Look for any download buttons that might have appeared
+    const downloadButtons = [
+      ...document.querySelectorAll('[data-cy="download-button"]'),
+      ...Array.from(document.querySelectorAll('button')).filter(btn => 
+        btn.textContent && btn.textContent.toLowerCase().includes('download') &&
+        !btn.textContent.toLowerCase().includes('dmosmm')
+      )
+    ];
+    
+    if (downloadButtons.length > 0 && !document.querySelector('.dmosmm-btn')) {
+      console.log('🎯 Found', downloadButtons.length, 'download buttons, injecting DMOSMM button');
+      // Inject next to the first download button found
+      this.createFreepikButtonNextTo(downloadButtons[0]);
+      return true;
+    }
+    
+    // Check for any modals that might have appeared
+    const modals = document.querySelectorAll(this.getModalSelectors().join(','));
+    for (const modal of modals) {
+      if (!modal.querySelector('.dmosmm-btn')) {
+        console.log('🎯 Found modal without DMOSMM button, attempting injection');
+        this.injectIntoModal(modal);
+      }
+    }
+    
+    return false;
   }
 }
 
