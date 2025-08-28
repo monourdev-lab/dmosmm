@@ -119,6 +119,7 @@ model Download {
   imageId    String
   url        String?
   thumbnail  String?
+  fileName   String?        // Store the actual filename with correct extension
   status     DownloadStatus @default(COMPLETED)
   creditUsed Int            @default(1)
   createdAt  DateTime       @default(now())

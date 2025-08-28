@@ -219,7 +219,7 @@ export async function POST(request: NextRequest) {
     // Only deduct credits after successful download
     await deductUserCredits(userEmail, creditCost, selectedPlan);
 
-    // Log download activity
+    // Log download activity with proper file information
     await logDownloadActivity({
       userId: userEmail,
       url,
@@ -228,17 +228,20 @@ export async function POST(request: NextRequest) {
       timestamp: new Date(),
       success: true,
       creditCost: creditCost,
-      stockInfo: downloadResult.stockInfo // Pass stock info which includes thumbnail
+      stockInfo: downloadResult.stockInfo, // Pass stock info which includes thumbnail
+      fileName: downloadResult.fileName,
+      fileExtension: downloadResult.fileExtension
     });
 
     return NextResponse.json({
       success: true,
       data: {
         downloadUrl: downloadResult.downloadUrl,
-        expiresAt: downloadResult.expiresAt
+        expiresAt: downloadResult.expiresAt,
+        fileName: downloadResult.fileName // Include filename so extension can use it
       },
       message: 'تم تحميل الملف بنجاح'
-    } as ApiResponse<{downloadUrl: string; expiresAt: Date}>, { headers: corsHeaders });
+    } as ApiResponse<{downloadUrl: string; expiresAt: Date; fileName?: string}>, { headers: corsHeaders });
 
   } catch (error) {
     console.error('Download API error:', error);
@@ -319,7 +322,7 @@ async function checkUserCredits(userIdentifier: string, requiredCredits: number 
   }
 }
 
-async function processDownload(url: string, provider: string, imageId?: string): Promise<{success: boolean; downloadUrl?: string; expiresAt?: Date; taskId?: string; stockInfo?: any; error?: string}> {
+async function processDownload(url: string, provider: string, imageId?: string): Promise<{success: boolean; downloadUrl?: string; expiresAt?: Date; taskId?: string; stockInfo?: any; fileName?: string; fileExtension?: string; error?: string}> {
   try {
     console.log('Processing download for:', { url, provider, imageId });
     
@@ -384,12 +387,56 @@ async function processDownload(url: string, provider: string, imageId?: string):
           const downloadResponse = await generateDownloadLink(orderResponse.task_id);
           
           if (downloadResponse.success && downloadResponse.downloadLink) {
+            // TRUST THE API - Use exactly what the download API returns
+            let actualFileName = downloadResponse.fileName || '';
+            let fileExtension = '';
+            
+            console.log('🔍 API returned filename:', downloadResponse.fileName);
+            
+            if (downloadResponse.fileName && downloadResponse.fileName.trim()) {
+              // TRUST the API completely - extract extension from what IT gives us
+              const match = downloadResponse.fileName.match(/\.([^.]+)$/);
+              if (match) {
+                fileExtension = match[1].toLowerCase();
+                console.log('✅ Using API filename AS-IS:', downloadResponse.fileName);
+                console.log('✅ Extension from API filename:', fileExtension);
+              } else {
+                // API filename has no extension - that's fine, use it as-is
+                console.log('✅ API filename has no extension, using as-is:', downloadResponse.fileName);
+                fileExtension = 'file'; // fallback for database
+              }
+            } else {
+              // No filename from API - fallback logic
+              console.log('❌ No filename from API, using fallback logic');
+              if (stockInfo?.ext) {
+                fileExtension = stockInfo.ext.toLowerCase().replace('.', '');
+                console.log('✅ Using stockInfo extension:', fileExtension);
+              } else {
+                fileExtension = getDefaultExtensionForProvider(site, url);
+                console.log('✅ Using provider default extension:', fileExtension);
+              }
+              
+              // Generate filename if API didn't provide one
+              if (stockInfo?.title) {
+                const cleanTitle = stockInfo.title
+                  .replace(/[^a-zA-Z0-9\s\u0600-\u06FF]/g, '')
+                  .replace(/\s+/g, '-')
+                  .trim();
+                actualFileName = `${cleanTitle}.${fileExtension}`;
+              } else {
+                actualFileName = `${site}-${id}.${fileExtension}`;
+              }
+              console.log('📝 Generated fallback filename:', actualFileName);
+            }
+            
             return {
               success: true,
               downloadUrl: downloadResponse.downloadLink,
               expiresAt: new Date(Date.now() + 60 * 60 * 1000), // 1 hour from now
               taskId: orderResponse.task_id,
-              stockInfo: stockInfo // Include stock info for thumbnail
+              stockInfo: stockInfo, // Include stock info for thumbnail
+              fileName: actualFileName,
+              fileExtension: fileExtension
             };
           }
         } else if (statusResponse.status === 'error') {
@@ -412,6 +459,72 @@ async function processDownload(url: string, provider: string, imageId?: string):
   } catch (error) {
     console.error('Download processing error:', error);
     return { success: false };
+  }
+}
+
+// Helper function to determine default file extension based on provider and URL
+function getDefaultExtensionForProvider(provider: string, url: string): string {
+  const urlLower = url.toLowerCase();
+  
+  switch (provider.toLowerCase()) {
+    case 'freepik':
+      // Freepik vectors (always ZIP)
+      if (urlLower.includes('premium-vector') || urlLower.includes('/vector/')) {
+        console.log('🎯 Freepik VECTOR detected - forcing .zip extension');
+        return 'zip';
+      }
+      // Freepik PSDs
+      else if (urlLower.includes('premium-psd') || urlLower.includes('/psd/')) {
+        console.log('🎨 Freepik PSD detected - using .psd extension');
+        return 'psd';
+      }
+      // Freepik AI images (JPG)
+      else if (urlLower.includes('premium-ai-image') || urlLower.includes('/ai-image/')) {
+        console.log('🤖 Freepik AI IMAGE detected - using .jpg extension');
+        return 'jpg';
+      }
+      // Freepik photos (JPG)
+      else if (urlLower.includes('premium-photo') || urlLower.includes('/photo/')) {
+        console.log('📸 Freepik PHOTO detected - using .jpg extension');
+        return 'jpg';
+      }
+      // Freepik icons (usually PNG or SVG, but API determines)
+      else if (urlLower.includes('premium-icon') || urlLower.includes('/icon/')) {
+        console.log('🖼️ Freepik ICON detected - using .png extension');
+        return 'png';
+      }
+      // Generic fallback - let the API response determine
+      else {
+        console.log('❓ Freepik UNKNOWN type - will use API response extension');
+        return 'jpg'; // Safe fallback
+      }
+      
+    case 'shutterstock':
+      if (urlLower.includes('image-vector') || urlLower.includes('vector')) {
+        console.log('🎯 Shutterstock vector detected - using .eps extension');
+        return 'eps';
+      } else if (urlLower.includes('image-photo') || urlLower.includes('photo')) {
+        console.log('📸 Shutterstock photo detected - using .jpg extension');
+        return 'jpg';
+      }
+      console.log('📸 Shutterstock - defaulting to .jpg extension');
+      return 'jpg';
+      
+    case 'adobestock':
+    case 'adobe':
+      if (urlLower.includes('vector')) {
+        console.log('🎯 Adobe Stock vector detected - using .ai extension');
+        return 'ai';
+      } else if (urlLower.includes('template')) {
+        console.log('🎨 Adobe Stock template detected - using .psd extension');
+        return 'psd';
+      }
+      console.log('📸 Adobe Stock - defaulting to .jpg extension');
+      return 'jpg';
+      
+    default:
+      console.log('❓ Unknown provider - defaulting to .jpg extension');
+      return 'jpg';
   }
 }
 
@@ -505,6 +618,8 @@ async function logDownloadActivity(activity: {
   success: boolean;
   creditCost?: number;
   stockInfo?: any;
+  fileName?: string;
+  fileExtension?: string;
 }): Promise<void> {
   try {
     const user = await prisma.user.findFirst({
@@ -561,7 +676,29 @@ async function logDownloadActivity(activity: {
       thumbnailUrl = '/placeholder-image.svg';
     }
 
-    // Create download record
+    // Generate proper filename using the correct extension
+    let properFileName = '';
+    if (activity.fileName && activity.fileName.trim()) {
+      // Use the actual filename from the download response
+      properFileName = activity.fileName;
+    } else if (activity.stockInfo?.title && activity.fileExtension) {
+      // Generate filename from stock info title + correct extension
+      const cleanTitle = activity.stockInfo.title
+        .replace(/[^a-zA-Z0-9\s\u0600-\u06FF]/g, '') // Remove special chars, keep Arabic
+        .replace(/\s+/g, ' ') // Normalize spaces
+        .trim();
+      properFileName = `${cleanTitle}.${activity.fileExtension}`;
+    } else if (cleanImageId && activity.fileExtension) {
+      // Fallback to imageId + extension
+      properFileName = `${activity.provider}-${cleanImageId}.${activity.fileExtension}`;
+    } else {
+      // Final fallback
+      properFileName = `${activity.provider}-download.${activity.fileExtension || 'file'}`;
+    }
+    
+    console.log('Generated proper filename:', properFileName);
+    
+    // Create download record with proper filename
     await prisma.download.create({
       data: {
         userId: user.id,
@@ -571,7 +708,8 @@ async function logDownloadActivity(activity: {
         thumbnail: thumbnailUrl,
         status: activity.success ? 'COMPLETED' : 'FAILED',
         creditUsed: activity.success ? (activity.creditCost || 1) : 0,
-        createdAt: activity.timestamp
+        createdAt: activity.timestamp,
+        fileName: properFileName // Store the proper filename with correct extension
       }
     });
 

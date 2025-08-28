@@ -56,41 +56,87 @@ export default function ExtensionsPage() {
     return null;
   }
 
+  // Function to handle extension download
+  const handleExtensionDownload = async () => {
+    try {
+      // Track download analytics
+      await fetch('/api/extension/download', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          userAgent: navigator.userAgent,
+          userId: session?.user?.id || 'anonymous'
+        })
+      });
+      
+      // Trigger download
+      const link = document.createElement('a');
+      link.href = '/api/extension/download';
+      link.download = 'dmosmm-chrome-extension.zip';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } catch (error) {
+      console.error('Download failed:', error);
+      alert('حدث خطأ في التحميل. يرجى المحاولة مرة أخرى.');
+    }
+  };
+
   const chromeFeatures: ExtensionFeature[] = [
     {
       icon: <Download className="h-5 w-5" />,
-      title: 'تحميل مباشر',
-      description: 'تحميل الملفات مباشرة من المواقع بنقرة واحدة',
+      title: 'تحميل مباشر فوري',
+      description: 'تحميل الصور والفيديوهات مباشرة من Shutterstock و Freepik بنقرة واحدة دون الحاجة للاشتراك',
       status: 'available'
     },
     {
       icon: <Shield className="h-5 w-5" />,
-      title: 'تصفح آمن',
-      description: 'حماية متقدمة من المواقع المشبوهة والملفات الضارة',
+      title: 'الأمان والحماية',
+      description: 'تشفير متقدم وحماية كاملة لبياناتك مع عدم جمع أي معلومات شخصية',
       status: 'available'
     },
     {
       icon: <Zap className="h-5 w-5" />,
-      title: 'سرعة فائقة',
-      description: 'تسريع عمليات التحميل وتحسين الأداء',
+      title: 'سرعة البرق',
+      description: 'تقنية تحميل متطورة توفر أسرع طريقة للحصول على الملفات عالية الجودة',
       status: 'available'
     },
     {
       icon: <Globe className="h-5 w-5" />,
-      title: 'دعم متعدد المواقع',
-      description: 'يعمل مع أكثر من 50 موقع للصور والفيديوهات',
+      title: 'دعم شامل للمواقع',
+      description: 'يدعم Shutterstock و Freepik و Adobe Stock و Getty Images وأكثر من 50 موقع آخر',
       status: 'available'
     },
     {
       icon: <Users className="h-5 w-5" />,
-      title: 'مزامنة الحساب',
-      description: 'مزامنة تلقائية مع حسابك ونقاطك',
+      title: 'نظام النقاط الذكي',
+      description: 'ربط تلقائي مع حسابك في دموسمم واستخدام نقاطك المكتسبة للتحميل',
       status: 'available'
     },
     {
       icon: <TrendingUp className="h-5 w-5" />,
-      title: 'إحصائيات متقدمة',
-      description: 'تتبع تحميلاتك واستهلاك النقاط',
+      title: 'تحليلات وإحصائيات',
+      description: 'تتبع تحميلاتك وإحصائيات الاستخدام مع تقارير مفصلة عن نشاطك',
+      status: 'available'
+    },
+    {
+      icon: <Star className="h-5 w-5" />,
+      title: 'جودة أصلية 100%',
+      description: 'تحميل الملفات بالجودة الأصلية الكاملة بدون ضغط أو فقدان في الجودة',
+      status: 'available'
+    },
+    {
+      icon: <Settings className="h-5 w-5" />,
+      title: 'إعدادات متقدمة',
+      description: 'تحكم كامل في مجلد التحميل، أنواع الملفات، والتفضيلات الشخصية',
+      status: 'available'
+    },
+    {
+      icon: <Puzzle className="h-5 w-5" />,
+      title: 'واجهة سهلة',
+      description: 'تصميم بسيط وسهل الاستخدام متوافق مع جميع إصدارات Chrome الحديثة',
       status: 'available'
     }
   ];
@@ -228,12 +274,16 @@ export default function ExtensionsPage() {
 
                 <div className="flex flex-col items-center space-y-4">
                   <button
-                    onClick={() => window.open('https://chrome.google.com/webstore/search/dmosmm', '_blank')}
+                    onClick={handleExtensionDownload}
                     className="bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white px-8 py-4 rounded-xl font-bold text-lg shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105 flex items-center space-x-3 space-x-reverse"
                   >
                     <Download className="h-6 w-6" />
                     <span>تحميل الإضافة</span>
                   </button>
+                  
+                  <div className="text-center text-sm text-gray-600 dark:text-gray-400">
+                    <p>ملف ZIP • حجم صغير • تثبيت يدوي</p>
+                  </div>
                   
                   <a
                     href="#chrome-features"
@@ -282,19 +332,19 @@ export default function ExtensionsPage() {
             {/* Installation Guide */}
             <div className="bg-white dark:bg-gray-800 rounded-2xl p-8 shadow-lg border border-accent-200 dark:border-gray-700">
               <h3 className="text-2xl font-bold text-accent-900 dark:text-gray-100 mb-6 text-center">
-                طريقة التثبيت
+                طريقة التثبيت اليدوي
               </h3>
               
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 <div className="text-center">
                   <div className="bg-blue-100 dark:bg-blue-900/30 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
                     <span className="text-2xl font-bold text-blue-600 dark:text-blue-400">1</span>
                   </div>
                   <h4 className="font-bold text-accent-900 dark:text-gray-100 mb-2">
-                    اضغط على تحميل الإضافة
+                    تحميل الملف
                   </h4>
                   <p className="text-accent-600 dark:text-gray-400 text-sm">
-                    سيتم توجيهك إلى متجر Chrome الرسمي
+                    اضغط على زر "تحميل الإضافة" أعلاه
                   </p>
                 </div>
                 
@@ -303,10 +353,10 @@ export default function ExtensionsPage() {
                     <span className="text-2xl font-bold text-blue-600 dark:text-blue-400">2</span>
                   </div>
                   <h4 className="font-bold text-accent-900 dark:text-gray-100 mb-2">
-                    اضغط "Add to Chrome"
+                    استخراج الملفات
                   </h4>
                   <p className="text-accent-600 dark:text-gray-400 text-sm">
-                    وافق على الصلاحيات المطلوبة
+                    فك ضغط ملف ZIP في مجلد منفصل
                   </p>
                 </div>
                 
@@ -315,11 +365,69 @@ export default function ExtensionsPage() {
                     <span className="text-2xl font-bold text-blue-600 dark:text-blue-400">3</span>
                   </div>
                   <h4 className="font-bold text-accent-900 dark:text-gray-100 mb-2">
-                    ابدأ التحميل
+                    وضع المطور
                   </h4>
                   <p className="text-accent-600 dark:text-gray-400 text-sm">
-                    اذهب لأي موقع وابدأ التحميل بسهولة
+                    فعّل "Developer mode" في Chrome
                   </p>
+                </div>
+                
+                <div className="text-center">
+                  <div className="bg-blue-100 dark:bg-blue-900/30 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <span className="text-2xl font-bold text-blue-600 dark:text-blue-400">4</span>
+                  </div>
+                  <h4 className="font-bold text-accent-900 dark:text-gray-100 mb-2">
+                    تحميل الإضافة
+                  </h4>
+                  <p className="text-accent-600 dark:text-gray-400 text-sm">
+                    اضغط "Load unpacked" واختر المجلد
+                  </p>
+                </div>
+              </div>
+              
+              {/* Detailed Steps */}
+              <div className="mt-8 bg-gray-50 dark:bg-gray-700 rounded-xl p-6">
+                <h4 className="font-bold text-accent-900 dark:text-gray-100 mb-4 text-center">
+                  خطوات مفصلة للتثبيت
+                </h4>
+                
+                <div className="space-y-4 text-sm text-accent-700 dark:text-gray-300">
+                  <div className="flex items-start space-x-3 space-x-reverse">
+                    <div className="bg-blue-500 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5">
+                      1
+                    </div>
+                    <div>
+                      <strong>افتح Chrome وانتقل إلى:</strong>
+                      <code className="bg-gray-200 dark:bg-gray-600 px-2 py-1 rounded mx-2">chrome://extensions/</code>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-start space-x-3 space-x-reverse">
+                    <div className="bg-blue-500 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5">
+                      2
+                    </div>
+                    <div>
+                      <strong>فعّل "وضع المطور" (Developer mode)</strong> في أعلى يمين الصفحة
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-start space-x-3 space-x-reverse">
+                    <div className="bg-blue-500 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5">
+                      3
+                    </div>
+                    <div>
+                      اضغط على <strong>"Load unpacked"</strong> واختر المجلد الذي استخرجت إليه ملفات الإضافة
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-start space-x-3 space-x-reverse">
+                    <div className="bg-green-500 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5">
+                      ✓
+                    </div>
+                    <div>
+                      <strong>تم!</strong> الآن يمكنك زيارة Shutterstock أو Freepik والبدء بالتحميل
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>

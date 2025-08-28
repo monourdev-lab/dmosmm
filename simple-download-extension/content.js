@@ -568,21 +568,21 @@ class MultiSiteDownloader {
             // Debug: Log the raw download URL
             console.log('🔍 Raw download URL from API:', result.data.downloadUrl);
             
-            // Sanitize filename and download
-            const fileType = this.detectFileType(window.location.href);
-            const defaultFilename = this.currentSite === 'freepik' ? `freepik-file.${fileType}` : `shutterstock-image.${fileType}`;
-            const rawFilename = imageData.title || defaultFilename;
-            console.log('🔍 Raw filename:', rawFilename, 'File type:', fileType);
+            // TRUST THE API - Don't override the filename!
+            // The server API already determined the correct filename and extension
+            let finalFilename = 'download'; // Safe fallback
             
-            const safeFilename = this.security.sanitizeInput(rawFilename, 'filename');
-            console.log('🔍 Sanitized filename:', safeFilename);
-            
-            // Ensure we have a valid filename with correct extension
-            let finalFilename = safeFilename || defaultFilename;
-            if (!finalFilename.includes('.')) {
-              finalFilename += `.${fileType}`;
+            // Check if API provided a filename hint in the response
+            if (result.data.fileName) {
+              finalFilename = result.data.fileName;
+              console.log('✅ Using filename from API response:', finalFilename);
+            } else {
+              // Fallback: Try to get filename from download URL Content-Disposition header
+              console.log('⚠️ No filename in API response, will let browser determine from download URL');
+              finalFilename = null; // Let browser determine from headers
             }
-            console.log('🔍 Final filename:', finalFilename);
+            
+            console.log('🔍 Final filename to use:', finalFilename);
             
             await this.downloadFile(result.data.downloadUrl, finalFilename);
             
