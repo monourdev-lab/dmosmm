@@ -26,14 +26,15 @@ async function demonstrateHealthMonitoring() {
     console.log('============================');
     
     Object.entries(healthStatus.components).forEach(([name, health]) => {
-      const statusEmoji = {
+      const statusEmoji: { [key: string]: string } = {
         healthy: '✅',
         warning: '⚠️',
         critical: '🚨',
         unknown: '❓'
-      }[health.status];
+      };
       
-      console.log(`${statusEmoji} ${name.padEnd(20)} | Status: ${health.status.padEnd(8)} | Uptime: ${health.uptime.toFixed(2)}% | Response: ${health.responseTime}ms`);
+      const emoji = statusEmoji[health.status] || '❓';
+      console.log(`${emoji} ${name.padEnd(20)} | Status: ${health.status.padEnd(8)} | Uptime: ${health.uptime.toFixed(2)}% | Response: ${health.responseTime}ms`);
     });
     
     // Display key metrics
@@ -51,14 +52,15 @@ async function demonstrateHealthMonitoring() {
       console.log('===========================');
       
       healthStatus.recommendations.slice(0, 5).forEach((rec, index) => {
-        const priorityEmoji = {
+        const priorityEmoji: { [key: string]: string } = {
           critical: '🚨',
           high: '🔥',
           medium: '⚠️',
           low: '💡'
-        }[rec.priority];
+        };
         
-        console.log(`${priorityEmoji} [${rec.priority.toUpperCase()}] ${rec.title}`);
+        const emoji = priorityEmoji[rec.priority] || '💡';
+        console.log(`${emoji} [${rec.priority.toUpperCase()}] ${rec.title}`);
         console.log(`   Component: ${rec.component}`);
         console.log(`   Action: ${rec.action}`);
         console.log(`   Impact: ${rec.estimatedImpact} | Complexity: ${rec.complexity}\n`);

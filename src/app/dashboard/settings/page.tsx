@@ -5,6 +5,7 @@ import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import DashboardLayout from '@/components/dashboard/DashboardLayout';
 import { ThemeSelector } from '@/components/ui/ThemeSelector';
+import ExtensionTokenManager from '@/components/dashboard/ExtensionTokenManager';
 import { 
   User, 
   Mail, 
@@ -411,6 +412,7 @@ export default function SettingsPage() {
     { id: 'profile', label: 'الملف الشخصي', icon: User },
     { id: 'security', label: 'الأمان', icon: Shield },
     { id: 'preferences', label: 'التفضيلات', icon: Bell },
+    { id: 'extension', label: 'إضافة المتصفح', icon: Monitor },
     { id: 'api', label: 'إعدادات API', icon: Key },
     { id: 'billing', label: 'الفوترة والاشتراك', icon: CreditCard },
     { id: 'data', label: 'البيانات والخصوصية', icon: Archive }
@@ -543,6 +545,22 @@ export default function SettingsPage() {
                           <div>
                             <h4 className="font-medium text-accent-900 dark:text-white">تحديث الملف الشخصي</h4>
                             <p className="text-sm text-accent-600 dark:text-gray-400">إدارة معلوماتك</p>
+                          </div>
+                        </div>
+                        <ChevronRight size={16} className="text-accent-400 dark:text-gray-500 mt-2" />
+                      </button>
+                      
+                      <button 
+                        onClick={() => setActiveTab('extension')}
+                        className="p-4 border border-accent-200 dark:border-gray-600 rounded-lg hover:bg-accent-50 dark:hover:bg-gray-700 transition-colors text-right group"
+                      >
+                        <div className="flex items-center space-x-3 space-x-reverse">
+                          <div className="w-10 h-10 bg-orange-100 dark:bg-orange-900/30 rounded-full flex items-center justify-center group-hover:bg-orange-200 dark:group-hover:bg-orange-800/50 transition-colors">
+                            <Monitor size={18} className="text-orange-600 dark:text-orange-400" />
+                          </div>
+                          <div>
+                            <h4 className="font-medium text-accent-900 dark:text-white">إدارة الإضافة</h4>
+                            <p className="text-sm text-accent-600 dark:text-gray-400">رموز إضافة المتصفح</p>
                           </div>
                         </div>
                         <ChevronRight size={16} className="text-accent-400 dark:text-gray-500 mt-2" />
@@ -972,6 +990,10 @@ export default function SettingsPage() {
                     </div>
                   </div>
                 </div>
+              )}
+
+              {activeTab === 'extension' && (
+                <ExtensionTokenManager />
               )}
 
               {activeTab === 'api' && (

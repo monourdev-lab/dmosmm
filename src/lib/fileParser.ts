@@ -28,6 +28,7 @@ const providerParsers = {
   'stock.adobe.com': parseAdobeStockUrl,
   'vecteezy.com': parseVecteezyUrl,
   'elements.envato.com': parseEnvatoUrl,
+  '123rf.com': parse123rfUrl,
 };
 
 export async function parseFileUrl(url: string): Promise<FilePreview | null> {
@@ -410,6 +411,103 @@ async function parseVecteezyUrl(url: string): Promise<ParsedFileData> {
       dimensions: fileType === 'vector' ? 'قابل للتحجيم' : fileType === 'image' ? '4000 × 3000 px' : '1920 × 1080 px',
       provider: 'Vecteezy',
       tags: fileType === 'vector' ? ['فيكتور', 'تصميم', 'رسم'] : fileType === 'image' ? ['صورة', 'تصوير'] : ['فيديو'],
+      isAvailable: true,
+    };
+  }
+}
+
+// 123rf parser
+async function parse123rfUrl(url: string): Promise<ParsedFileData> {
+  try {
+    // Try to scrape real data first
+    const scrapedData = await scrapeMetadata(url);
+    
+    // Extract ID from 123rf URL patterns:
+    // https://www.123rf.com/photo_238933622_destruction-city-with-fires-explosion.html
+    // https://www.123rf.com/clipart-vector/business-design_123456789_abstract-design.html
+    
+    const idMatch = url.match(/123rf\.com\/.*?_(\d+)_/);
+    const id = idMatch?.[1];
+    
+    // Extract title from URL - everything after the ID
+    const titleMatch = url.match(/123rf\.com\/.*?_\d+_([^.]+)(?:\.html?)?$/);
+    const urlTitle = titleMatch?.[1]?.replace(/-/g, ' ');
+    
+    // Determine file type based on URL pattern
+    let fileType: ParsedFileData['fileType'] = 'image';
+    let fileTypeName = 'صورة';
+    
+    if (url.includes('clipart-vector') || url.includes('vector')) {
+      fileType = 'vector';
+      fileTypeName = 'فيكتور';
+    } else if (url.includes('photo')) {
+      fileType = 'image';
+      fileTypeName = 'صورة';
+    } else if (url.includes('video')) {
+      fileType = 'video';
+      fileTypeName = 'فيديو';
+    }
+    
+    // Use scraped data if available, otherwise generate from URL
+    const title = scrapedData?.title || 
+      (urlTitle ? `${urlTitle.charAt(0).toUpperCase() + urlTitle.slice(1)}` : `${fileTypeName} 123RF ${id ? `#${id}` : ''}`);
+    
+    const description = scrapedData?.description || 
+      `${fileTypeName} عالية الجودة من 123RF ${urlTitle ? `- ${urlTitle}` : ''}`;
+    
+    const thumbnailUrl = scrapedData?.image || 
+      'https://images.unsplash.com/photo-1558655146-d09347e92766?w=400&h=300&fit=crop';
+    
+    // Generate appropriate tags based on file type
+    const defaultTags = fileType === 'vector' 
+      ? ['فيكتور', 'تصميم', '123RF', 'احترافي']
+      : fileType === 'image'
+      ? ['صورة', 'تصوير', '123RF', 'احترافي']
+      : fileType === 'video'
+      ? ['فيديو', 'محتوى مرئي', '123RF', 'احترافي']
+      : ['123RF', 'احترافي', fileTypeName];
+    
+    return {
+      title,
+      description,
+      thumbnailUrl,
+      fileType,
+      fileSize: fileType === 'vector' ? '1.3 MB' : fileType === 'image' ? '2.6 MB' : '18.5 MB',
+      dimensions: fileType === 'vector' ? 'قابل للتحجيم' : fileType === 'image' ? '4500 × 3000 px' : '1920 × 1080 px',
+      provider: '123RF',
+      tags: defaultTags,
+      isAvailable: true,
+    };
+  } catch (error) {
+    console.error('Error parsing 123RF URL:', error);
+    
+    // Fallback to basic parsing if scraping fails
+    const idMatch = url.match(/123rf\.com\/.*?_(\d+)_/);
+    const id = idMatch?.[1];
+    
+    const titleMatch = url.match(/123rf\.com\/.*?_\d+_([^.]+)(?:\.html?)?$/);
+    const urlTitle = titleMatch?.[1]?.replace(/-/g, ' ');
+    
+    let fileType: ParsedFileData['fileType'] = 'image';
+    let fileTypeName = 'صورة';
+    
+    if (url.includes('clipart-vector') || url.includes('vector')) {
+      fileType = 'vector';
+      fileTypeName = 'فيكتور';
+    } else if (url.includes('video')) {
+      fileType = 'video';
+      fileTypeName = 'فيديو';
+    }
+    
+    return {
+      title: urlTitle ? `${urlTitle.charAt(0).toUpperCase() + urlTitle.slice(1)}` : `${fileTypeName} 123RF ${id ? `#${id}` : ''}`,
+      description: `${fileTypeName} عالية الجودة من 123RF ${urlTitle ? `- ${urlTitle}` : ''}`,
+      thumbnailUrl: 'https://images.unsplash.com/photo-1558655146-d09347e92766?w=400&h=300&fit=crop',
+      fileType,
+      fileSize: fileType === 'vector' ? '1.3 MB' : fileType === 'image' ? '2.6 MB' : '18.5 MB',
+      dimensions: fileType === 'vector' ? 'قابل للتحجيم' : fileType === 'image' ? '4500 × 3000 px' : '1920 × 1080 px',
+      provider: '123RF',
+      tags: [fileTypeName, '123RF', 'احترافي'],
       isAvailable: true,
     };
   }

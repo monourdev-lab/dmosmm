@@ -79,8 +79,10 @@ export const CORSConfig = {
     allowedOrigins: [
       'http://localhost:3000',
       'http://localhost:3001',
+      'http://localhost:3002',
       'http://127.0.0.1:3000',
-      'http://127.0.0.1:3001'
+      'http://127.0.0.1:3001',
+      'http://127.0.0.1:3002'
     ],
     allowedMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
     allowedHeaders: [
@@ -90,7 +92,8 @@ export const CORSConfig = {
       'Accept',
       'Origin',
       'Cache-Control',
-      'X-CSRF-Token'
+      'X-CSRF-Token',
+      'X-Extension-ID'
     ],
     credentials: true,
     maxAge: 86400 // 24 hours
@@ -109,7 +112,8 @@ export const CORSConfig = {
       'X-Requested-With',
       'Accept',
       'Origin',
-      'X-CSRF-Token'
+      'X-CSRF-Token',
+      'X-Extension-ID'
     ],
     credentials: true,
     maxAge: 3600 // 1 hour
@@ -135,6 +139,8 @@ export function applyCORS(
 ): NextResponse {
   const corsConfig = CORSConfig[config];
   const origin = request.headers.get('origin');
+  const userAgent = request.headers.get('user-agent') || '';
+  const isExtension = userAgent.includes('Chrome-Extension') || request.headers.has('x-extension-id');
   
   // Check if origin is allowed
   if (origin && corsConfig.allowedOrigins.includes(origin)) {
@@ -142,13 +148,19 @@ export function applyCORS(
   } else if (corsConfig.allowedOrigins.length === 0) {
     // Same-origin only
     response.headers.set('Access-Control-Allow-Origin', 'null');
+  } else if (isExtension || origin === 'null') {
+    // Allow browser extensions (they often have null origin)
+    // Only allow in development or for specific extension endpoints
+    if (config === 'development' || request.nextUrl.pathname.includes('/browser-extension/')) {
+      response.headers.set('Access-Control-Allow-Origin', '*');
+    }
   }
   
   response.headers.set('Access-Control-Allow-Methods', corsConfig.allowedMethods.join(', '));
   response.headers.set('Access-Control-Allow-Headers', corsConfig.allowedHeaders.join(', '));
   response.headers.set('Access-Control-Max-Age', corsConfig.maxAge.toString());
   
-  if (corsConfig.credentials) {
+  if (corsConfig.credentials && !isExtension) {
     response.headers.set('Access-Control-Allow-Credentials', 'true');
   }
   

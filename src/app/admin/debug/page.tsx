@@ -25,7 +25,7 @@ export default function DebugPage() {
         setResult(`Error: ${data.error}`);
       }
     } catch (error) {
-      setResult(`Error: ${error.message}`);
+      setResult(`Error: ${error instanceof Error ? error.message : 'Unknown error'}`);
     } finally {
       setLoading(false);
     }
@@ -43,7 +43,7 @@ export default function DebugPage() {
         setResult(`Error: ${data.error}`);
       }
     } catch (error) {
-      setResult(`Error: ${error.message}`);
+      setResult(`Error: ${error instanceof Error ? error.message : 'Unknown error'}`);
     } finally {
       setLoading(false);
     }

@@ -1266,9 +1266,9 @@ export default function AdminUsersPage() {
           {advancedStats && (
             <div className="hidden md:flex items-center gap-2 text-sm text-gray-600 bg-gray-100 px-3 py-1 rounded-full">
               <Gauge className="w-4 h-4" />
-              <span>{advancedStats.totalUsers.toLocaleString('ar')} مستخدم</span>
+              <span>{advancedStats.totalUsers?.toLocaleString('ar') || 0} مستخدم</span>
               <span className="text-green-600">•</span>
-              <span>{advancedStats.activePlans} خطة نشطة</span>
+              <span>{advancedStats.activePlans || 0} خطة نشطة</span>
             </div>
           )}
         </div>

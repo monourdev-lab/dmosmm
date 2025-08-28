@@ -274,6 +274,21 @@ export function checkRateLimit(
 }
 
 /**
+ * Clear rate limit cache - useful for development/testing
+ */
+export function clearRateLimit(identifier?: string) {
+  if (process.env.NODE_ENV === 'development') {
+    if (identifier) {
+      rateLimitMap.delete(identifier);
+      console.log(`🔧 Rate limit cleared for identifier: ${identifier}`);
+    } else {
+      rateLimitMap.clear();
+      console.log('🔧 All rate limits cleared');
+    }
+  }
+}
+
+/**
  * Validate password strength
  */
 export function validatePasswordStrength(password: string): {
@@ -553,17 +568,38 @@ export const securityLogger = {
  */
 export const rateLimitConfigs = {
   // Authentication endpoints
-  auth: { windowMs: 15 * 60 * 1000, maxRequests: 5 }, // 5 attempts per 15 minutes
-  register: { windowMs: 60 * 60 * 1000, maxRequests: 3 }, // 3 attempts per hour
+  auth: { 
+    windowMs: process.env.NODE_ENV === 'development' ? 5 * 60 * 1000 : 15 * 60 * 1000, 
+    maxRequests: process.env.NODE_ENV === 'development' ? 20 : 5 
+  }, // Dev: 20 per 5 min, Prod: 5 per 15 min
+  register: { 
+    windowMs: process.env.NODE_ENV === 'development' ? 30 * 60 * 1000 : 60 * 60 * 1000, 
+    maxRequests: process.env.NODE_ENV === 'development' ? 10 : 3 
+  }, // Dev: 10 per 30 min, Prod: 3 per hour
   
-  // Download endpoints
-  download: { windowMs: 60 * 1000, maxRequests: 10 }, // 10 downloads per minute
-  redownload: { windowMs: 60 * 1000, maxRequests: 5 }, // 5 redownloads per minute
+  // Download endpoints - More lenient for development
+  download: { 
+    windowMs: process.env.NODE_ENV === 'development' ? 30 * 1000 : 60 * 1000, 
+    maxRequests: process.env.NODE_ENV === 'development' ? 50 : 10 
+  }, // Dev: 50 per 30 seconds, Prod: 10 per minute
+  redownload: { 
+    windowMs: process.env.NODE_ENV === 'development' ? 30 * 1000 : 60 * 1000, 
+    maxRequests: process.env.NODE_ENV === 'development' ? 25 : 5 
+  }, // Dev: 25 per 30 seconds, Prod: 5 per minute
   
   // Information endpoints
-  stockSites: { windowMs: 60 * 1000, maxRequests: 30 }, // 30 requests per minute
-  dashboard: { windowMs: 60 * 1000, maxRequests: 20 }, // 20 requests per minute
+  stockSites: { 
+    windowMs: process.env.NODE_ENV === 'development' ? 30 * 1000 : 60 * 1000, 
+    maxRequests: process.env.NODE_ENV === 'development' ? 100 : 30 
+  }, // Dev: 100 per 30 seconds, Prod: 30 per minute
+  dashboard: { 
+    windowMs: process.env.NODE_ENV === 'development' ? 30 * 1000 : 60 * 1000, 
+    maxRequests: process.env.NODE_ENV === 'development' ? 60 : 20 
+  }, // Dev: 60 per 30 seconds, Prod: 20 per minute
   
   // Default fallback
-  default: { windowMs: 60 * 1000, maxRequests: 100 } // 100 requests per minute
+  default: { 
+    windowMs: process.env.NODE_ENV === 'development' ? 30 * 1000 : 60 * 1000, 
+    maxRequests: process.env.NODE_ENV === 'development' ? 200 : 100 
+  } // Dev: 200 per 30 seconds, Prod: 100 per minute
 };

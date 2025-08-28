@@ -24,7 +24,8 @@ import {
   Receipt,
   ChevronLeft,
   ChevronRight,
-  Search
+  Search,
+  Puzzle
 } from 'lucide-react';
 
 interface DashboardLayoutProps {
@@ -93,6 +94,12 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
       href: '/dashboard/stats',
       icon: BarChart3,
       active: pathname === '/dashboard/stats'
+    },
+    {
+      name: 'اضافات الدكان',
+      href: '/dashboard/extensions',
+      icon: Puzzle,
+      active: pathname === '/dashboard/extensions'
     },
     {
       name: 'سوق المصمم',

@@ -7,23 +7,83 @@ import { getProviderCreditCost, getProviderInfo } from '@/config/providerCredits
 import type { ApiResponse, DownloadRequest } from '@/types';
 import { checkRateLimit, validate, securityHeaders, securityLogger, rateLimitConfigs } from '@/lib/security';
 
+// CORS headers for browser extension
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-DMOSMM-Timestamp, X-DMOSMM-Nonce, X-DMOSMM-Version, User-Agent, Origin',
+  'Access-Control-Allow-Credentials': 'false',
+  'Access-Control-Max-Age': '86400',
+};
+
 export async function POST(request: NextRequest) {
   try {
-    // Get current user session
-    const session = await getServerSession(authOptions);
+    let userEmail: string | null = null;
     
-    if (!session?.user?.email) {
+    // Try session authentication first
+    const session = await getServerSession(authOptions);
+    if (session?.user?.email) {
+      userEmail = session.user.email;
+    } else {
+      // Try Bearer token authentication for browser extension
+      const authHeader = request.headers.get('authorization');
+      if (authHeader?.startsWith('Bearer ')) {
+        const token = authHeader.substring(7);
+        
+        try {
+          // Import PrismaClient
+          const { PrismaClient } = await import('@prisma/client');
+          const prisma = new PrismaClient();
+          
+          // Try to validate as extension token
+          if (token.startsWith('dmosmm_ext_')) {
+            const extensionToken = await prisma.extensionToken.findFirst({
+              where: {
+                token: token,
+                revokedAt: null,
+                expiresAt: {
+                  gt: new Date()
+                }
+              },
+              include: {
+                user: {
+                  select: {
+                    email: true,
+                    status: true
+                  }
+                }
+              }
+            });
+            
+            if (extensionToken && extensionToken.user.status === 'ACTIVE') {
+              userEmail = extensionToken.user.email;
+              
+              // Update last used timestamp
+              await prisma.extensionToken.update({
+                where: { id: extensionToken.id },
+                data: { lastUsed: new Date() }
+              });
+            }
+          }
+          // Regular API keys are not supported - only extension tokens
+        } catch (error) {
+          console.error('Token validation error:', error);
+        }
+      }
+    }
+    
+    if (!userEmail) {
       return NextResponse.json({
         success: false,
         error: 'Authentication required',
         message: 'يجب تسجيل الدخول لتحميل الملفات'
-      } as ApiResponse<null>, { status: 401 });
+      } as ApiResponse<null>, { status: 401, headers: corsHeaders });
     }
 
     // Rate limiting for downloads
     const rateLimitResult = checkRateLimit(request, {
       ...rateLimitConfigs.download,
-      identifier: session.user.email
+      identifier: userEmail
     });
     
     if (!rateLimitResult.allowed) {
@@ -31,7 +91,7 @@ export async function POST(request: NextRequest) {
       securityLogger.logSecurityEvent({
         type: 'RATE_LIMIT_EXCEEDED',
         severity: 'MEDIUM',
-        user: session.user.email,
+        user: userEmail,
         ip: request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || 'unknown',
         userAgent: request.headers.get('user-agent') || 'unknown',
         details: { endpoint: '/api/download' }
@@ -41,7 +101,7 @@ export async function POST(request: NextRequest) {
         success: false,
         error: 'Rate limit exceeded',
         message: 'تم تجاوز عدد محاولات التحميل. حاول مرة أخرى لاحقاً.'
-      } as ApiResponse<null>, { status: 429 });
+      } as ApiResponse<null>, { status: 429, headers: corsHeaders });
       
       // Add security headers
       Object.entries(securityHeaders).forEach(([key, value]) => {
@@ -59,7 +119,7 @@ export async function POST(request: NextRequest) {
         success: false,
         error: 'Invalid JSON',
         message: 'البيانات المرسلة غير صالحة'
-      } as ApiResponse<null>, { status: 400 });
+      } as ApiResponse<null>, { status: 400, headers: corsHeaders });
       
       Object.entries(securityHeaders).forEach(([key, value]) => {
         response.headers.set(key, value);
@@ -75,7 +135,7 @@ export async function POST(request: NextRequest) {
       securityLogger.logSecurityEvent({
         type: 'INVALID_INPUT',
         severity: 'LOW',
-        user: session.user.email,
+        user: userEmail,
         ip: request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || 'unknown',
         userAgent: request.headers.get('user-agent') || 'unknown',
         details: { endpoint: '/api/download', error: downloadValidation.error }
@@ -85,7 +145,7 @@ export async function POST(request: NextRequest) {
         success: false,
         error: downloadValidation.error,
         message: 'بيانات الطلب غير صالحة'
-      } as ApiResponse<null>, { status: 400 });
+      } as ApiResponse<null>, { status: 400, headers: corsHeaders });
       
       Object.entries(securityHeaders).forEach(([key, value]) => {
         response.headers.set(key, value);
@@ -106,7 +166,7 @@ export async function POST(request: NextRequest) {
     const providerInfo = getProviderInfo(provider);
 
     // Check user credits/subscription with plan-specific logic
-    const creditCheck = await checkUserCredits(session.user.email, creditCost, selectedPlan);
+    const creditCheck = await checkUserCredits(userEmail, creditCost, selectedPlan);
     if (!creditCheck.valid) {
       let message = 'رصيد غير كافي لتحميل هذا الملف';
       let status = 402;
@@ -138,26 +198,30 @@ export async function POST(request: NextRequest) {
         success: false,
         error: creditCheck.reason || 'Insufficient credits',
         message
-      } as ApiResponse<null>, { status });
+      } as ApiResponse<null>, { status, headers: corsHeaders });
     }
 
-    // Process download request
+    // Process download request first
     const downloadResult = await processDownload(url, provider, imageId);
 
     if (!downloadResult.success) {
+      // Use the detailed error message if available
+      const errorMessage = downloadResult.error || 'فشل في تحميل الملف';
+      const englishError = downloadResult.error || 'Download failed';
+      
       return NextResponse.json({
         success: false,
-        error: 'Download failed',
-        message: 'فشل في تحميل الملف'
-      } as ApiResponse<null>, { status: 500 });
+        error: englishError,
+        message: errorMessage
+      } as ApiResponse<null>, { status: 500, headers: corsHeaders });
     }
 
-    // Deduct credits from user account with plan-specific logic
-    await deductUserCredits(session.user.email, creditCost, selectedPlan);
+    // Only deduct credits after successful download
+    await deductUserCredits(userEmail, creditCost, selectedPlan);
 
     // Log download activity
     await logDownloadActivity({
-      userId: session.user.email,
+      userId: userEmail,
       url,
       provider,
       imageId: imageId,
@@ -174,7 +238,7 @@ export async function POST(request: NextRequest) {
         expiresAt: downloadResult.expiresAt
       },
       message: 'تم تحميل الملف بنجاح'
-    } as ApiResponse<{downloadUrl: string; expiresAt: Date}>);
+    } as ApiResponse<{downloadUrl: string; expiresAt: Date}>, { headers: corsHeaders });
 
   } catch (error) {
     console.error('Download API error:', error);
@@ -183,8 +247,16 @@ export async function POST(request: NextRequest) {
       success: false,
       error: 'Internal server error',
       message: 'حدث خطأ في الخادم'
-    } as ApiResponse<null>, { status: 500 });
+    } as ApiResponse<null>, { status: 500, headers: corsHeaders });
   }
+}
+
+// OPTIONS: Handle preflight requests
+export async function OPTIONS(request: NextRequest) {
+  return new NextResponse(null, { 
+    status: 200, 
+    headers: corsHeaders 
+  });
 }
 
 // Check if user has valid subscription and sufficient credits
@@ -247,7 +319,7 @@ async function checkUserCredits(userIdentifier: string, requiredCredits: number 
   }
 }
 
-async function processDownload(url: string, provider: string, imageId?: string): Promise<{success: boolean; downloadUrl?: string; expiresAt?: Date; taskId?: string; stockInfo?: any}> {
+async function processDownload(url: string, provider: string, imageId?: string): Promise<{success: boolean; downloadUrl?: string; expiresAt?: Date; taskId?: string; stockInfo?: any; error?: string}> {
   try {
     console.log('Processing download for:', { url, provider, imageId });
     
@@ -263,7 +335,7 @@ async function processDownload(url: string, provider: string, imageId?: string):
       site = parsed.site || provider;
       id = parsed.id || undefined;
       if (!site || !id) {
-        return { success: false };
+        return { success: false, error: 'Unable to extract site and ID from URL' };
       }
     }
     
@@ -283,7 +355,20 @@ async function processDownload(url: string, provider: string, imageId?: string):
     const orderResponse = await orderStock(site, id, url);
     if (!orderResponse.success || !orderResponse.task_id) {
       console.error('Order failed:', orderResponse);
-      return { success: false };
+      
+      // Provide more specific error messages based on the response
+      let errorMessage = 'Failed to initiate download';
+      
+      if (orderResponse.error) {
+        errorMessage = orderResponse.message || orderResponse.error;
+      } else if (orderResponse.message) {
+        errorMessage = orderResponse.message;
+      } else if (!orderResponse.success) {
+        // Check if this might be an unsupported site
+        errorMessage = `${site} may not be supported by the download service at this time`;
+      }
+      
+      return { success: false, error: errorMessage };
     }
     
     // Step 2: Poll for completion
@@ -505,10 +590,11 @@ async function logDownloadActivity(activity: {
   }
 }
 
+
 export async function GET() {
   return NextResponse.json({
     success: false,
     error: 'Method not allowed',
     message: 'هذه الطريقة غير مدعومة'
-  } as ApiResponse<null>, { status: 405 });
+  } as ApiResponse<null>, { status: 405, headers: corsHeaders });
 }

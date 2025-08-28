@@ -59,7 +59,7 @@ export async function PUT(
       return NextResponse.json({ error: 'المستخدم ليس لديه خطة نشطة' }, { status: 400 });
     }
 
-    let updatedUser;
+    let updatedUser: any;
     const actionReason = reason || `${action === 'suspend' ? 'تعليق' : action === 'remove' ? 'إزالة' : 'تفعيل'} الخطة من لوحة الإدارة`;
 
     switch (action) {
@@ -219,6 +219,10 @@ export async function PUT(
         return NextResponse.json({ error: 'إجراء غير مدعوم' }, { status: 400 });
     }
 
+    if (!updatedUser) {
+      return NextResponse.json({ error: 'خطأ في تحديث بيانات المستخدم' }, { status: 500 });
+    }
+
     return NextResponse.json({
       success: true,
       message: `تم ${action === 'suspend' ? 'تعليق' : action === 'remove' ? 'إزالة' : 'تفعيل'} الخطة بنجاح`,
@@ -240,7 +244,7 @@ export async function PUT(
     console.error('Plan management error:', error);
     return NextResponse.json({ 
       error: 'خطأ في الخادم الداخلي',
-      details: process.env.NODE_ENV === 'development' ? error.message : undefined
+      details: process.env.NODE_ENV === 'development' ? (error instanceof Error ? error.message : 'Unknown error') : undefined
     }, { status: 500 });
   } finally {
     await prisma.$disconnect();

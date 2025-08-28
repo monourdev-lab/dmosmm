@@ -16,7 +16,10 @@
     "db:studio": "prisma studio",
     "db:reset": "prisma migrate reset",
     "db:seed": "node prisma/seed.js",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "extension:build": "cd browser-extension && node scripts/build.js",
+    "extension:dev": "cd browser-extension && npm run dev",
+    "extension:package": "cd browser-extension && npm run package"
   },
   "dependencies": {
     "@next-auth/prisma-adapter": "^1.0.7",
@@ -46,6 +49,7 @@
     "next-intl": "^4.3.5",
     "node-fetch": "^3.3.2",
     "nodemailer": "^6.10.1",
+    "openai": "^5.15.0",
     "prisma": "^6.14.0",
     "proxy-agent": "^6.5.0",
     "puppeteer": "^24.17.0",
@@ -54,6 +58,7 @@
     "qrcode": "^1.5.4",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
+    "resend": "^6.0.1",
     "sanitize-html": "^2.17.0",
     "speakeasy": "^2.0.0",
     "stripe": "^18.4.0",

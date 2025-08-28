@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { sanitizeText } from './validation';
 import { prisma } from '@/lib/prisma';
+import { logEvent, SecurityEventType, SecuritySeverity } from './monitoring';
+import crypto from 'crypto';
 
 export class SecurityError extends Error {
   public code?: string;
@@ -85,7 +87,17 @@ const SAFE_ERROR_MESSAGES: Record<string, string> = {
   'SUSPICIOUS_ACTIVITY': 'Suspicious activity detected. Your request has been blocked.',
   
   // Default
-  'UNKNOWN_ERROR': 'An unexpected error occurred. Please try again later.'
+  'UNKNOWN_ERROR': 'An unexpected error occurred. Please try again later.',
+  
+  // Security-specific errors
+  'SECURITY_VIOLATION': 'Security policy violation detected.',
+  'MALICIOUS_REQUEST': 'Malicious request detected and blocked.',
+  'ENCRYPTION_FAILED': 'Encryption operation failed.',
+  'SIGNATURE_INVALID': 'Invalid signature detected.',
+  'TOKEN_EXPIRED': 'Security token has expired.',
+  'CAPTCHA_REQUIRED': 'CAPTCHA verification required.',
+  'IP_REPUTATION_FAILED': 'IP reputation check failed.',
+  'THREAT_DETECTED': 'Security threat detected and blocked.'
 };
 
 /**
@@ -153,6 +165,121 @@ export function createErrorResponse(
 /**
  * Log error securely without exposing sensitive information
  */
+// Enhanced error pattern detection
+const SECURITY_THREAT_PATTERNS = [
+  /sql.*injection/i,
+  /cross.*site.*scripting/i,
+  /xss/i,
+  /csrf/i,
+  /path.*traversal/i,
+  /directory.*traversal/i,
+  /command.*injection/i,
+  /code.*injection/i,
+  /eval/i,
+  /malicious/i,
+  /exploit/i,
+  /attack/i,
+  /unauthorized.*access/i,
+  /privilege.*escalation/i,
+  /buffer.*overflow/i,
+  /denial.*of.*service/i,
+  /dos.*attack/i,
+  /brute.*force/i,
+];
+
+// Enhanced error sanitization patterns
+const SENSITIVE_PATTERNS = [
+  /password/i,
+  /secret/i,
+  /token/i,
+  /key/i,
+  /credential/i,
+  /auth/i,
+  /session/i,
+  /cookie/i,
+  /api[_-]key/i,
+  /access[_-]token/i,
+  /refresh[_-]token/i,
+  /jwt/i,
+  /bearer/i,
+  /basic/i,
+  /hash/i,
+  /salt/i,
+  /email/i,
+  /phone/i,
+  /ssn/i,
+  /credit[_-]card/i,
+  /card[_-]number/i,
+  /cvv/i,
+  /expiry/i,
+];
+
+/**
+ * Generate secure error ID
+ */
+function generateErrorId(): string {
+  const timestamp = Date.now().toString(36);
+  const random = crypto.randomBytes(8).toString('hex');
+  return `err_${timestamp}_${random}`;
+}
+
+/**
+ * Detect if error indicates security threat
+ */
+function detectSecurityThreat(message: string, contextData?: any): boolean {
+  // Check message for threat patterns
+  for (const pattern of SECURITY_THREAT_PATTERNS) {
+    if (pattern.test(message)) {
+      return true;
+    }
+  }
+  
+  // Check context data for threats
+  if (contextData) {
+    const contextString = JSON.stringify(contextData).toLowerCase();
+    for (const pattern of SECURITY_THREAT_PATTERNS) {
+      if (pattern.test(contextString)) {
+        return true;
+      }
+    }
+  }
+  
+  return false;
+}
+
+/**
+ * Enhanced error message sanitization
+ */
+function sanitizeErrorMessage(message: string): string {
+  let sanitized = message;
+  
+  // Remove file system paths
+  sanitized = sanitized.replace(/([A-Z]:\\|\/)([^\s]+)/g, '[PATH_REDACTED]');
+  
+  // Remove IP addresses
+  sanitized = sanitized.replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, '[IP_REDACTED]');
+  
+  // Remove email addresses
+  sanitized = sanitized.replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b/g, '[EMAIL_REDACTED]');
+  
+  // Remove URLs
+  sanitized = sanitized.replace(/https?:\/\/[^\s]+/g, '[URL_REDACTED]');
+  
+  // Remove sensitive field patterns
+  for (const pattern of SENSITIVE_PATTERNS) {
+    const regex = new RegExp(`(${pattern.source})\\s*[:=]\\s*['"]?([^'"\s,}]+)['"]?`, 'gi');
+    sanitized = sanitized.replace(regex, '$1: [REDACTED]');
+  }
+  
+  // Remove long hex strings (tokens/keys)
+  sanitized = sanitized.replace(/\b[a-fA-F0-9]{32,}\b/g, '[HEX_REDACTED]');
+  
+  // Remove SQL injection patterns
+  sanitized = sanitized.replace(/(union|select|insert|update|delete|drop)\s+[^;]*;?/gi, '[SQL_REDACTED]');
+  
+  return sanitized;
+}
+
 export async function logError(
   request: NextRequest,
   error: Error | SecurityError | string,
@@ -173,9 +300,28 @@ export async function logError(
     const endpoint = request.nextUrl.pathname;
     const method = request.method;
     
+    // Generate unique error ID
+    const errorId = generateErrorId();
+    
+    // Extract and sanitize error message
+    let errorMessage: string;
+    if (typeof error === 'string') {
+      errorMessage = error;
+    } else {
+      errorMessage = error.message || 'Unknown error';
+    }
+    
+    const sanitizedMessage = sanitizeErrorMessage(errorMessage);
+    
+    // Detect security threats
+    const isSecurityThreat = detectSecurityThreat(errorMessage, options.additionalContext);
+    const adjustedSeverity = isSecurityThreat ? 'critical' : (options.severity || 'medium');
+    
     const logEntry: Partial<ErrorLogEntry> = {
+      id: errorId,
       timestamp: new Date(),
       level: options.statusCode && options.statusCode < 500 ? 'warn' : 'error',
+      message: sanitizedMessage,
       code: options.code,
       statusCode: options.statusCode || 500,
       userId: options.userId,
@@ -183,17 +329,13 @@ export async function logError(
       userAgent: sanitizeText(userAgent),
       endpoint: sanitizeText(endpoint),
       method: sanitizeText(method),
-      severity: options.severity || 'medium'
+      severity: adjustedSeverity
     };
     
-    if (typeof error === 'string') {
-      logEntry.message = sanitizeText(error);
-    } else {
-      logEntry.message = sanitizeText(error.message || 'Unknown error');
-      
-      // Only log stack trace for internal errors (not client errors)
+    // Handle stack trace for internal errors
+    if (typeof error !== 'string') {
       if (options.statusCode && options.statusCode >= 500) {
-        logEntry.stack = sanitizeText(error.stack || '');
+        logEntry.stack = sanitizeStackTrace(error.stack);
       }
       
       // Add details for SecurityError
@@ -231,22 +373,69 @@ export async function logError(
         console.log(consoleMessage, contextInfo);
     }
     
+    // Log to security monitoring system
+    if (isSecurityThreat) {
+      await logEvent(
+        SecurityEventType.VULNERABILITY_DETECTED,
+        SecuritySeverity.CRITICAL,
+        {
+          errorId: errorId,
+          errorCode: options.code,
+          errorMessage: sanitizedMessage,
+          endpoint: endpoint,
+          statusCode: options.statusCode,
+          threatDetected: true
+        },
+        request
+      );
+    } else {
+      await logEvent(
+        SecurityEventType.API_ABUSE,
+        adjustedSeverity === 'critical' ? SecuritySeverity.CRITICAL :
+        adjustedSeverity === 'high' ? SecuritySeverity.HIGH :
+        adjustedSeverity === 'medium' ? SecuritySeverity.MEDIUM :
+        SecuritySeverity.LOW,
+        {
+          errorId: errorId,
+          errorCode: options.code,
+          errorMessage: sanitizedMessage,
+          endpoint: endpoint,
+          statusCode: options.statusCode
+        },
+        request
+      );
+    }
+    
     // TODO: Implement database logging
     // await prisma.errorLog.create({
-    //   data: {
-    //     ...logEntry,
-    //     id: crypto.randomUUID()
-    //   }
+    //   data: logEntry as ErrorLogEntry
     // });
     
-    // For critical errors, also trigger alerting
-    if (logEntry.severity === 'critical') {
-      await triggerSecurityAlert(logEntry as ErrorLogEntry);
+    // For critical errors or security threats, trigger alerting
+    if (logEntry.severity === 'critical' || isSecurityThreat) {
+      await triggerSecurityAlert(logEntry as ErrorLogEntry, isSecurityThreat);
     }
     
   } catch (logError) {
     console.error('Error logging failed:', logError);
   }
+}
+
+/**
+ * Sanitize stack trace
+ */
+function sanitizeStackTrace(stackTrace?: string): string | undefined {
+  if (!stackTrace) return undefined;
+  
+  const lines = stackTrace.split('\n');
+  const sanitizedLines = lines
+    .slice(0, 10) // Limit stack depth
+    .map(line => {
+      // Remove file system paths
+      return line.replace(/([A-Z]:\\|\/)([^\s)]+)/g, '[PATH_REDACTED]');
+    });
+  
+  return sanitizedLines.join('\n');
 }
 
 /**
@@ -257,7 +446,7 @@ function sanitizeObject(obj: any, depth: number = 0): any {
   if (obj === null || obj === undefined) return obj;
   
   if (typeof obj === 'string') {
-    return sanitizeText(obj);
+    return sanitizeErrorMessage(obj);
   }
   
   if (typeof obj === 'number' || typeof obj === 'boolean') {
@@ -273,14 +462,19 @@ function sanitizeObject(obj: any, depth: number = 0): any {
     const sensitiveKeys = [
       'password', 'token', 'secret', 'key', 'auth', 'credential',
       'ssn', 'social', 'credit', 'card', 'account', 'bank',
-      'private', 'confidential', 'sensitive'
+      'private', 'confidential', 'sensitive', 'hash', 'salt',
+      'api_key', 'access_token', 'refresh_token', 'jwt', 'bearer',
+      'session', 'cookie', 'csrf', 'captcha'
     ];
     
     for (const [key, value] of Object.entries(obj)) {
       const lowerKey = key.toLowerCase();
       
-      // Hide sensitive fields
-      if (sensitiveKeys.some(sensitive => lowerKey.includes(sensitive))) {
+      // Check against sensitive patterns
+      const isSensitive = SENSITIVE_PATTERNS.some(pattern => pattern.test(lowerKey)) ||
+                         sensitiveKeys.some(sensitive => lowerKey.includes(sensitive));
+      
+      if (isSensitive) {
         sanitized[key] = '[REDACTED]';
       } else {
         sanitized[key] = sanitizeObject(value, depth + 1);
@@ -296,34 +490,63 @@ function sanitizeObject(obj: any, depth: number = 0): any {
 /**
  * Trigger security alert for critical errors
  */
-async function triggerSecurityAlert(logEntry: ErrorLogEntry): Promise<void> {
+async function triggerSecurityAlert(logEntry: ErrorLogEntry, isSecurityThreat: boolean = false): Promise<void> {
   try {
-    // This would integrate with your alerting system
-    // For now, just log a critical alert
-    console.error('🚨 CRITICAL SECURITY ALERT 🚨', {
+    const alertType = isSecurityThreat ? 'SECURITY THREAT' : 'CRITICAL ERROR';
+    const alertIcon = isSecurityThreat ? '🚨🛡️' : '🚨';
+    
+    // Enhanced alert logging
+    console.error(`${alertIcon} ${alertType} DETECTED ${alertIcon}`, {
+      errorId: logEntry.id,
       code: logEntry.code,
       message: logEntry.message,
       endpoint: logEntry.endpoint,
       ip: logEntry.ip,
-      timestamp: logEntry.timestamp
+      userAgent: logEntry.userAgent,
+      severity: logEntry.severity,
+      timestamp: logEntry.timestamp,
+      threatType: isSecurityThreat ? 'SECURITY_VIOLATION' : 'SYSTEM_ERROR'
     });
     
-    // TODO: Implement actual alerting (email, Slack, PagerDuty, etc.)
-    // await sendSecurityAlert({
-    //   level: 'critical',
-    //   title: `Critical Security Error: ${logEntry.code}`,
-    //   message: logEntry.message,
-    //   context: {
-    //     endpoint: logEntry.endpoint,
-    //     ip: logEntry.ip,
-    //     userAgent: logEntry.userAgent,
-    //     timestamp: logEntry.timestamp
-    //   }
-    // });
+    // Count consecutive alerts for escalation
+    const alertKey = `${logEntry.ip}:${logEntry.endpoint}`;
+    const alertCount = incrementAlertCount(alertKey);
+    
+    if (alertCount >= 3) {
+      console.error('🔥 ESCALATED ALERT - Multiple incidents from same source', {
+        alertKey,
+        count: alertCount,
+        shouldBlock: true
+      });
+    }
+    
+    // TODO: Implement actual alerting system
+    // - Email notifications for critical errors
+    // - Slack/Discord webhooks for security threats
+    // - SMS alerts for repeated violations
+    // - Integration with PagerDuty/OpsGenie
+    // - Auto-escalation based on frequency
     
   } catch (error) {
     console.error('Failed to trigger security alert:', error);
   }
+}
+
+// Alert frequency tracking
+const alertCounts = new Map<string, { count: number; lastAlert: Date }>();
+
+function incrementAlertCount(key: string): number {
+  const now = new Date();
+  const existing = alertCounts.get(key);
+  
+  if (!existing || (now.getTime() - existing.lastAlert.getTime()) > 60000) { // Reset after 1 minute
+    alertCounts.set(key, { count: 1, lastAlert: now });
+    return 1;
+  }
+  
+  existing.count++;
+  existing.lastAlert = now;
+  return existing.count;
 }
 
 /**

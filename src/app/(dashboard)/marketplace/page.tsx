@@ -619,7 +619,7 @@ function MarketplaceContent() {
                           onClick={() =>
                             router.push(`/marketplace/product/${product.id}`)
                           }
-                          className="flex-1 rounded-xl bg-gradient-to-r from-primary-600 to-primary-700 px-4 py-3 font-medium text-white transition-all hover:from-secondary-900 hover:to-secondary-000 hover:shadow-lg dark:from-primary-700 dark:to-primary-800 dark:hover:from-primary-800 dark:hover:to-primary-900"
+                          className="flex-1 rounded-xl bg-gradient-to-r from-primary-600 to-primary-700 px-4 py-3 font-medium text-white transition-all hover:from-secondary-900 hover:to-secondary-900 hover:shadow-lg dark:from-primary-700 dark:to-primary-800 dark:hover:from-primary-800 dark:hover:to-primary-900"
                         >
                           عرض التفاصيل
                         </button>

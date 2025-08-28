@@ -2088,6 +2088,16 @@ export default function SecurityPage() {
     };
     
     const currentSettings = settingsFormData || settings;
+    
+    // Ensure we have valid settings before rendering form elements
+    if (!currentSettings) {
+      return (
+        <div className="flex justify-center items-center py-12">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+          <span className="mr-3 text-gray-600">جاري تحميل إعدادات الأمان...</span>
+        </div>
+      );
+    }
 
     return (
       <div className="space-y-6">
