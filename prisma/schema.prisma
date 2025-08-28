@@ -648,6 +648,7 @@ enum SecurityEventType {
   SESSION_HIJACK_ATTEMPT
   API_ABUSE
   MALICIOUS_REQUEST
+  SENSITIVE_DATA_ACCESS
 }
 
 enum SecuritySeverity {

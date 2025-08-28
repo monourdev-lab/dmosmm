@@ -172,9 +172,9 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
       }
     };
 
-    // Log security assessment
+    // Log security assessment with correct event type
     await logEvent(
-      SecurityEventType.SENSITIVE_DATA_ACCESS,
+      SecurityEventType.SENSITIVE_DATA_ACCESS, // Now valid after schema update
       riskLevel === 'CRITICAL' ? SecuritySeverity.CRITICAL :
       riskLevel === 'HIGH' ? SecuritySeverity.HIGH :
       riskLevel === 'MEDIUM' ? SecuritySeverity.MEDIUM :

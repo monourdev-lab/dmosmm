@@ -20,6 +20,10 @@ export interface SecurityEvent {
   userId?: string;
   sessionId?: string;
   requestId?: string;
+  resource?: string;
+  action?: string;
+  allowed?: boolean;
+  reason?: string;
   geolocation?: {
     country?: string;
     region?: string;
@@ -31,50 +35,45 @@ export interface SecurityEvent {
 
 export enum SecurityEventType {
   // Authentication Events
-  LOGIN_ATTEMPT = 'login_attempt',
-  LOGIN_SUCCESS = 'login_success',
-  LOGIN_FAILURE = 'login_failure',
-  ACCOUNT_LOCKED = 'account_locked',
-  PASSWORD_RESET = 'password_reset',
+  LOGIN_SUCCESS = 'LOGIN_SUCCESS',
+  LOGIN_FAILED = 'LOGIN_FAILED',
+  LOGIN_BLOCKED = 'LOGIN_BLOCKED',
+  ACCOUNT_LOCKED = 'ACCOUNT_LOCKED',
+  PASSWORD_CHANGED = 'PASSWORD_CHANGED',
   
   // Authorization Events
-  ACCESS_DENIED = 'access_denied',
-  PRIVILEGE_ESCALATION = 'privilege_escalation',
-  UNAUTHORIZED_API_ACCESS = 'unauthorized_api_access',
+  UNAUTHORIZED_ACCESS = 'UNAUTHORIZED_ACCESS',
   
   // Rate Limiting & Abuse
-  RATE_LIMIT_EXCEEDED = 'rate_limit_exceeded',
-  SUSPICIOUS_ACTIVITY = 'suspicious_activity',
-  BRUTE_FORCE_DETECTED = 'brute_force_detected',
-  IP_BLOCKED = 'ip_blocked',
+  RATE_LIMIT_EXCEEDED = 'RATE_LIMIT_EXCEEDED',
+  RATE_LIMIT_BLOCKED = 'RATE_LIMIT_BLOCKED',
+  SUSPICIOUS_ACTIVITY = 'SUSPICIOUS_ACTIVITY',
+  BRUTE_FORCE_DETECTED = 'BRUTE_FORCE_DETECTED',
+  IP_BLOCKED = 'IP_BLOCKED',
   
   // Content Security
-  CSP_VIOLATION = 'csp_violation',
-  XSS_ATTEMPT = 'xss_attempt',
-  INJECTION_ATTEMPT = 'injection_attempt',
+  CSRF_VIOLATION = 'CSRF_VIOLATION',
+  XSS_ATTEMPT = 'XSS_ATTEMPT',
+  SQL_INJECTION_ATTEMPT = 'SQL_INJECTION_ATTEMPT',
   
   // Data Protection
-  SENSITIVE_DATA_ACCESS = 'sensitive_data_access',
-  DATA_EXPORT_REQUEST = 'data_export_request',
-  GDPR_REQUEST = 'gdpr_request',
+  SENSITIVE_DATA_ACCESS = 'SENSITIVE_DATA_ACCESS',
+  FILE_ACCESS_VIOLATION = 'FILE_ACCESS_VIOLATION',
   
   // System Security
-  SECURITY_CONFIG_CHANGE = 'security_config_change',
-  VULNERABILITY_DETECTED = 'vulnerability_detected',
-  SECURITY_SCAN_DETECTED = 'security_scan_detected',
+  ADMIN_ACTION = 'ADMIN_ACTION',
+  SESSION_HIJACK_ATTEMPT = 'SESSION_HIJACK_ATTEMPT',
   
   // Application Security
-  FILE_UPLOAD_VIOLATION = 'file_upload_violation',
-  API_ABUSE = 'api_abuse',
-  RESOURCE_EXHAUSTION = 'resource_exhaustion',
+  API_ABUSE = 'API_ABUSE',
+  MALICIOUS_REQUEST = 'MALICIOUS_REQUEST',
 }
 
 export enum SecuritySeverity {
-  CRITICAL = 'critical',
-  HIGH = 'high',
-  MEDIUM = 'medium',
-  LOW = 'low',
-  INFO = 'info'
+  CRITICAL = 'CRITICAL',
+  HIGH = 'HIGH',
+  MEDIUM = 'MEDIUM',
+  LOW = 'LOW'
 }
 
 // Legacy interfaces for compatibility
@@ -361,15 +360,21 @@ export class SecurityEventMonitor {
     
     // Log to persistent storage
     await logSecurityEvent({
-      type: event.type,
+      eventType: event.type,
       severity: event.severity,
-      details: {
+      userId: event.userId,
+      ipAddress: event.ipAddress || 'unknown',
+      userAgent: event.userAgent || 'unknown',
+      resource: event.resource,
+      action: event.action || 'security_event',
+      allowed: event.allowed !== false, // Default to true if not specified
+      reason: event.reason,
+      metadata: {
         ...event.details,
         threat_score: threatScore,
         source: event.source,
         target: event.target
-      },
-      request: null // Will be populated by calling code if available
+      }
     });
     
     // Log in development for debugging
@@ -412,7 +417,7 @@ export class SecurityEventMonitor {
         await this.blockIPAddress(event.ipAddress, 'Automated block due to critical threat');
         break;
         
-      case SecurityEventType.INJECTION_ATTEMPT:
+      case SecurityEventType.SQL_INJECTION_ATTEMPT:
       case SecurityEventType.XSS_ATTEMPT:
         // Block IP and alert
         actions.push('ip_blocked', 'alert_sent');
@@ -420,7 +425,7 @@ export class SecurityEventMonitor {
         await this.triggerCriticalAlert(event);
         break;
         
-      case SecurityEventType.PRIVILEGE_ESCALATION:
+      case SecurityEventType.SESSION_HIJACK_ATTEMPT:
         // Terminate session and alert
         actions.push('session_terminated', 'alert_sent');
         if (event.sessionId) {
@@ -435,7 +440,7 @@ export class SecurityEventMonitor {
     
     // Log automated response
     await this.logSecurityEvent({
-      type: SecurityEventType.SECURITY_CONFIG_CHANGE,
+      type: SecurityEventType.ADMIN_ACTION,
       severity: SecuritySeverity.HIGH,
       source: 'automated_response_system',
       details: {
@@ -455,30 +460,26 @@ export class SecurityEventMonitor {
     
     // Base score by event type
     const typeScores: Record<SecurityEventType, number> = {
-      [SecurityEventType.LOGIN_FAILURE]: 2,
-      [SecurityEventType.BRUTE_FORCE_DETECTED]: 9,
-      [SecurityEventType.RATE_LIMIT_EXCEEDED]: 6,
-      [SecurityEventType.CSP_VIOLATION]: 4,
-      [SecurityEventType.XSS_ATTEMPT]: 8,
-      [SecurityEventType.INJECTION_ATTEMPT]: 9,
-      [SecurityEventType.PRIVILEGE_ESCALATION]: 10,
-      [SecurityEventType.IP_BLOCKED]: 7,
-      [SecurityEventType.SUSPICIOUS_ACTIVITY]: 5,
-      [SecurityEventType.ACCESS_DENIED]: 3,
-      [SecurityEventType.LOGIN_ATTEMPT]: 1,
+      [SecurityEventType.LOGIN_FAILED]: 2,
       [SecurityEventType.LOGIN_SUCCESS]: 0,
+      [SecurityEventType.LOGIN_BLOCKED]: 8,
       [SecurityEventType.ACCOUNT_LOCKED]: 8,
-      [SecurityEventType.PASSWORD_RESET]: 3,
-      [SecurityEventType.UNAUTHORIZED_API_ACCESS]: 7,
+      [SecurityEventType.PASSWORD_CHANGED]: 3,
+      [SecurityEventType.UNAUTHORIZED_ACCESS]: 7,
+      [SecurityEventType.RATE_LIMIT_EXCEEDED]: 6,
+      [SecurityEventType.RATE_LIMIT_BLOCKED]: 7,
+      [SecurityEventType.SUSPICIOUS_ACTIVITY]: 5,
+      [SecurityEventType.BRUTE_FORCE_DETECTED]: 9,
+      [SecurityEventType.IP_BLOCKED]: 7,
+      [SecurityEventType.CSRF_VIOLATION]: 4,
+      [SecurityEventType.XSS_ATTEMPT]: 8,
+      [SecurityEventType.SQL_INJECTION_ATTEMPT]: 9,
       [SecurityEventType.SENSITIVE_DATA_ACCESS]: 6,
-      [SecurityEventType.DATA_EXPORT_REQUEST]: 5,
-      [SecurityEventType.GDPR_REQUEST]: 2,
-      [SecurityEventType.SECURITY_CONFIG_CHANGE]: 4,
-      [SecurityEventType.VULNERABILITY_DETECTED]: 8,
-      [SecurityEventType.SECURITY_SCAN_DETECTED]: 5,
-      [SecurityEventType.FILE_UPLOAD_VIOLATION]: 6,
+      [SecurityEventType.FILE_ACCESS_VIOLATION]: 6,
+      [SecurityEventType.ADMIN_ACTION]: 4,
+      [SecurityEventType.SESSION_HIJACK_ATTEMPT]: 10,
       [SecurityEventType.API_ABUSE]: 7,
-      [SecurityEventType.RESOURCE_EXHAUSTION]: 8
+      [SecurityEventType.MALICIOUS_REQUEST]: 8
     };
     
     score += typeScores[event.type] || 1;
@@ -488,8 +489,7 @@ export class SecurityEventMonitor {
       [SecuritySeverity.CRITICAL]: 2.0,
       [SecuritySeverity.HIGH]: 1.5,
       [SecuritySeverity.MEDIUM]: 1.0,
-      [SecuritySeverity.LOW]: 0.7,
-      [SecuritySeverity.INFO]: 0.3
+      [SecuritySeverity.LOW]: 0.7
     };
     
     score *= severityMultipliers[event.severity];
@@ -527,7 +527,7 @@ export class SecurityEventMonitor {
     
     // Detect brute force patterns
     const loginFailures = recentEvents.filter(e => 
-      e.type === SecurityEventType.LOGIN_FAILURE
+      e.type === SecurityEventType.LOGIN_FAILED
     );
     
     if (loginFailures.length >= 5) {
@@ -546,12 +546,12 @@ export class SecurityEventMonitor {
     
     // Detect scanning patterns
     const accessDenied = recentEvents.filter(e => 
-      e.type === SecurityEventType.ACCESS_DENIED
+      e.type === SecurityEventType.UNAUTHORIZED_ACCESS
     );
     
     if (accessDenied.length >= 10) {
       await this.logSecurityEvent({
-        type: SecurityEventType.SECURITY_SCAN_DETECTED,
+        type: SecurityEventType.SUSPICIOUS_ACTIVITY,
         severity: SecuritySeverity.HIGH,
         source: 'threat_pattern_detector',
         details: {
@@ -611,7 +611,7 @@ export class SecurityEventMonitor {
    * Initialize alert thresholds for different event types
    */
   private initializeAlertThresholds(): void {
-    this.alertThresholds.set(SecurityEventType.LOGIN_FAILURE, {
+    this.alertThresholds.set(SecurityEventType.LOGIN_FAILED, {
       count: 5,
       timeWindow: 10 * 60 * 1000, // 10 minutes
       severity: SecuritySeverity.HIGH
@@ -623,7 +623,7 @@ export class SecurityEventMonitor {
       severity: SecuritySeverity.MEDIUM
     });
     
-    this.alertThresholds.set(SecurityEventType.CSP_VIOLATION, {
+    this.alertThresholds.set(SecurityEventType.CSRF_VIOLATION, {
       count: 10,
       timeWindow: 30 * 60 * 1000, // 30 minutes
       severity: SecuritySeverity.LOW
