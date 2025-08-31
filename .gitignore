@@ -56,6 +56,14 @@ error.log
 fatal.log
 trace.log
 
+# design files (large binary files)
+assets/design/
+*.psd
+*.ai
+*.sketch
+*.fig
+*.xd
+
 # PM2
 .pm2/
 
