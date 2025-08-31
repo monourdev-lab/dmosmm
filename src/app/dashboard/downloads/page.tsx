@@ -1471,293 +1471,158 @@ export default function DownloadsPage() {
           </div>
         )}
 
-        {/* Enhanced Premium Preview Modal */}
+        {/* Modern Preview Modal */}
         {showPreviewModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-            <div className="max-h-[85vh] w-full max-w-5xl overflow-hidden rounded-2xl bg-white dark:bg-gray-800 shadow-2xl transition-all duration-300">
-              {/* Enhanced Header */}
-              <div className="flex items-center justify-between border-b border-accent-200 dark:border-gray-600 bg-gradient-to-r from-primary-50 to-blue-50 dark:from-primary-900/20 dark:to-blue-900/20 p-6">
-                <div className="flex items-center space-x-3 space-x-reverse">
-                  <div className="rounded-lg bg-primary-500 p-2">
-                    <Eye className="h-6 w-6 text-white" />
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+            <div className="max-h-[90vh] w-full max-w-4xl overflow-hidden rounded-3xl bg-white dark:bg-gray-800 shadow-2xl">
+              {/* Simple Header */}
+              <div className="flex items-center justify-between border-b border-gray-200 dark:border-gray-700 p-6">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-100 dark:bg-primary-900">
+                    <Eye className="h-5 w-5 text-primary-600 dark:text-primary-400" />
                   </div>
                   <div>
-                    <h3 className="text-xl font-bold text-accent-900 dark:text-gray-100">
+                    <h3 className="text-lg font-bold text-gray-900 dark:text-white">
                       معاينة الملفات قبل التحميل
                     </h3>
-                    <p className="text-sm text-accent-600 dark:text-gray-400">
+                    <p className="text-sm text-gray-500 dark:text-gray-400">
                       تأكد من الملفات والتكاليف قبل البدء
                     </p>
                   </div>
                 </div>
                 <button
                   onClick={() => setShowPreviewModal(false)}
-                  className="rounded-full bg-white dark:bg-gray-700 p-2 text-accent-600 dark:text-gray-400 shadow-lg hover:bg-accent-50 dark:hover:bg-gray-600 transition-all duration-200 hover:scale-110"
+                  className="rounded-full p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-700 dark:hover:text-gray-300"
                 >
                   <X size={20} />
                 </button>
               </div>
 
-              <div className="max-h-[calc(85vh-140px)] overflow-y-auto p-6">
-                {/* Enhanced File Grid */}
-                <div className="mb-6 grid gap-4 sm:grid-cols-1 lg:grid-cols-2">
-                  {previewUrls.map((urlData, index) => (
-                    <div
-                      key={index}
-                      className={`group relative overflow-hidden rounded-xl border-2 p-4 transition-all duration-300 hover:shadow-xl ${
-                        urlData.status === 'error'
-                          ? 'border-red-200 dark:border-red-700 bg-red-50 dark:bg-red-900/20'
-                          : 'border-green-200 dark:border-green-700 bg-white dark:bg-gray-700 hover:border-green-300 dark:hover:border-green-600'
-                      }`}
-                    >
-                      <div className="flex items-start space-x-4 space-x-reverse">
-                        {/* Enhanced Thumbnail */}
-                        <div className="relative flex h-24 w-32 flex-shrink-0 items-center justify-center rounded-xl overflow-hidden shadow-lg">
+              <div className="max-h-[calc(90vh-180px)] overflow-y-auto">
+                {/* File Preview Section */}
+                <div className="p-6">
+                  <div className="space-y-4">
+                    {previewUrls.map((urlData, index) => (
+                      <div
+                        key={index}
+                        className={`flex items-center gap-4 rounded-2xl border p-4 ${
+                          urlData.status === 'error'
+                            ? 'border-red-200 bg-red-50 dark:border-red-700 dark:bg-red-900/20'
+                            : 'border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800'
+                        }`}
+                      >
+                        {/* Thumbnail */}
+                        <div className="h-16 w-16 flex-shrink-0 overflow-hidden rounded-xl">
                           {urlData.info?.image ? (
-                            <>
-                              <img
-                                src={urlData.info.image}
-                                alt={urlData.info.title}
-                                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                              />
-                              <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-                              <button
-                                onClick={() => {
-                                  const modal = document.createElement('div');
-                                  modal.className = 'fixed inset-0 z-[200] flex items-center justify-center bg-black/90 backdrop-blur-sm p-4';
-                                  modal.innerHTML = `
-                                    <div class="relative max-w-6xl max-h-[95vh] overflow-hidden rounded-2xl shadow-2xl">
-                                      <img src="${urlData.info?.image}" alt="${urlData.info?.title}" class="w-full h-full object-contain" />
-                                      <div class="absolute top-4 right-4 flex space-x-2">
-                                        <button class="rounded-full bg-black/50 p-3 text-white hover:bg-black/70 transition-colors" onclick="this.parentElement.parentElement.parentElement.remove()">
-                                          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                            <line x1="18" y1="6" x2="6" y2="18"></line>
-                                            <line x1="6" y1="6" x2="18" y2="18"></line>
-                                          </svg>
-                                        </button>
-                                      </div>
-                                      <div class="absolute bottom-4 left-4 right-4 bg-black/70 rounded-xl p-4 text-white">
-                                        <h4 class="font-bold mb-1">${urlData.info?.title || 'غير معروف'}</h4>
-                                        <p class="text-sm opacity-90">${urlData.info?.source || urlData.site} • ${urlData.info?.ext || 'N/A'}</p>
-                                      </div>
-                                    </div>
-                                  `;
-                                  document.body.appendChild(modal);
-                                }}
-                                className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity duration-300 cursor-pointer"
-                              >
-                                <Maximize2 className="text-white" size={20} />
-                              </button>
-                            </>
+                            <img
+                              src={urlData.info.image}
+                              alt={urlData.info.title}
+                              className="h-full w-full object-cover"
+                              onClick={() => {
+                                const modal = document.createElement('div');
+                                modal.className = 'fixed inset-0 z-[200] flex items-center justify-center bg-black/90 p-4';
+                                modal.innerHTML = `
+                                  <div class="relative max-w-4xl max-h-[90vh] overflow-hidden rounded-xl">
+                                    <img src="${urlData.info?.image}" alt="${urlData.info?.title}" class="w-full h-full object-contain" />
+                                    <button class="absolute top-4 right-4 rounded-full bg-black/70 p-2 text-white hover:bg-black/90" onclick="this.parentElement.parentElement.remove()">
+                                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                                      </svg>
+                                    </button>
+                                  </div>
+                                `;
+                                document.body.appendChild(modal);
+                              }}
+                            />
                           ) : (
-                            <div className="flex h-full w-full items-center justify-center bg-accent-100 dark:bg-gray-600">
-                              <FileImage className="text-accent-400 dark:text-gray-300" size={40} />
+                            <div className="flex h-full w-full items-center justify-center bg-gray-100 dark:bg-gray-700">
+                              <FileImage className="h-6 w-6 text-gray-400" />
                             </div>
                           )}
                         </div>
 
-                        {/* Enhanced Info */}
+                        {/* Content */}
                         <div className="flex-1 min-w-0">
-                          <div className="mb-3">
-                            <h4 className="font-bold text-accent-900 dark:text-gray-100 line-clamp-2 leading-tight">
-                              {urlData.info?.title || 'غير معروف'}
-                            </h4>
-                            {urlData.info?.author && (
-                              <p className="text-sm text-accent-500 dark:text-gray-400 mt-1">
-                                بواسطة: {urlData.info.author}
-                              </p>
-                            )}
+                          <h4 className="text-sm font-semibold text-gray-900 dark:text-white line-clamp-2">
+                            {urlData.info?.title || 'غير معروف'}
+                          </h4>
+                          <div className="mt-1 flex items-center gap-4 text-xs text-gray-500 dark:text-gray-400">
+                            <span>{urlData.info?.source || urlData.site}</span>
+                            {urlData.info?.ext && <span>{urlData.info.ext.toUpperCase()}</span>}
+                            <span className="font-medium text-primary-600">{getUserFacingCost(urlData.site)} نقطة</span>
                           </div>
-                          
-                          <div className="grid grid-cols-2 gap-3 text-sm">
-                            <div className="flex items-center space-x-2 space-x-reverse">
-                              <div className="w-2 h-2 rounded-full bg-blue-500"></div>
-                              <span className="text-accent-600 dark:text-gray-400">
-                                {urlData.info?.source || urlData.site}
-                              </span>
-                            </div>
-                            
-                            <div className="flex items-center space-x-2 space-x-reverse">
-                              <div className="w-2 h-2 rounded-full bg-green-500"></div>
-                              <span className="font-semibold text-green-600 dark:text-green-400">
-                                {getUserFacingCost(urlData.site)} نقطة
-                              </span>
-                            </div>
-                            
-                            {urlData.info?.ext && (
-                              <div className="flex items-center space-x-2 space-x-reverse">
-                                <div className="w-2 h-2 rounded-full bg-purple-500"></div>
-                                <span className="text-accent-600 dark:text-gray-400">
-                                  {urlData.info.ext.toUpperCase()}
-                                </span>
-                              </div>
-                            )}
-                            
-                            {urlData.info?.sizeInBytes && (
-                              <div className="flex items-center space-x-2 space-x-reverse">
-                                <div className="w-2 h-2 rounded-full bg-orange-500"></div>
-                                <span className="text-accent-600 dark:text-gray-400">
-                                  {urlData.info.sizeInBytes}
-                                </span>
-                              </div>
-                            )}
-                          </div>
-                          
                           {urlData.error && (
-                            <div className="mt-3 rounded-lg bg-red-100 dark:bg-red-900/30 p-2">
-                              <div className="flex items-center space-x-2 space-x-reverse">
-                                <AlertCircle size={14} className="text-red-500 flex-shrink-0" />
-                                <span className="text-xs text-red-600 dark:text-red-400">
-                                  {urlData.error}
-                                </span>
-                              </div>
+                            <div className="mt-2 flex items-center gap-1 text-xs text-red-600 dark:text-red-400">
+                              <AlertCircle size={12} />
+                              <span>{urlData.error}</span>
                             </div>
                           )}
                         </div>
 
-                        {/* Status Badge */}
+                        {/* Status */}
                         <div className="flex-shrink-0">
-                          <div className={`flex items-center space-x-2 space-x-reverse rounded-full px-3 py-1.5 text-sm font-medium ${
-                            urlData.status === 'error'
-                              ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400'
-                              : 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400'
-                          }`}>
-                            {urlData.status === 'error' ? (
-                              <>
-                                <AlertCircle size={16} />
-                                <span>خطأ</span>
-                              </>
-                            ) : (
-                              <>
-                                <CheckCircle size={16} />
-                                <span>جاهز</span>
-                              </>
-                            )}
-                          </div>
+                          {urlData.status === 'error' ? (
+                            <div className="flex items-center gap-1 rounded-full bg-red-100 px-2 py-1 text-xs font-medium text-red-700 dark:bg-red-900/30 dark:text-red-400">
+                              <AlertCircle size={12} />
+                              خطأ
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-1 rounded-full bg-green-100 px-2 py-1 text-xs font-medium text-green-700 dark:bg-green-900/30 dark:text-green-400">
+                              <CheckCircle size={12} />
+                              جاهز
+                            </div>
+                          )}
                         </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
 
-                {/* Enhanced Cost Summary */}
-                <div className="mb-6 rounded-xl bg-gradient-to-r from-primary-50 to-blue-50 dark:from-primary-900/20 dark:to-blue-900/20 p-6">
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div className="text-center sm:text-right">
-                      <div className="flex items-center justify-center sm:justify-start space-x-2 space-x-reverse">
-                        <Zap className="h-5 w-5 text-primary-600" />
-                        <span className="text-lg font-semibold text-accent-700 dark:text-gray-300">
-                          إجمالي التكلفة
-                        </span>
+                  {/* Cost Summary */}
+                  <div className="mt-6 rounded-2xl border border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-800">
+                    <div className="grid grid-cols-3 gap-4 text-center">
+                      <div>
+                        <div className="text-lg font-bold text-green-600 dark:text-green-400">
+                          {previewUrls.filter(u => u.status === 'preview').length}
+                        </div>
+                        <div className="text-xs text-gray-600 dark:text-gray-400">جاهز للتحميل</div>
                       </div>
-                      <div className="mt-1 text-2xl font-bold text-primary-700 dark:text-primary-300">
-                        {totalCost} نقطة
+                      <div>
+                        <div className="text-lg font-bold text-primary-600 dark:text-primary-400">
+                          {totalCost}
+                        </div>
+                        <div className="text-xs text-gray-600 dark:text-gray-400">إجمالي النقاط</div>
+                      </div>
+                      <div>
+                        <div className={`text-lg font-bold ${
+                          totalCost <= (credits || 0) ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'
+                        }`}>
+                          {(credits || 0) - totalCost}
+                        </div>
+                        <div className="text-xs text-gray-600 dark:text-gray-400">رصيد النقاط</div>
                       </div>
                     </div>
                     
-                    <div className="text-center sm:text-left">
-                      <div className="flex items-center justify-center sm:justify-start space-x-2 space-x-reverse">
-                        <Star className="h-5 w-5 text-green-600" />
-                        <span className="text-lg font-semibold text-accent-700 dark:text-gray-300">
-                          النقاط المتاحة
+                    {totalCost > (credits || 0) && (
+                      <div className="mt-3 flex items-center gap-2 rounded-lg bg-red-100 p-2 dark:bg-red-900/30">
+                        <AlertCircle className="h-4 w-4 text-red-500 flex-shrink-0" />
+                        <span className="text-xs text-red-600 dark:text-red-400">
+                          رصيد غير كافي - تحتاج إلى {totalCost - (credits || 0)} نقطة إضافية
                         </span>
                       </div>
-                      <div className="mt-1 text-2xl font-bold text-green-700 dark:text-green-300">
-                        {credits?.toLocaleString() || 0} نقطة
-                      </div>
-                    </div>
-                  </div>
-                  
-                  {/* Credit Status Indicator */}
-                  <div className="mt-4">
-                    <div className="flex items-center justify-between text-sm mb-2">
-                      <span className="text-accent-600 dark:text-gray-400">رصيد النقاط</span>
-                      <span className={`font-medium ${
-                        totalCost <= (credits || 0) ? 'text-green-600' : 'text-red-600'
-                      }`}>
-                        {((credits || 0) - totalCost).toLocaleString()}
-                      </span>
-                    </div>
-                    <div className="h-2 rounded-full bg-accent-200 dark:bg-gray-600 overflow-hidden">
-                      <div 
-                        className={`h-full rounded-full transition-all duration-500 ${
-                          totalCost <= (credits || 0) 
-                            ? 'bg-gradient-to-r from-green-500 to-green-600' 
-                            : 'bg-gradient-to-r from-red-500 to-red-600'
-                        }`}
-                        style={{
-                          width: `${Math.min(100, Math.max(10, ((credits || 0) - totalCost) / (credits || 1) * 100))}%`
-                        }}
-                      ></div>
-                    </div>
-                  </div>
-                  
-                  {totalCost > (credits || 0) && (
-                    <div className="mt-4 rounded-lg bg-red-100 dark:bg-red-900/30 p-3">
-                      <div className="flex items-center space-x-2 space-x-reverse">
-                        <AlertCircle className="h-5 w-5 text-red-500 flex-shrink-0" />
-                        <div>
-                          <p className="text-sm font-medium text-red-700 dark:text-red-400">
-                            رصيد غير كافي
-                          </p>
-                          <p className="text-xs text-red-600 dark:text-red-300">
-                            تحتاج إلى {totalCost - (credits || 0)} نقطة إضافية لإتمام هذه التحميلات
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Quick Stats */}
-                <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
-                  <div className="rounded-lg bg-green-50 dark:bg-green-900/20 p-3 text-center">
-                    <div className="text-xl font-bold text-green-600 dark:text-green-400">
-                      {previewUrls.filter(u => u.status === 'preview').length}
-                    </div>
-                    <div className="text-xs text-green-700 dark:text-green-300">
-                      جاهز للتحميل
-                    </div>
-                  </div>
-                  
-                  <div className="rounded-lg bg-red-50 dark:bg-red-900/20 p-3 text-center">
-                    <div className="text-xl font-bold text-red-600 dark:text-red-400">
-                      {previewUrls.filter(u => u.status === 'error').length}
-                    </div>
-                    <div className="text-xs text-red-700 dark:text-red-300">
-                      به أخطاء
-                    </div>
-                  </div>
-                  
-                  <div className="rounded-lg bg-blue-50 dark:bg-blue-900/20 p-3 text-center">
-                    <div className="text-xl font-bold text-blue-600 dark:text-blue-400">
-                      {totalCost}
-                    </div>
-                    <div className="text-xs text-blue-700 dark:text-blue-300">
-                      إجمالي النقاط
-                    </div>
-                  </div>
-                  
-                  <div className="rounded-lg bg-purple-50 dark:bg-purple-900/20 p-3 text-center">
-                    <div className="text-xl font-bold text-purple-600 dark:text-purple-400">
-                      {Math.round((previewUrls.filter(u => u.status === 'preview').length / Math.max(1, previewUrls.length)) * 100)}%
-                    </div>
-                    <div className="text-xs text-purple-700 dark:text-purple-300">
-                      معدل النجاح
-                    </div>
+                    )}
                   </div>
                 </div>
               </div>
 
-              {/* Enhanced Actions Footer */}
-              <div className="border-t border-accent-200 dark:border-gray-600 bg-gradient-to-r from-accent-50 to-accent-100 dark:from-gray-700 dark:to-gray-800 p-6">
-                <div className="flex justify-center space-x-4 space-x-reverse">
+              {/* Simple Actions Footer */}
+              <div className="border-t border-gray-200 bg-gray-50 p-6 dark:border-gray-700 dark:bg-gray-800">
+                <div className="flex justify-end gap-3">
                   <button
                     onClick={() => setShowPreviewModal(false)}
-                    className="inline-flex items-center space-x-2 space-x-reverse rounded-xl border-2 border-accent-300 dark:border-gray-600 px-8 py-3 font-medium text-accent-700 dark:text-gray-300 transition-all duration-200 hover:bg-white dark:hover:bg-gray-700 hover:shadow-lg"
+                    className="rounded-lg border border-gray-300 px-6 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
                   >
-                    <X size={18} />
-                    <span>إلغاء</span>
+                    إلغاء
                   </button>
                   
                   <button
@@ -1767,41 +1632,29 @@ export default function DownloadsPage() {
                       previewUrls.every((u) => u.status === 'error') ||
                       (securityAssessment?.requiresCaptcha && !captchaToken)
                     }
-                    className={`relative overflow-hidden rounded-xl px-8 py-3 font-bold text-white transition-all duration-300 transform hover:scale-105 disabled:cursor-not-allowed disabled:opacity-50 disabled:transform-none ${
+                    className={`flex items-center gap-2 rounded-lg px-6 py-2 text-sm font-medium text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                       totalCost > (credits || 0)
-                        ? 'bg-gradient-to-r from-red-500 to-red-600'
-                        : 'bg-gradient-to-r from-primary-500 to-primary-600 hover:from-primary-600 hover:to-primary-700 shadow-lg hover:shadow-xl'
+                        ? 'bg-red-500 hover:bg-red-600'
+                        : 'bg-primary-600 hover:bg-secondary-900'
                     }`}
                   >
-                    <div className="relative z-10 flex items-center space-x-2 space-x-reverse">
-                      {totalCost > (credits || 0) ? (
-                        <>
-                          <AlertCircle size={18} />
-                          <span>رصيد غير كافي</span>
-                        </>
-                      ) : securityAssessment?.requiresCaptcha && !captchaToken ? (
-                        <>
-                          <Shield size={18} />
-                          <span>يرجى إكمال التحقق الأمني</span>
-                        </>
-                      ) : (
-                        <>
-                          <Download size={18} />
-                          <span>
-                            بدء التحميل ({previewUrls.filter((u) => u.status === 'preview').length} ملف)
-                          </span>
-                          <TrendingUp size={16} className="animate-bounce" />
-                        </>
-                      )}
-                    </div>
+                    {totalCost > (credits || 0) ? (
+                      <>
+                        <AlertCircle size={16} />
+                        رصيد غير كافي
+                      </>
+                    ) : securityAssessment?.requiresCaptcha && !captchaToken ? (
+                      <>
+                        <Shield size={16} />
+                        يرجى إكمال التحقق الأمني
+                      </>
+                    ) : (
+                      <>
+                        <Download size={16} />
+                        بدء التحميل ({previewUrls.filter((u) => u.status === 'preview').length} ملف)
+                      </>
+                    )}
                   </button>
-                </div>
-                
-                {/* Additional info */}
-                <div className="mt-4 text-center">
-                  <p className="text-xs text-accent-500 dark:text-gray-400">
-                    🔒 جميع التحميلات مشفرة وآمنة • جودة عالية مضمونة • تحميل فوري
-                  </p>
                 </div>
               </div>
             </div>

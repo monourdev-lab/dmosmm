@@ -213,7 +213,7 @@ export default function RecommendationSection({
           </p>
           <button
             onClick={fetchRecommendations}
-            className="rounded-lg bg-blue-600 px-4 py-2 text-white transition-colors hover:bg-blue-700"
+            className="rounded-lg bg-primary-600 px-4 py-2 text-white transition-colors hover:bg-secondary-900"
           >
             إعادة المحاولة
           </button>
@@ -227,7 +227,7 @@ export default function RecommendationSection({
       {/* Header */}
       <div className="mb-8 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-100">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-100">
             {getRecommendationIcon()}
           </div>
           <div>
@@ -244,7 +244,7 @@ export default function RecommendationSection({
         
         <button
           onClick={() => router.push('/marketplace')}
-          className="flex items-center gap-2 text-blue-600 transition-colors hover:text-blue-700"
+          className="flex items-center gap-2 text-primary-600 transition-colors hover:text-primary-700"
         >
           <span className="text-sm font-medium">عرض المزيد</span>
           <ArrowRight className="h-4 w-4 rotate-180" />
@@ -256,7 +256,7 @@ export default function RecommendationSection({
         {recommendations.map((product, index) => (
           <div
             key={product.id}
-            className="group relative overflow-hidden rounded-2xl bg-white shadow-lg transition-all duration-500 hover:scale-105 hover:shadow-2xl"
+            className="group relative overflow-hidden rounded-2xl bg-white border border-gray-100"
             style={{ animationDelay: `${index * 100}ms` }}
           >
             {/* Product Image */}
@@ -268,7 +268,7 @@ export default function RecommendationSection({
                 <img
                   src={product.image}
                   alt={product.nameAr}
-                  className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
+                  className="h-full w-full object-cover"
                 />
               ) : (
                 <div className="flex h-full w-full items-center justify-center">
@@ -284,7 +284,7 @@ export default function RecommendationSection({
                       e.stopPropagation();
                       toggleWishlist(product.id);
                     }}
-                    className={`flex h-10 w-10 items-center justify-center rounded-full backdrop-blur-sm transition-all hover:scale-110 ${
+                    className={`flex h-10 w-10 items-center justify-center rounded-full backdrop-blur-sm ${
                       wishlist.includes(product.id)
                         ? 'bg-red-500 text-white'
                         : 'bg-white/90 text-gray-700'
@@ -297,7 +297,7 @@ export default function RecommendationSection({
                       e.stopPropagation();
                       handleProductClick(product.id);
                     }}
-                    className="flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-gray-700 backdrop-blur-sm transition-all hover:scale-110"
+                    className="flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-gray-700 backdrop-blur-sm"
                   >
                     <Eye size={16} />
                   </button>
@@ -307,7 +307,7 @@ export default function RecommendationSection({
                       trackUserBehavior('cart_add', product.id);
                       router.push(`/marketplace/checkout/${product.id}`);
                     }}
-                    className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 text-white backdrop-blur-sm transition-all hover:scale-110 hover:bg-blue-700"
+                    className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-600 text-white backdrop-blur-sm"
                   >
                     <ShoppingCart size={16} />
                   </button>
@@ -316,14 +316,14 @@ export default function RecommendationSection({
 
               {/* Badges */}
               {product.isFeatured && (
-                <div className="absolute right-3 top-3 flex items-center gap-1 rounded-full bg-gradient-to-r from-yellow-400 to-orange-500 px-2 py-1 text-xs font-bold text-white shadow-lg">
+                <div className="absolute right-3 top-3 flex items-center gap-1 rounded-full bg-gradient-to-r from-yellow-400 to-orange-500 px-2 py-1 text-xs font-bold text-white">
                   <Star size={10} className="fill-current" />
                   مميز
                 </div>
               )}
 
               {product.originalPrice && product.originalPrice > product.price && (
-                <div className="absolute left-3 top-3 flex items-center gap-1 rounded-full bg-red-500 px-2 py-1 text-xs font-bold text-white shadow-lg">
+                <div className="absolute left-3 top-3 flex items-center gap-1 rounded-full bg-red-500 px-2 py-1 text-xs font-bold text-white">
                   <Zap size={10} />
                   -{Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}%
                 </div>
@@ -333,7 +333,7 @@ export default function RecommendationSection({
             {/* Product Info */}
             <div className="p-4">
               <div className="mb-2 flex items-center justify-between">
-                <span className="inline-flex items-center rounded-full bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700">
+                <span className="inline-flex items-center rounded-full bg-primary-50 px-2 py-1 text-xs font-medium text-primary-700">
                   {product.category.nameAr}
                 </span>
                 <div className="flex items-center gap-1">
@@ -345,14 +345,14 @@ export default function RecommendationSection({
               </div>
 
               <h3 
-                className="mb-2 cursor-pointer text-base font-bold text-gray-900 transition-colors hover:text-blue-600"
+                className="mb-2 cursor-pointer text-base font-bold text-gray-900 transition-colors hover:text-primary-600"
                 onClick={() => handleProductClick(product.id)}
               >
                 {product.nameAr}
               </h3>
 
               <div className="mb-3 flex items-center gap-2">
-                <span className="text-lg font-bold text-blue-600">
+                <span className="text-lg font-bold text-primary-600">
                   {formatPrice(product.price, product.currency)}
                 </span>
                 {product.originalPrice && product.originalPrice > product.price && (
@@ -364,7 +364,7 @@ export default function RecommendationSection({
 
               <button
                 onClick={() => handleProductClick(product.id)}
-                className="w-full rounded-lg bg-gradient-to-r from-blue-600 to-blue-700 px-4 py-2 text-sm font-medium text-white transition-all hover:from-blue-700 hover:to-blue-800 hover:shadow-lg"
+                className="w-full rounded-lg bg-gradient-to-r from-primary-600 to-primary-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:from-secondary-900 hover:to-secondary-900"
               >
                 عرض التفاصيل
               </button>
@@ -375,15 +375,15 @@ export default function RecommendationSection({
 
       {/* Confidence Indicator */}
       {showMetadata && metadata && (
-        <div className="mt-6 rounded-lg bg-blue-50 p-4">
+        <div className="mt-6 rounded-lg bg-primary-50 p-4">
           <div className="flex items-center justify-between text-sm">
             <div className="flex items-center gap-2">
-              <div className="h-2 w-2 rounded-full bg-blue-600"></div>
-              <span className="text-blue-800">
+              <div className="h-2 w-2 rounded-full bg-primary-600"></div>
+              <span className="text-primary-800">
                 دقة التوصيات: {Math.round(metadata.confidence * 100)}%
               </span>
             </div>
-            <span className="text-blue-600">
+            <span className="text-primary-600">
               تم إنشاؤها في {new Date(metadata.generatedAt).toLocaleTimeString('ar-SA')}
             </span>
           </div>

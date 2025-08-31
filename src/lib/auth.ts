@@ -15,48 +15,66 @@ export const authOptions: NextAuthOptions = {
         password: { label: 'Password', type: 'password' },
       },
       async authorize(credentials) {
+        console.log('🔐 Auth attempt for:', credentials?.email);
+        
         if (!credentials?.email || !credentials?.password) {
+          console.log('❌ Missing credentials');
           throw new Error('البريد الإلكتروني وكلمة المرور مطلوبان');
         }
 
-        // Find user in database
-        const user = await prisma.user.findUnique({
-          where: { email: credentials.email },
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            phone: true,
-            password: true,
-            status: true,
-            role: true,
+        try {
+          // Find user in database
+          console.log('🔍 Looking up user in database:', credentials.email);
+          const user = await prisma.user.findUnique({
+            where: { email: credentials.email },
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              phone: true,
+              password: true,
+              status: true,
+              role: true,
+            }
+          });
+          
+          if (!user) {
+            console.log('❌ User not found:', credentials.email);
+            throw new Error('البريد الإلكتروني أو كلمة المرور غير صحيحة');
           }
-        });
-        
-        if (!user) {
-          throw new Error('البريد الإلكتروني أو كلمة المرور غير صحيحة');
-        }
 
-        // Check if account is active
-        if (user.status !== 'ACTIVE') {
-          throw new Error('الحساب غير نشط. تواصل مع الإدارة.');
-        }
+          console.log('👤 User found:', { email: user.email, status: user.status, role: user.role });
 
-        // Check password
-        const isPasswordValid = await bcrypt.compare(credentials.password, user.password);
-        if (!isPasswordValid) {
-          throw new Error('البريد الإلكتروني أو كلمة المرور غير صحيحة');
-        }
+          // Check if account is active
+          if (user.status !== 'ACTIVE') {
+            console.log('❌ Account not active:', user.status);
+            throw new Error('الحساب غير نشط. تواصل مع الإدارة.');
+          }
 
-        // Return user without password - NextAuth expects specific format
-        return {
-          id: user.id,
-          name: user.name || '',
-          email: user.email,
-          phone: user.phone || null,
-          role: user.role,
-          status: user.status,
-        };
+          // Check password
+          console.log('🔑 Checking password...');
+          const isPasswordValid = await bcrypt.compare(credentials.password, user.password);
+          console.log('🔑 Password valid:', isPasswordValid);
+          
+          if (!isPasswordValid) {
+            console.log('❌ Invalid password for:', credentials.email);
+            throw new Error('البريد الإلكتروني أو كلمة المرور غير صحيحة');
+          }
+
+          console.log('✅ Authentication successful for:', credentials.email);
+          // Return user without password - NextAuth expects specific format
+          return {
+            id: user.id,
+            name: user.name || '',
+            email: user.email,
+            phone: user.phone || null,
+            role: user.role,
+            status: user.status,
+          };
+        } catch (error) {
+          console.log('❌ Auth error:', error.message);
+          throw error;
+        }
       },
     }),
     GoogleProvider({

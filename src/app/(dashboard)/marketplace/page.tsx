@@ -267,7 +267,7 @@ function MarketplaceContent() {
                     </div>
                     <Link
                       href="/search"
-                      className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-primary-600 to-primary-600 px-3 py-2.5 text-sm font-medium text-white transition-all hover:from-primary-700 hover:to-purple-700 sm:px-4 sm:py-3"
+                      className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-primary-600 to-primary-600 px-3 py-2.5 text-sm font-medium text-white transition-all hover:from-secondary-900 hover:to-secondary-900 sm:px-4 sm:py-3"
                     >
                       <Brain size={16} className="sm:size-18" />
                       <span className="hidden sm:inline">بحث متقدم</span>
@@ -453,12 +453,11 @@ function MarketplaceContent() {
             {processedProducts.map((product, index) => (
               <div
                 key={product.id}
-                className={`group relative overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-lg transition-all duration-500 hover:shadow-2xl dark:border-gray-700 dark:bg-gray-800 dark:shadow-gray-900/20 dark:hover:shadow-gray-900/40 ${
+                className={`group relative overflow-hidden rounded-2xl border border-gray-100 bg-white transition-colors duration-200 dark:border-gray-700 dark:bg-gray-800 ${
                   viewMode === 'grid'
                     ? 'flex h-[420px] flex-col '
                     : 'flex min-h-[160px] items-center gap-6 p-6'
                 }`}
-                style={{ animationDelay: `${index * 100}ms` }}
               >
                 {viewMode === 'grid' ? (
                   <>
@@ -473,7 +472,7 @@ function MarketplaceContent() {
                         <img
                           src={product.image}
                           alt={product.nameAr}
-                          className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
+                          className="h-full w-full object-cover"
                           onError={(e) => {
                             const target = e.target as HTMLImageElement;
                             target.style.display = 'none';
@@ -509,10 +508,10 @@ function MarketplaceContent() {
                               e.stopPropagation();
                               toggleWishlist(product.id);
                             }}
-                            className={`flex h-12 w-12 items-center justify-center rounded-full backdrop-blur-sm transition-all hover:scale-110 ${
+                            className={`flex h-12 w-12 items-center justify-center rounded-full backdrop-blur-sm transition-colors ${
                               wishlist.includes(product.id)
                                 ? 'bg-red-500 text-white'
-                                : 'bg-white/90 text-gray-700'
+                                : 'bg-white/90 text-gray-700 hover:bg-white'
                             }`}
                           >
                             <Heart
@@ -529,7 +528,7 @@ function MarketplaceContent() {
                               e.stopPropagation();
                               router.push(`/marketplace/product/${product.id}`);
                             }}
-                            className="flex h-12 w-12 items-center justify-center rounded-full bg-white/90 text-gray-700 backdrop-blur-sm transition-all hover:scale-110"
+                            className="flex h-12 w-12 items-center justify-center rounded-full bg-white/90 text-gray-700 backdrop-blur-sm transition-colors hover:bg-white"
                           >
                             <Eye size={20} />
                           </button>
@@ -540,7 +539,7 @@ function MarketplaceContent() {
                                 `/marketplace/checkout/${product.id}`
                               );
                             }}
-                            className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-600 text-white backdrop-blur-sm transition-all hover:scale-110 hover:bg-primary-700"
+                            className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-600 text-white backdrop-blur-sm transition-colors hover:bg-primary-700"
                           >
                             <ShoppingCart size={20} />
                           </button>
@@ -549,7 +548,7 @@ function MarketplaceContent() {
 
                       {/* Badges */}
                       {product.isFeatured && (
-                        <div className="absolute right-4 top-4 flex items-center gap-1 rounded-full bg-gradient-to-r from-yellow-400 to-orange-500 px-3 py-1 text-xs font-bold text-white shadow-lg">
+                        <div className="absolute right-4 top-4 flex items-center gap-1 rounded-full bg-gradient-to-r from-yellow-400 to-orange-500 px-3 py-1 text-xs font-bold text-white">
                           <Star size={12} className="fill-current" />
                           مميز
                         </div>
@@ -557,7 +556,7 @@ function MarketplaceContent() {
 
                       {product.originalPrice &&
                         product.originalPrice > product.price && (
-                          <div className="absolute left-4 top-4 flex items-center gap-1 rounded-full bg-red-500 px-3 py-1 text-xs font-bold text-white shadow-lg">
+                          <div className="absolute left-4 top-4 flex items-center gap-1 rounded-full bg-red-500 px-3 py-1 text-xs font-bold text-white">
                             <Zap size={12} />-
                             {Math.round(
                               ((product.originalPrice - product.price) /
@@ -619,7 +618,7 @@ function MarketplaceContent() {
                           onClick={() =>
                             router.push(`/marketplace/product/${product.id}`)
                           }
-                          className="flex-1 rounded-xl bg-gradient-to-r from-primary-600 to-primary-700 px-4 py-3 font-medium text-white transition-all hover:from-secondary-900 hover:to-secondary-900 hover:shadow-lg dark:from-primary-700 dark:to-primary-800 dark:hover:from-primary-800 dark:hover:to-primary-900"
+                          className="flex-1 rounded-xl bg-gradient-to-r from-primary-600 to-primary-700 px-4 py-3 font-medium text-white transition-colors hover:from-secondary-900 hover:to-secondary-900 dark:from-primary-700 dark:to-primary-800 dark:hover:from-primary-800 dark:hover:to-primary-900"
                         >
                           عرض التفاصيل
                         </button>
