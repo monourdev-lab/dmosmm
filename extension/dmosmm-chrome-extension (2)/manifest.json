@@ -1,0 +1,50 @@
+{
+  "manifest_version": 3,
+  "name": "DMOSMM Download Button",
+  "description": "Securely adds download buttons to stock photo sites",
+  "version": "1.0.0",
+  "author": "DMOSMM Team",
+  
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; frame-ancestors 'none';"
+  },
+  
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.shutterstock.com/*",
+        "https://shutterstock.com/*",
+        "https://*.freepik.com/*",
+        "https://freepik.com/*"
+      ],
+      "js": ["security.js", "content.js"],
+      "css": ["style.css"],
+      "run_at": "document_end",
+      "all_frames": false
+    }
+  ],
+  
+  "permissions": [
+    "storage"
+  ],
+  
+  "host_permissions": [
+    "https://*.shutterstock.com/*",
+    "https://shutterstock.com/*",
+    "https://*.freepik.com/*",
+    "https://freepik.com/*",
+    "http://localhost:3000/*",
+    "https://api.dmosmm.com/*"
+  ],
+  
+  "web_accessible_resources": [],
+  
+  "externally_connectable": {
+    "matches": [
+      "https://*.shutterstock.com/*",
+      "https://shutterstock.com/*",
+      "https://*.freepik.com/*",
+      "https://freepik.com/*"
+    ]
+  }
+}

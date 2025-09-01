@@ -843,28 +843,22 @@ export default function DownloadsPage() {
 
                             {/* Enhanced Price with gradient and animation */}
                             <div className="text-center">
-                              <div className={`inline-flex items-center space-x-1 space-x-reverse rounded-full px-2 py-1 text-xs font-bold text-white shadow-sm transition-all duration-300 group-hover:shadow-md ${
-                                cost <= 2 
-                                  ? 'bg-gradient-to-r from-green-500 to-green-600 group-hover:from-green-600 group-hover:to-green-700' 
+                              <div className={`inline-flex items-center space-x-1 space-x-reverse rounded-full px-2 py-1 text-xs font-bold shadow-sm transition-all duration-300 group-hover:shadow-md ${
+                                !isActive
+                                  ? 'bg-gray-400 text-gray-200 dark:bg-gray-600 dark:text-gray-400'
+                                  : cost <= 2 
+                                  ? 'bg-gradient-to-r from-green-500 to-green-600 group-hover:from-green-600 group-hover:to-green-700 text-white' 
                                   : cost <= 5 
-                                  ? 'bg-gradient-to-r from-blue-500 to-blue-600 group-hover:from-blue-600 group-hover:to-blue-700'
+                                  ? 'bg-gradient-to-r from-blue-500 to-blue-600 group-hover:from-blue-600 group-hover:to-blue-700 text-white'
                                   : cost <= 10
-                                  ? 'bg-gradient-to-r from-orange-500 to-orange-600 group-hover:from-orange-600 group-hover:to-orange-700'
-                                  : 'bg-gradient-to-r from-red-500 to-red-600 group-hover:from-red-600 group-hover:to-red-700'
+                                  ? 'bg-gradient-to-r from-orange-500 to-orange-600 group-hover:from-orange-600 group-hover:to-orange-700 text-white'
+                                  : 'bg-gradient-to-r from-red-500 to-red-600 group-hover:from-red-600 group-hover:to-red-700 text-white'
                               }`}>
-                                <Zap size={12} className="animate-pulse" />
+                                <Zap size={12} className={!isActive ? '' : 'animate-pulse'} />
                                 <span>{cost} نقطة</span>
                               </div>
                             </div>
 
-                            {/* Hover overlay with more info */}
-                            <div className="absolute inset-0 rounded-2xl bg-primary-600/0 transition-all duration-300 group-hover:bg-primary-600/5">
-                              <div className="flex h-full items-end justify-center opacity-0 transition-all duration-300 group-hover:opacity-100">
-                                <div className="mb-2 rounded-full bg-black/70 px-3 py-1 text-xs text-white">
-                                  {isActive ? 'متاح الآن' : 'غير متاح'}
-                                </div>
-                              </div>
-                            </div>
                           </div>
                         </div>
                       );
@@ -906,44 +900,6 @@ export default function DownloadsPage() {
                 </div>
               </div>
 
-              {/* Enhanced stats section */}
-              <div className="grid grid-cols-3 gap-2">
-                <div className="rounded-lg bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 p-2 text-center">
-                  <div className="flex items-center justify-center space-x-2 space-x-reverse">
-                    <TrendingUp className="h-4 w-4 text-green-600" />
-                    <span className="text-xs font-semibold text-green-800 dark:text-green-400">
-                      نطاق الأسعار
-                    </span>
-                  </div>
-                  <p className="mt-0.5 text-sm font-bold text-green-900 dark:text-green-300">
-                    1-15 نقطة
-                  </p>
-                </div>
-                
-                <div className="rounded-lg bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 p-2 text-center">
-                  <div className="flex items-center justify-center space-x-2 space-x-reverse">
-                    <Palette className="h-4 w-4 text-blue-600" />
-                    <span className="text-xs font-semibold text-blue-800 dark:text-blue-400">
-                      أنواع المحتوى
-                    </span>
-                  </div>
-                  <p className="mt-0.5 text-sm font-bold text-blue-900 dark:text-blue-300">
-                    صور • فيديو • صوت
-                  </p>
-                </div>
-                
-                <div className="rounded-lg bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 p-2 text-center">
-                  <div className="flex items-center justify-center space-x-2 space-x-reverse">
-                    <Zap className="h-4 w-4 text-purple-600" />
-                    <span className="text-xs font-semibold text-purple-800 dark:text-purple-400">
-                      التحميل السريع
-                    </span>
-                  </div>
-                  <p className="mt-0.5 text-sm font-bold text-purple-900 dark:text-purple-300">
-                    فوري
-                  </p>
-                </div>
-              </div>
 
               {/* Quick tip */}
               <div className="rounded-lg bg-gradient-to-r from-primary-50 to-primary-100 dark:from-primary-900/20 dark:to-primary-800/20 p-2">
