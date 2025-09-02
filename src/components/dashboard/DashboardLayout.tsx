@@ -24,6 +24,8 @@ import {
   Receipt,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
+  ChevronUp,
   Search,
   Puzzle
 } from 'lucide-react';
@@ -42,6 +44,14 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     }
     return false;
   });
+  const [isAccountSectionExpanded, setIsAccountSectionExpanded] = useState(() => {
+    // Initialize account section state from localStorage
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('account-section-expanded');
+      return saved !== null ? JSON.parse(saved) : true;
+    }
+    return true;
+  });
   const pathname = usePathname();
   const { data: session } = useSession();
   const { credits } = useUserCredits();
@@ -54,10 +64,22 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     }
   }, [isCollapsed]);
 
+  // Save account section state to localStorage when it changes
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('account-section-expanded', JSON.stringify(isAccountSectionExpanded));
+    }
+  }, [isAccountSectionExpanded]);
+
   const toggleCollapse = () => {
     setIsCollapsed(!isCollapsed);
   };
 
+  const toggleAccountSection = () => {
+    setIsAccountSectionExpanded(!isAccountSectionExpanded);
+  };
+
+  // Regular navigation items
   const navigationItems = [
     {
       name: 'الرئيسية',
@@ -90,12 +112,6 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
       active: pathname === '/dashboard/files'
     },
     {
-      name: 'الإحصائيات',
-      href: '/dashboard/stats',
-      icon: BarChart3,
-      active: pathname === '/dashboard/stats'
-    },
-    {
       name: 'اضافات الدكان',
       href: '/dashboard/extensions',
       icon: Puzzle,
@@ -106,7 +122,11 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
       href: '/marketplace',
       icon: ShoppingBag,
       active: pathname?.startsWith('/marketplace') && !pathname?.includes('/my-orders')
-    },
+    }
+  ];
+
+  // Account management items
+  const accountManagementItems = [
     {
       name: 'طلباتي',
       href: '/my-orders',
@@ -120,12 +140,21 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
       active: pathname === '/dashboard/billing'
     },
     {
+      name: 'الإحصائيات',
+      href: '/dashboard/stats',
+      icon: BarChart3,
+      active: pathname === '/dashboard/stats'
+    },
+    {
       name: 'الإعدادات',
       href: '/dashboard/settings',
       icon: Settings,
       active: pathname === '/dashboard/settings'
     }
   ];
+
+  // Check if any account management item is active
+  const isAccountSectionActive = accountManagementItems.some(item => item.active);
 
   return (
     <div className="min-h-screen bg-primary-50 dark:bg-gray-900 text-accent-900 dark:text-gray-100 transition-colors duration-300" dir="rtl">
@@ -241,6 +270,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 
           {/* Navigation */}
           <nav className="flex-1 p-4 space-y-2 overflow-y-auto">
+            {/* Regular Navigation Items */}
             {navigationItems.map((item) => {
               const Icon = item.icon;
               return (
@@ -270,6 +300,79 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                 </Link>
               );
             })}
+
+            {/* Account Management Section */}
+            {!isCollapsed ? (
+              <div className="space-y-2">
+                {/* Account Management Header */}
+                <button
+                  onClick={toggleAccountSection}
+                  className={`group flex items-center w-full rounded-lg text-sm font-medium px-3 py-2.5 space-x-3 space-x-reverse transition-all duration-200 ${
+                    isAccountSectionActive
+                      ? 'bg-primary-100 dark:bg-primary-900/20 text-primary-700 dark:text-primary-300'
+                      : 'text-accent-700 dark:text-gray-300 hover:bg-accent-100 dark:hover:bg-gray-700 hover:text-accent-900 dark:hover:text-gray-100'
+                  }`}
+                >
+                  <User size={18} className="flex-shrink-0" />
+                  <span className="flex-1 text-right">إدارة الحساب</span>
+                  {isAccountSectionExpanded ? (
+                    <ChevronUp size={16} className="flex-shrink-0" />
+                  ) : (
+                    <ChevronDown size={16} className="flex-shrink-0" />
+                  )}
+                </button>
+
+                {/* Account Management Items */}
+                {isAccountSectionExpanded && (
+                  <div className="space-y-1 mr-4">
+                    {accountManagementItems.map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          onClick={() => setIsSidebarOpen(false)}
+                          className={`group flex items-center rounded-lg text-sm font-medium px-3 py-2 space-x-3 space-x-reverse transition-all duration-200 ${
+                            item.active
+                              ? 'bg-primary-500 text-white'
+                              : 'text-accent-600 dark:text-gray-400 hover:bg-accent-100 dark:hover:bg-gray-700 hover:text-accent-900 dark:hover:text-gray-100'
+                          }`}
+                        >
+                          <Icon size={16} className="flex-shrink-0" />
+                          <span>{item.name}</span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            ) : (
+              /* Account Management Items for Collapsed Sidebar */
+              accountManagementItems.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setIsSidebarOpen(false)}
+                    className={`group flex items-center rounded-lg text-sm font-medium px-2 py-3 justify-center transition-all duration-200 relative ${
+                      item.active
+                        ? 'bg-primary-500 text-white'
+                        : 'text-accent-700 dark:text-gray-300 hover:bg-accent-100 dark:hover:bg-gray-700 hover:text-accent-900 dark:hover:text-gray-100'
+                    }`}
+                    title={item.name}
+                  >
+                    <Icon size={18} />
+                    
+                    {/* Tooltip for collapsed state */}
+                    <div className="absolute right-14 bg-gray-800 text-white text-xs rounded py-1 px-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none z-50 whitespace-nowrap">
+                      {item.name}
+                      <div className="absolute right-0 top-1/2 transform translate-x-full -translate-y-1/2 border-4 border-transparent border-r-gray-800"></div>
+                    </div>
+                  </Link>
+                );
+              })
+            )}
           </nav>
 
           {/* Expand Button for Collapsed State */}
