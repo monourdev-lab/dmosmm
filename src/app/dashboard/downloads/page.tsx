@@ -122,6 +122,9 @@ export default function DownloadsPage() {
     imageUrl: string;
     title: string;
   }>({ isOpen: false, imageUrl: '', title: '' });
+  
+  // Collapsible sites state
+  const [sitesExpanded, setSitesExpanded] = useState(false);
 
   useEffect(() => {
     if (status === 'loading') return;
@@ -635,9 +638,12 @@ export default function DownloadsPage() {
           </div>
         </div>
 
-        {/* Supported Sites - Compact Design */}
-        <div className="rounded-xl border border-accent-200 dark:border-gray-700 bg-gradient-to-br from-white to-gray-50 dark:from-gray-800 dark:to-gray-900 p-4 shadow-md transition-all duration-300 hover:shadow-lg">
-          <div className="mb-3 flex items-center justify-between">
+        {/* Supported Sites - Collapsible Design */}
+        <div className="rounded-xl border border-accent-200 dark:border-gray-700 bg-gradient-to-br from-white to-gray-50 dark:from-gray-800 dark:to-gray-900 p-4 shadow-md transition-all duration-300">
+          <div 
+            className="mb-3 flex items-center justify-between cursor-pointer"
+            onClick={() => setSitesExpanded(!sitesExpanded)}
+          >
             <div className="flex items-center space-x-3 space-x-reverse">
               <div className="rounded-lg bg-primary-100 dark:bg-primary-900 p-2">
                 <Globe className="h-6 w-6 text-primary-600 dark:text-primary-400" />
@@ -665,278 +671,290 @@ export default function DownloadsPage() {
                   </span>
                 )}
               </span>
+              <button className="rounded-full p-2 hover:bg-primary-100 dark:hover:bg-primary-900 transition-colors">
+                <ChevronRight 
+                  size={20} 
+                  className={`transform transition-transform duration-300 text-accent-600 dark:text-gray-400 ${
+                    sitesExpanded ? 'rotate-90' : ''
+                  }`} 
+                />
+              </button>
             </div>
           </div>
 
-          {isLoadingSites ? (
-            <div className="flex items-center justify-center py-16">
-              <div className="text-center">
-                <div className="mx-auto mb-4 h-12 w-12 animate-pulse rounded-full bg-gradient-to-r from-primary-400 to-primary-600"></div>
-                <div className="h-2 w-32 animate-pulse rounded-full bg-primary-200 dark:bg-primary-800"></div>
-              </div>
-            </div>
-          ) : sitesError ? (
-            <div className="rounded-xl bg-red-50 dark:bg-red-900/20 p-8 text-center">
-              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-red-100 dark:bg-red-900/40">
-                <AlertCircle size={32} className="text-red-500" />
-              </div>
-              <h4 className="mb-2 text-lg font-semibold text-red-700 dark:text-red-400">
-                خطأ في تحميل المواقع المدعومة
-              </h4>
-              <p className="mb-4 text-sm text-red-600 dark:text-red-300">{sitesError}</p>
-              <button
-                onClick={() => {
-                  if (session) {
-                    const loadUserData = async () => {
-                      try {
-                        console.log('🔄 Retrying to load supported sites...');
-                        setIsLoadingSites(true);
-                        setSitesError(null);
-
-                        const response = await fetch('/api/stock/sites');
-                        const sitesResponse = response.ok ? await response.json() : null;
-                        console.log(
-                          '✅ Downloads page - getSupportedSites response:',
-                          sitesResponse
-                        );
-
-                        if (
-                          sitesResponse &&
-                          typeof sitesResponse === 'object'
-                        ) {
-                          const { notificationChannel, ...sites } =
-                            sitesResponse;
-                          setSupportedSites(sites);
-                          setSitesError(null);
-                        } else {
-                          setSitesError('استجابة غير صحيحة من الخادم');
-                        }
-                      } catch (error) {
-                        console.error(
-                          '❌ Error retrying supported sites:',
-                          error
-                        );
-                        setSitesError(
-                          error instanceof Error
-                            ? error.message
-                            : 'خطأ في تحميل المواقع المدعومة'
-                        );
-                        setSupportedSites({});
-                      } finally {
-                        setIsLoadingSites(false);
-                      }
-                    };
-                    loadUserData();
-                  }
-                }}
-                className="inline-flex items-center space-x-2 space-x-reverse rounded-lg bg-red-500 px-6 py-3 text-sm font-medium text-white transition-all duration-200 hover:bg-red-600 hover:shadow-lg"
-              >
-                <RefreshCw size={16} />
-                <span>إعادة المحاولة</span>
-              </button>
-            </div>
-          ) : Object.keys(supportedSites).length > 0 ? (
-            <div className="space-y-6">
-              {/* Debug information */}
-              <div className="mb-4 rounded-lg bg-blue-50 dark:bg-blue-900/20 p-3">
-                <div className="text-sm text-blue-700 dark:text-blue-300">
-                  <strong>تشخيص النظام:</strong> تم تحميل {Object.keys(supportedSites).length} موقع من الخادم الرئيسي
-                  {supportedSites.freepik && (
-                    <span className="mr-2 inline-flex items-center rounded-full bg-green-100 dark:bg-green-900 px-2 py-1 text-xs font-medium text-green-800 dark:text-green-200">
-                      ✓ Freepik متاح ({supportedSites.freepik.price} كريديت)
-                    </span>
-                  )}
+          {sitesExpanded && (
+            <>
+              {isLoadingSites ? (
+                <div className="flex items-center justify-center py-16">
+                  <div className="text-center">
+                    <div className="mx-auto mb-4 h-12 w-12 animate-pulse rounded-full bg-gradient-to-r from-primary-400 to-primary-600"></div>
+                    <div className="h-2 w-32 animate-pulse rounded-full bg-primary-200 dark:bg-primary-800"></div>
+                  </div>
                 </div>
-              </div>
-              
-              {/* Enhanced horizontal scroll with better controls */}
-              <div className="relative">
-                <div
-                  id="sites-container"
-                  className="scrollbar-hide flex space-x-2 space-x-reverse overflow-x-auto pb-3"
-                  style={{
-                    scrollbarWidth: 'none',
-                    msOverflowStyle: 'none',
-                  }}
-                >
-                  {Object.entries(supportedSites).map(
-                    ([siteName, siteData]: [string, any], index) => {
-                      const getCost = () => {
-                        if (
-                          siteData?.cost &&
-                          siteData.cost !== '?' &&
-                          siteData.cost !== 'متغير' &&
-                          typeof siteData.cost === 'number'
-                        ) {
-                          return siteData.cost;
-                        }
-                        return getUserFacingCost(siteName);
-                      };
+              ) : sitesError ? (
+                <div className="rounded-xl bg-red-50 dark:bg-red-900/20 p-8 text-center">
+                  <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-red-100 dark:bg-red-900/40">
+                    <AlertCircle size={32} className="text-red-500" />
+                  </div>
+                  <h4 className="mb-2 text-lg font-semibold text-red-700 dark:text-red-400">
+                    خطأ في تحميل المواقع المدعومة
+                  </h4>
+                  <p className="mb-4 text-sm text-red-600 dark:text-red-300">{sitesError}</p>
+                  <button
+                    onClick={() => {
+                      if (session) {
+                        const loadUserData = async () => {
+                          try {
+                            console.log('🔄 Retrying to load supported sites...');
+                            setIsLoadingSites(true);
+                            setSitesError(null);
 
-                      const cost = getCost();
-                      const isActive = siteData?.active !== false;
+                            const response = await fetch('/api/stock/sites');
+                            const sitesResponse = response.ok ? await response.json() : null;
+                            console.log(
+                              '✅ Downloads page - getSupportedSites response:',
+                              sitesResponse
+                            );
 
-                      return (
-                        <div key={index} className="group flex-shrink-0">
-                          <div className={`relative w-32 cursor-pointer rounded-xl border border-transparent p-3 transition-all duration-300 ${
-                            isActive 
-                              ? 'border-primary-200 dark:border-primary-700 bg-white dark:bg-gray-800 hover:border-primary-400 dark:hover:border-primary-500 hover:shadow-2xl dark:hover:shadow-primary-500/10' 
-                              : 'border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-gray-700 opacity-75'
-                          }`}>
-                            {/* Enhanced status indicator with glow effect */}
-                            <div className="absolute right-2 top-2">
-                              <div
-                                className={`h-2 w-2 rounded-full transition-all duration-300 ${
-                                  isActive 
-                                    ? 'bg-green-400 shadow-lg shadow-green-400/50 animate-pulse' 
-                                    : 'bg-red-400 shadow-lg shadow-red-400/50'
-                                }`}
-                              ></div>
-                            </div>
+                            if (
+                              sitesResponse &&
+                              typeof sitesResponse === 'object'
+                            ) {
+                              const { notificationChannel, ...sites } =
+                                sitesResponse;
+                              setSupportedSites(sites);
+                              setSitesError(null);
+                            } else {
+                              setSitesError('استجابة غير صحيحة من الخادم');
+                            }
+                          } catch (error) {
+                            console.error(
+                              '❌ Error retrying supported sites:',
+                              error
+                            );
+                            setSitesError(
+                              error instanceof Error
+                                ? error.message
+                                : 'خطأ في تحميل المواقع المدعومة'
+                            );
+                            setSupportedSites({});
+                          } finally {
+                            setIsLoadingSites(false);
+                          }
+                        };
+                        loadUserData();
+                      }
+                    }}
+                    className="inline-flex items-center space-x-2 space-x-reverse rounded-lg bg-red-500 px-6 py-3 text-sm font-medium text-white transition-all duration-200 hover:bg-red-600 hover:shadow-lg"
+                  >
+                    <RefreshCw size={16} />
+                    <span>إعادة المحاولة</span>
+                  </button>
+                </div>
+              ) : Object.keys(supportedSites).length > 0 ? (
+                <div className="space-y-6">
+                  {/* Debug information */}
+                  <div className="mb-4 rounded-lg bg-blue-50 dark:bg-blue-900/20 p-3">
+                    <div className="text-sm text-blue-700 dark:text-blue-300">
+                      <strong>تشخيص النظام:</strong> تم تحميل {Object.keys(supportedSites).length} موقع من الخادم الرئيسي
+                      {supportedSites.freepik && (
+                        <span className="mr-2 inline-flex items-center rounded-full bg-green-100 dark:bg-green-900 px-2 py-1 text-xs font-medium text-green-800 dark:text-green-200">
+                          ✓ Freepik متاح ({supportedSites.freepik.price} كريديت)
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  
+                  {/* Enhanced horizontal scroll with better controls */}
+                  <div className="relative">
+                    <div
+                      id="sites-container"
+                      className="scrollbar-hide flex space-x-2 space-x-reverse overflow-x-auto pb-3"
+                      style={{
+                        scrollbarWidth: 'none',
+                        msOverflowStyle: 'none',
+                      }}
+                    >
+                      {Object.entries(supportedSites).map(
+                        ([siteName, siteData]: [string, any], index) => {
+                          const getCost = () => {
+                            if (
+                              siteData?.cost &&
+                              siteData.cost !== '?' &&
+                              siteData.cost !== 'متغير' &&
+                              typeof siteData.cost === 'number'
+                            ) {
+                              return siteData.cost;
+                            }
+                            return getUserFacingCost(siteName);
+                          };
 
-                            {/* Category badge */}
-                            <div className="absolute left-1 top-1">
-                              <div className="rounded-full bg-accent-100 dark:bg-accent-800 px-1.5 py-0.5">
-                                {siteName.includes('video') || siteName.includes('footage') ? (
-                                  <Video size={10} className="text-accent-600 dark:text-accent-400" />
-                                ) : siteName.includes('audio') || siteName.includes('sound') ? (
-                                  <Music size={10} className="text-accent-600 dark:text-accent-400" />
-                                ) : (
-                                  <ImageIcon size={10} className="text-accent-600 dark:text-accent-400" />
-                                )}
-                              </div>
-                            </div>
+                          const cost = getCost();
+                          const isActive = siteData?.active !== false;
 
-                            {/* Enhanced Site Icon with better presentation */}
-                            <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-accent-50 to-accent-100 dark:from-gray-600 dark:to-gray-700 shadow-md transition-all duration-300 group-hover:scale-110 group-hover:shadow-lg">
-                              {isEmojiIcon(getSourceIcon(siteName)) ? (
-                                <div
-                                  className={`h-full w-full ${getSiteColor(siteName)} flex items-center justify-center rounded-xl text-xl text-white shadow-inner`}
-                                >
-                                  {getSourceIcon(siteName)}
-                                </div>
-                              ) : (
-                                <img
-                                  src={getSourceIcon(siteName)}
-                                  alt={siteName}
-                                  className="h-10 w-10 object-contain transition-transform duration-300 group-hover:scale-110"
-                                  onError={(e) => {
-                                    const target = e.target as HTMLImageElement;
-                                    target.style.display = 'none';
-                                    const parent = target.parentElement;
-                                    if (
-                                      parent &&
-                                      !parent.querySelector('.fallback-emoji')
-                                    ) {
-                                      const fallback = document.createElement('div');
-                                      fallback.className = `fallback-emoji w-full h-full ${getSiteColor(siteName)} rounded-xl flex items-center justify-center text-white text-xl shadow-inner`;
-                                      fallback.textContent = '🖼️';
-                                      parent.appendChild(fallback);
-                                    }
-                                  }}
-                                />
-                              )}
-                            </div>
-
-                            {/* Enhanced Site Name with better typography */}
-                            <h4
-                              className="mb-2 text-center text-xs font-bold leading-tight text-accent-900 dark:text-gray-100 transition-colors duration-300"
-                              title={siteName}
-                            >
-                              {siteName.length > 12
-                                ? siteName.substring(0, 12) + '...'
-                                : siteName}
-                            </h4>
-
-                            {/* Enhanced Price with gradient and animation */}
-                            <div className="text-center">
-                              <div className={`inline-flex items-center space-x-1 space-x-reverse rounded-full px-2 py-1 text-xs font-bold shadow-sm transition-all duration-300 group-hover:shadow-md ${
-                                !isActive
-                                  ? 'bg-gray-400 text-gray-200 dark:bg-gray-600 dark:text-gray-400'
-                                  : cost <= 2 
-                                  ? 'bg-gradient-to-r from-green-500 to-green-600 group-hover:from-green-600 group-hover:to-green-700 text-white' 
-                                  : cost <= 5 
-                                  ? 'bg-gradient-to-r from-blue-500 to-blue-600 group-hover:from-blue-600 group-hover:to-blue-700 text-white'
-                                  : cost <= 10
-                                  ? 'bg-gradient-to-r from-orange-500 to-orange-600 group-hover:from-orange-600 group-hover:to-orange-700 text-white'
-                                  : 'bg-gradient-to-r from-red-500 to-red-600 group-hover:from-red-600 group-hover:to-red-700 text-white'
+                          return (
+                            <div key={index} className="group flex-shrink-0">
+                              <div className={`relative w-32 cursor-pointer rounded-xl border border-transparent p-3 transition-all duration-300 ${
+                                isActive 
+                                  ? 'border-primary-200 dark:border-primary-700 bg-white dark:bg-gray-800 hover:border-primary-400 dark:hover:border-primary-500' 
+                                  : 'border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-gray-700 opacity-75'
                               }`}>
-                                <Zap size={12} className={!isActive ? '' : 'animate-pulse'} />
-                                <span>{cost} نقطة</span>
+                                {/* Enhanced status indicator with glow effect */}
+                                <div className="absolute right-2 top-2">
+                                  <div
+                                    className={`h-2 w-2 rounded-full transition-all duration-300 ${
+                                      isActive 
+                                        ? 'bg-green-400 shadow-lg shadow-green-400/50 animate-pulse' 
+                                        : 'bg-red-400 shadow-lg shadow-red-400/50'
+                                    }`}
+                                  ></div>
+                                </div>
+
+                                {/* Category badge */}
+                                <div className="absolute left-1 top-1">
+                                  <div className="rounded-full bg-accent-100 dark:bg-accent-800 px-1.5 py-0.5">
+                                    {siteName.includes('video') || siteName.includes('footage') ? (
+                                      <Video size={10} className="text-accent-600 dark:text-accent-400" />
+                                    ) : siteName.includes('audio') || siteName.includes('sound') ? (
+                                      <Music size={10} className="text-accent-600 dark:text-accent-400" />
+                                    ) : (
+                                      <ImageIcon size={10} className="text-accent-600 dark:text-accent-400" />
+                                    )}
+                                  </div>
+                                </div>
+
+                                {/* Enhanced Site Icon with better presentation */}
+                                <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-accent-50 to-accent-100 dark:from-gray-600 dark:to-gray-700 shadow-md transition-all duration-300 group-hover:scale-110 group-hover:shadow-lg">
+                                  {isEmojiIcon(getSourceIcon(siteName)) ? (
+                                    <div
+                                      className={`h-full w-full ${getSiteColor(siteName)} flex items-center justify-center rounded-xl text-xl text-white shadow-inner`}
+                                    >
+                                      {getSourceIcon(siteName)}
+                                    </div>
+                                  ) : (
+                                    <img
+                                      src={getSourceIcon(siteName)}
+                                      alt={siteName}
+                                      className="h-10 w-10 object-contain transition-transform duration-300 group-hover:scale-110"
+                                      onError={(e) => {
+                                        const target = e.target as HTMLImageElement;
+                                        target.style.display = 'none';
+                                        const parent = target.parentElement;
+                                        if (
+                                          parent &&
+                                          !parent.querySelector('.fallback-emoji')
+                                        ) {
+                                          const fallback = document.createElement('div');
+                                          fallback.className = `fallback-emoji w-full h-full ${getSiteColor(siteName)} rounded-xl flex items-center justify-center text-white text-xl shadow-inner`;
+                                          fallback.textContent = '🖼️';
+                                          parent.appendChild(fallback);
+                                        }
+                                      }}
+                                    />
+                                  )}
+                                </div>
+
+                                {/* Enhanced Site Name with better typography */}
+                                <h4
+                                  className="mb-2 text-center text-xs font-bold leading-tight text-accent-900 dark:text-gray-100 transition-colors duration-300"
+                                  title={siteName}
+                                >
+                                  {siteName.length > 12
+                                    ? siteName.substring(0, 12) + '...'
+                                    : siteName}
+                                </h4>
+
+                                {/* Enhanced Price with gradient and animation */}
+                                <div className="text-center">
+                                  <div className={`inline-flex items-center space-x-1 space-x-reverse rounded-full px-2 py-1 text-xs font-bold shadow-sm transition-all duration-300 group-hover:shadow-md ${
+                                    !isActive
+                                      ? 'bg-gray-400 text-gray-200 dark:bg-gray-600 dark:text-gray-400'
+                                      : cost <= 2 
+                                      ? 'bg-gradient-to-r from-green-500 to-green-600 group-hover:from-green-600 group-hover:to-green-700 text-white' 
+                                      : cost <= 5 
+                                      ? 'bg-gradient-to-r from-blue-500 to-blue-600 group-hover:from-blue-600 group-hover:to-blue-700 text-white'
+                                      : cost <= 10
+                                      ? 'bg-gradient-to-r from-orange-500 to-orange-600 group-hover:from-orange-600 group-hover:to-orange-700 text-white'
+                                      : 'bg-gradient-to-r from-red-500 to-red-600 group-hover:from-red-600 group-hover:to-red-700 text-white'
+                                  }`}>
+                                    <Zap size={12} className={!isActive ? '' : 'animate-pulse'} />
+                                    <span>{cost} نقطة</span>
+                                  </div>
+                                </div>
+
                               </div>
                             </div>
+                          );
+                        }
+                      )}
+                    </div>
 
-                          </div>
-                        </div>
-                      );
-                    }
-                  )}
-                </div>
-
-                {/* Enhanced scroll navigation */}
-                <div className="mt-2 flex items-center justify-center space-x-3 space-x-reverse">
-                  <button
-                    onClick={() => {
-                      const container = document.getElementById('sites-container');
-                      if (container) {
-                        container.scrollBy({ left: -200, behavior: 'smooth' });
-                      }
-                    }}
-                    className="rounded-full bg-white dark:bg-gray-700 p-1.5 shadow-md transition-all duration-200 hover:bg-primary-50 dark:hover:bg-gray-600 hover:shadow-lg"
-                  >
-                    <ChevronLeft size={16} className="text-accent-600 dark:text-gray-400" />
-                  </button>
-                  
-                  <div className="flex space-x-2 space-x-reverse">
-                    <div className="h-2 w-2 rounded-full bg-primary-300 transition-all duration-300"></div>
-                    <div className="h-2 w-8 rounded-full bg-primary-500 transition-all duration-300"></div>
-                    <div className="h-2 w-2 rounded-full bg-primary-300 transition-all duration-300"></div>
+                    {/* Enhanced scroll navigation */}
+                    <div className="mt-2 flex items-center justify-center space-x-3 space-x-reverse">
+                      <button
+                        onClick={() => {
+                          const container = document.getElementById('sites-container');
+                          if (container) {
+                            container.scrollBy({ left: -200, behavior: 'smooth' });
+                          }
+                        }}
+                        className="rounded-full bg-white dark:bg-gray-700 p-1.5 shadow-md transition-all duration-200 hover:bg-primary-50 dark:hover:bg-gray-600 hover:shadow-lg"
+                      >
+                        <ChevronLeft size={16} className="text-accent-600 dark:text-gray-400" />
+                      </button>
+                      
+                      <div className="flex space-x-2 space-x-reverse">
+                        <div className="h-2 w-2 rounded-full bg-primary-300 transition-all duration-300"></div>
+                        <div className="h-2 w-8 rounded-full bg-primary-500 transition-all duration-300"></div>
+                        <div className="h-2 w-2 rounded-full bg-primary-300 transition-all duration-300"></div>
+                      </div>
+                      
+                      <button
+                        onClick={() => {
+                          const container = document.getElementById('sites-container');
+                          if (container) {
+                            container.scrollBy({ left: 200, behavior: 'smooth' });
+                          }
+                        }}
+                        className="rounded-full bg-white dark:bg-gray-700 p-1.5 shadow-md transition-all duration-200 hover:bg-primary-50 dark:hover:bg-gray-600 hover:shadow-lg"
+                      >
+                        <ChevronRight size={16} className="text-accent-600 dark:text-gray-400" />
+                      </button>
+                    </div>
                   </div>
-                  
-                  <button
-                    onClick={() => {
-                      const container = document.getElementById('sites-container');
-                      if (container) {
-                        container.scrollBy({ left: 200, behavior: 'smooth' });
-                      }
-                    }}
-                    className="rounded-full bg-white dark:bg-gray-700 p-1.5 shadow-md transition-all duration-200 hover:bg-primary-50 dark:hover:bg-gray-600 hover:shadow-lg"
-                  >
-                    <ChevronRight size={16} className="text-accent-600 dark:text-gray-400" />
-                  </button>
-                </div>
-              </div>
 
 
-              {/* Quick tip */}
-              <div className="rounded-lg bg-gradient-to-r from-primary-50 to-primary-100 dark:from-primary-900/20 dark:to-primary-800/20 p-2">
-                <div className="flex items-start space-x-2 space-x-reverse">
-                  <div className="rounded-md bg-primary-500 p-1.5">
-                    <Search className="h-3 w-3 text-white" />
-                  </div>
-                  <div>
-                    <p className="text-xs font-medium text-primary-800 dark:text-primary-300">
-                      💡 نصيحة: اسحب أفقياً لاستكشاف جميع المواقع المتاحة
-                    </p>
-                    <p className="mt-0.5 text-xs text-primary-600 dark:text-primary-400">
-                      يمكنك تحميل حتى 50 ملف في المرة الواحدة مع نظام الطوابير الذكي والمعالجة التلقائية
-                    </p>
+                  {/* Quick tip */}
+                  <div className="rounded-lg bg-gradient-to-r from-primary-50 to-primary-100 dark:from-primary-900/20 dark:to-primary-800/20 p-2">
+                    <div className="flex items-start space-x-2 space-x-reverse">
+                      <div className="rounded-md bg-primary-500 p-1.5">
+                        <Search className="h-3 w-3 text-white" />
+                      </div>
+                      <div>
+                        <p className="text-xs font-medium text-primary-800 dark:text-primary-300">
+                          💡 نصيحة: اسحب أفقياً لاستكشاف جميع المواقع المتاحة
+                        </p>
+                        <p className="mt-0.5 text-xs text-primary-600 dark:text-primary-400">
+                          يمكنك تحميل حتى 50 ملف في المرة الواحدة مع نظام الطوابير الذكي والمعالجة التلقائية
+                        </p>
+                      </div>
+                    </div>
                   </div>
                 </div>
-              </div>
-            </div>
-          ) : (
-            <div className="rounded-xl bg-accent-50 dark:bg-gray-700 py-16 text-center">
-              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-accent-100 dark:bg-gray-600">
-                <FileImage size={32} className="text-accent-400 dark:text-gray-300" />
-              </div>
-              <h4 className="mb-2 text-lg font-semibold text-accent-700 dark:text-gray-300">
-                لا توجد مواقع متاحة حالياً
-              </h4>
-              <p className="text-sm text-accent-500 dark:text-gray-400">
-                يرجى المحاولة مرة أخرى لاحقاً
-              </p>
-            </div>
+              ) : (
+                <div className="rounded-xl bg-accent-50 dark:bg-gray-700 py-16 text-center">
+                  <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-accent-100 dark:bg-gray-600">
+                    <FileImage size={32} className="text-accent-400 dark:text-gray-300" />
+                  </div>
+                  <h4 className="mb-2 text-lg font-semibold text-accent-700 dark:text-gray-300">
+                    لا توجد مواقع متاحة حالياً
+                  </h4>
+                  <p className="text-sm text-accent-500 dark:text-gray-400">
+                    يرجى المحاولة مرة أخرى لاحقاً
+                  </p>
+                </div>
+              )}
+            </>
           )}
         </div>
 
