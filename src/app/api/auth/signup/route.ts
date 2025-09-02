@@ -215,7 +215,7 @@ export async function POST(request: NextRequest) {
               ? 'كلمة المرور يجب أن تكون 8 أحرف على الأقل'
               : 'هذا الحقل مطلوب';
           case 'invalid_type':
-          case 'invalid_format':
+          case 'invalid_string':
             return 'البريد الإلكتروني غير صحيح';
           default:
             return err.message;

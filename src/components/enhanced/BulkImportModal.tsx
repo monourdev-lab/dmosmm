@@ -155,9 +155,9 @@ export default function BulkImportModal({ isOpen, onClose, onImport }: BulkImpor
         case 'json':
           const jsonData = JSON.parse(content);
           if (Array.isArray(jsonData)) {
-            urls = jsonData.filter(item => typeof item === 'string');
+            urls = jsonData.filter((item: any) => typeof item === 'string');
           } else if (jsonData.urls && Array.isArray(jsonData.urls)) {
-            urls = jsonData.urls.filter(item => typeof item === 'string');
+            urls = jsonData.urls.filter((item: any) => typeof item === 'string');
           } else {
             throw new Error('تنسيق JSON غير صحيح');
           }
@@ -169,7 +169,7 @@ export default function BulkImportModal({ isOpen, onClose, onImport }: BulkImpor
 
       // Remove duplicates if option is enabled
       if (importOptions.skipDuplicates) {
-        urls = [...new Set(urls)];
+        urls = Array.from(new Set(urls));
       }
 
       // Limit to 50 URLs maximum
@@ -180,7 +180,7 @@ export default function BulkImportModal({ isOpen, onClose, onImport }: BulkImpor
 
       // Validate URLs if option is enabled
       const duplicates = findDuplicates(urls);
-      let validatedUrls: typeof parsedData.preview = [];
+      let validatedUrls: ParsedData['preview'] = [];
 
       if (importOptions.validateUrls) {
         validatedUrls = validateUrls(urls);
@@ -204,7 +204,7 @@ export default function BulkImportModal({ isOpen, onClose, onImport }: BulkImpor
       };
 
     } catch (error) {
-      throw new Error('فشل في معالجة الملف: ' + error.message);
+      throw new Error('فشل في معالجة الملف: ' + (error instanceof Error ? error.message : String(error)));
     }
   };
 

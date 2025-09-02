@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
     const fileBuffer = await fs.readFile(extensionPath);
     
     // Create response with proper headers for download
-    const response = new NextResponse(fileBuffer);
+    const response = new NextResponse(fileBuffer as any);
     
     response.headers.set('Content-Type', 'application/zip');
     response.headers.set('Content-Disposition', 'attachment; filename="dmosmm-chrome-extension.zip"');

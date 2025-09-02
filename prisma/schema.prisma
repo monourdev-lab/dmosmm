@@ -53,25 +53,37 @@ model User {
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
   lastLogin          DateTime?
-  downloadCount      Int                 @default(0)
-  accounts           Account[]
-  adminLogs          AdminLog[]          @relation("AdminUser")
-  targetLogs         AdminLog[]          @relation("TargetUser")
-  couponUsages       CouponUsage[]
-  creditTransactions CreditTransaction[]
-  downloads          Download[]
-  extensionTokens    ExtensionToken[]
-  marketplaceOrders  MarketplaceOrder[]
-  sessions           Session[]
-  plan               Plan?               @relation(fields: [planId], references: [id])
-  activities         UserActivity[]
-  userSubscriptions  UserSubscription[]
-  announcements      Announcement[]      @relation("AnnouncementCreator")
-  errorLogs          ErrorLog[]
-  ipBlacklists       IpBlacklist[]
-  passwordHistory    PasswordHistory[]
-  securityEvents     SecurityEvent[]
-  securitySessions   SecuritySession[]
+  downloadCount         Int                 @default(0)
+  // 2FA and Security fields
+  twoFactorEnabled      Boolean?            @default(false)
+  twoFactorSecret       String?
+  tempTwoFactorSecret   String?
+  twoFactorSetupStarted DateTime?
+  twoFactorEnabledAt    DateTime?
+  backupCodes           Json?
+  lastPasswordChange    DateTime?
+  securitySettings      Json?
+  accounts              Account[]
+  adminLogs             AdminLog[]          @relation("AdminUser")
+  targetLogs            AdminLog[]          @relation("TargetUser")
+  couponUsages          CouponUsage[]
+  creditTransactions    CreditTransaction[]
+  downloads             Download[]
+  extensionTokens       ExtensionToken[]
+  marketplaceOrders     MarketplaceOrder[]
+  sessions              Session[]
+  plan                  Plan?               @relation(fields: [planId], references: [id])
+  activities            UserActivity[]
+  userSubscriptions     UserSubscription[]
+  announcements         Announcement[]      @relation("AnnouncementCreator")
+  errorLogs             ErrorLog[]
+  ipBlacklists          IpBlacklist[]
+  passwordHistory       PasswordHistory[]
+  securityEvents        SecurityEvent[]
+  securitySessions      SecuritySession[]
+  fileAccessLogs        FileAccessLog[]
+  fileAccessRateLimits  FileAccessRateLimit[]
+  csrfTokens            CsrfToken[]
 }
 
 model VerificationToken {
@@ -395,6 +407,59 @@ model SecurityEvent {
   @@index([createdAt])
   @@index([userId])
   @@map("security_events")
+}
+
+model FileAccessLog {
+  id        String   @id @default(cuid())
+  userId    String
+  fileId    String?
+  imageId   String?
+  source    String?
+  action    String   // VIEW, DOWNLOAD, REDOWNLOAD, PREVIEW, LIST
+  ipAddress String
+  userAgent String?
+  sessionId String?
+  metadata  String?  // JSON string for additional data
+  success   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId, createdAt])
+  @@index([action, createdAt])
+  @@index([ipAddress, createdAt])
+}
+
+model FileAccessRateLimit {
+  id          String   @id @default(cuid())
+  userId      String
+  identifier  String   // combination of userId and action type
+  count       Int      @default(1)
+  windowStart DateTime
+  windowEnd   DateTime
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@unique([identifier, windowStart])
+  @@index([userId, windowEnd])
+  @@index([identifier, windowEnd])
+}
+
+model CsrfToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  sessionId String?
+  used      Boolean  @default(false)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([token, expiresAt])
+  @@index([userId, expiresAt])
 }
 
 model ErrorLog {

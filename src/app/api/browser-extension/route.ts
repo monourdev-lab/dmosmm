@@ -150,6 +150,12 @@ export async function POST(request: NextRequest) {
     const authHeader = request.headers.get('Authorization');
     const jwtUser = await verifyExtensionToken(authHeader);
     
+    let authenticatedUser: {
+      id: string;
+      email: string;
+      name: string;
+    };
+
     if (!jwtUser) {
       // Fallback to NextAuth session check
       const session = await getServerSession(authOptions);
@@ -161,14 +167,18 @@ export async function POST(request: NextRequest) {
       }
       
       // Use session user for authenticated request
-      var authenticatedUser = {
+      authenticatedUser = {
         id: session.user.id,
         email: session.user.email,
-        name: session.user.name
+        name: session.user.name || ''
       };
     } else {
       // Use JWT user for authenticated request  
-      var authenticatedUser = jwtUser;
+      authenticatedUser = {
+        id: jwtUser.id,
+        email: jwtUser.email,
+        name: jwtUser.name
+      };
     }
 
     // Parse request body

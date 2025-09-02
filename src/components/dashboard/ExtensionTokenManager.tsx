@@ -284,7 +284,7 @@ export default function ExtensionTokenManager() {
                       </div>
                       <div className="flex items-center space-x-2 space-x-reverse">
                         <Clock className="w-4 h-4" />
-                        <span>آخر استخدام: {formatRelativeTime(token.lastUsed)}</span>
+                        <span>آخر استخدام: {formatRelativeTime(token.lastUsed || null)}</span>
                       </div>
                     </div>
                   </div>

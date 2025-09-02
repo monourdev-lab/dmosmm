@@ -9,21 +9,22 @@ import { NextRequest, NextResponse } from 'next/server';
  * Comprehensive security headers configuration
  */
 export const NetworkSecurityHeaders = {
-  // Content Security Policy - Prevent XSS and code injection
+  // Enhanced Content Security Policy - Stronger XSS protection
   'Content-Security-Policy': [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com https://checkout.stripe.com https://www.googletagmanager.com https://www.google-analytics.com",
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com https://checkout.stripe.com https://www.googletagmanager.com https://www.google-analytics.com https://www.recaptcha.net https://www.gstatic.com",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com",
     "font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:",
     "img-src 'self' data: https: blob: https://www.google-analytics.com https://www.googletagmanager.com",
-    "connect-src 'self' https://api.stripe.com https://www.google-analytics.com https://vitals.vercel-insights.com",
-    "frame-src 'self' https://js.stripe.com https://hooks.stripe.com",
+    "connect-src 'self' https://api.stripe.com https://www.google-analytics.com https://vitals.vercel-insights.com https://www.recaptcha.net",
+    "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://www.recaptcha.net https://recaptcha.net",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",
     "block-all-mixed-content",
-    "upgrade-insecure-requests"
+    "upgrade-insecure-requests",
+    "require-trusted-types-for 'script'"
   ].join('; '),
 
   // Prevent content type sniffing

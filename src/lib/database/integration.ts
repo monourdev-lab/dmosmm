@@ -151,7 +151,7 @@ export class QueueRepository {
     this.db = dbClient || DatabaseClient.getInstance().client;
   }
 
-  // Create queue with validation
+  // Create queue with validation - Stub implementation
   async createQueue(data: {
     name: string;
     description?: string;
@@ -167,39 +167,8 @@ export class QueueRepository {
     settings?: any;
   }): Promise<{ success: boolean; queue?: any; error?: string }> {
     try {
-      const result = await this.db.$transaction(async (tx) => {
-        // Create queue
-        const queue = await tx.downloadQueue.create({
-          data: {
-            name: data.name,
-            description: data.description,
-            userId: data.userId,
-            status: 'DRAFT',
-            settings: data.settings || {},
-            totalItems: data.items.length,
-            estimatedCost: data.items.reduce((sum, item) => sum + (item.estimatedCost || 1), 0)
-          }
-        });
-
-        // Create queue items
-        await tx.queueItem.createMany({
-          data: data.items.map((item, index) => ({
-            queueId: queue.id,
-            url: item.url,
-            site: item.site,
-            imageId: item.imageId,
-            position: index,
-            priority: item.priority || 0,
-            status: 'PENDING',
-            estimatedCost: item.estimatedCost || 1,
-            metadata: item.metadata || {}
-          }))
-        });
-
-        return queue;
-      });
-
-      return { success: true, queue: result };
+      // TODO: Implement queue creation once downloadQueue model is added to schema
+      return { success: false, error: 'Queue functionality not yet implemented' };
     } catch (error) {
       console.error('Failed to create queue:', error);
       return {
@@ -209,7 +178,7 @@ export class QueueRepository {
     }
   }
 
-  // Get queues with filtering and pagination
+  // Get queues with filtering and pagination - Stub implementation
   async getQueues(params: {
     userId: string;
     status?: string[];
@@ -227,116 +196,26 @@ export class QueueRepository {
     totalPages: number;
     stats?: any;
   }> {
-    const page = params.page || 1;
-    const limit = Math.min(params.limit || 20, 100);
-    const offset = (page - 1) * limit;
-
-    const where: Prisma.DownloadQueueWhereInput = {
-      userId: params.userId,
-      ...(params.status && { status: { in: params.status } }),
-      ...(params.search && {
-        OR: [
-          { name: { contains: params.search, mode: 'insensitive' } },
-          { description: { contains: params.search, mode: 'insensitive' } }
-        ]
-      })
+    // TODO: Implement once downloadQueue model is added to schema
+    return {
+      queues: [],
+      total: 0,
+      page: params.page || 1,
+      totalPages: 0,
+      stats: undefined
     };
-
-    const orderBy: Prisma.DownloadQueueOrderByWithRelationInput = {};
-    if (params.sortBy) {
-      orderBy[params.sortBy as keyof Prisma.DownloadQueueOrderByWithRelationInput] = params.sortOrder || 'desc';
-    } else {
-      orderBy.createdAt = 'desc';
-    }
-
-    try {
-      const [queues, total] = await Promise.all([
-        this.db.downloadQueue.findMany({
-          where,
-          orderBy,
-          skip: offset,
-          take: limit,
-          include: {
-            items: params.includeItems ? {
-              orderBy: { position: 'asc' },
-              include: {
-                downloadResult: true
-              }
-            } : false,
-            _count: {
-              select: {
-                items: true
-              }
-            }
-          }
-        }),
-        this.db.downloadQueue.count({ where })
-      ]);
-
-      let stats = undefined;
-      if (params.includeStats) {
-        stats = await this.getQueueStats(params.userId);
-      }
-
-      return {
-        queues,
-        total,
-        page,
-        totalPages: Math.ceil(total / limit),
-        stats
-      };
-    } catch (error) {
-      console.error('Failed to get queues:', error);
-      throw error;
-    }
   }
 
-  // Get queue statistics
+  // Get queue statistics - Stub implementation
   async getQueueStats(userId: string): Promise<any> {
-    try {
-      const stats = await this.db.downloadQueue.groupBy({
-        by: ['status'],
-        where: { userId },
-        _count: { id: true },
-        _sum: {
-          totalItems: true,
-          processedItems: true,
-          estimatedCost: true,
-          actualCost: true
-        }
-      });
-
-      const itemStats = await this.db.queueItem.groupBy({
-        by: ['status'],
-        where: {
-          queue: { userId }
-        },
-        _count: { id: true }
-      });
-
-      return {
-        queues: stats.reduce((acc, stat) => {
-          acc[stat.status.toLowerCase()] = {
-            count: stat._count.id,
-            totalItems: stat._sum.totalItems || 0,
-            processedItems: stat._sum.processedItems || 0,
-            estimatedCost: stat._sum.estimatedCost || 0,
-            actualCost: stat._sum.actualCost || 0
-          };
-          return acc;
-        }, {} as Record<string, any>),
-        items: itemStats.reduce((acc, stat) => {
-          acc[stat.status.toLowerCase()] = stat._count.id;
-          return acc;
-        }, {} as Record<string, number>)
-      };
-    } catch (error) {
-      console.error('Failed to get queue stats:', error);
-      throw error;
-    }
+    // TODO: Implement once downloadQueue and queueItem models are added to schema
+    return {
+      queues: {},
+      items: {}
+    };
   }
 
-  // Update queue with optimistic locking
+  // Update queue with optimistic locking - Stub implementation
   async updateQueue(
     queueId: string,
     userId: string,
@@ -349,81 +228,17 @@ export class QueueRepository {
     }>,
     version?: number
   ): Promise<{ success: boolean; queue?: any; error?: string }> {
-    try {
-      const result = await this.db.$transaction(async (tx) => {
-        // Check current version for optimistic locking
-        if (version !== undefined) {
-          const current = await tx.downloadQueue.findUnique({
-            where: { id: queueId, userId },
-            select: { version: true }
-          });
-
-          if (!current || current.version !== version) {
-            throw new Error('Queue was modified by another process');
-          }
-        }
-
-        // Update queue
-        const queue = await tx.downloadQueue.update({
-          where: { id: queueId, userId },
-          data: {
-            ...updates,
-            version: { increment: 1 },
-            updatedAt: new Date()
-          },
-          include: {
-            items: {
-              orderBy: { position: 'asc' }
-            },
-            _count: {
-              select: { items: true }
-            }
-          }
-        });
-
-        return queue;
-      });
-
-      return { success: true, queue: result };
-    } catch (error) {
-      console.error('Failed to update queue:', error);
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Unknown error'
-      };
-    }
+    // TODO: Implement once downloadQueue model is added to schema
+    return { success: false, error: 'Queue functionality not yet implemented' };
   }
 
-  // Delete queue with cascade
+  // Delete queue with cascade - Stub implementation
   async deleteQueue(queueId: string, userId: string): Promise<{ success: boolean; error?: string }> {
-    try {
-      await this.db.$transaction(async (tx) => {
-        // Delete related data first
-        await tx.queueItem.deleteMany({
-          where: { queueId }
-        });
-
-        await tx.downloadResult.deleteMany({
-          where: { queueId }
-        });
-
-        // Delete queue
-        await tx.downloadQueue.delete({
-          where: { id: queueId, userId }
-        });
-      });
-
-      return { success: true };
-    } catch (error) {
-      console.error('Failed to delete queue:', error);
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Unknown error'
-      };
-    }
+    // TODO: Implement once downloadQueue and queueItem models are added to schema
+    return { success: false, error: 'Queue functionality not yet implemented' };
   }
 
-  // Bulk queue operations
+  // Bulk queue operations - Stub implementation
   async bulkUpdateQueues(
     queueIds: string[],
     userId: string,
@@ -433,41 +248,8 @@ export class QueueRepository {
       settings: any;
     }>
   ): Promise<{ success: boolean; updated: number; errors: any[] }> {
-    const errors: any[] = [];
-    let updated = 0;
-
-    try {
-      await this.db.$transaction(async (tx) => {
-        for (const queueId of queueIds) {
-          try {
-            await tx.downloadQueue.update({
-              where: { id: queueId, userId },
-              data: {
-                ...updates,
-                updatedAt: new Date()
-              }
-            });
-            updated++;
-          } catch (error) {
-            errors.push({
-              queueId,
-              error: error instanceof Error ? error.message : 'Unknown error'
-            });
-          }
-        }
-      });
-
-      return { success: true, updated, errors };
-    } catch (error) {
-      console.error('Bulk queue update failed:', error);
-      return {
-        success: false,
-        updated,
-        errors: [{
-          error: error instanceof Error ? error.message : 'Transaction failed'
-        }]
-      };
-    }
+    // TODO: Implement once downloadQueue model is added to schema
+    return { success: false, updated: 0, errors: [{ error: 'Queue functionality not yet implemented' }] };
   }
 }
 
@@ -479,7 +261,7 @@ export class QueueItemRepository {
     this.db = dbClient || DatabaseClient.getInstance().client;
   }
 
-  // Add items to queue
+  // Add items to queue - Stub implementation
   async addItems(
     queueId: string,
     items: Array<{
@@ -491,147 +273,33 @@ export class QueueItemRepository {
       metadata?: any;
     }>
   ): Promise<{ success: boolean; items?: any[]; error?: string }> {
-    try {
-      const result = await this.db.$transaction(async (tx) => {
-        // Get current max position
-        const maxPosition = await tx.queueItem.aggregate({
-          where: { queueId },
-          _max: { position: true }
-        });
-
-        const startPosition = (maxPosition._max.position || -1) + 1;
-
-        // Create items
-        const createdItems = await Promise.all(
-          items.map(async (item, index) => {
-            return tx.queueItem.create({
-              data: {
-                queueId,
-                url: item.url,
-                site: item.site,
-                imageId: item.imageId,
-                position: startPosition + index,
-                priority: item.priority || 0,
-                status: 'PENDING',
-                estimatedCost: item.estimatedCost || 1,
-                metadata: item.metadata || {}
-              }
-            });
-          })
-        );
-
-        // Update queue totals
-        await tx.downloadQueue.update({
-          where: { id: queueId },
-          data: {
-            totalItems: { increment: items.length },
-            estimatedCost: {
-              increment: items.reduce((sum, item) => sum + (item.estimatedCost || 1), 0)
-            },
-            updatedAt: new Date()
-          }
-        });
-
-        return createdItems;
-      });
-
-      return { success: true, items: result };
-    } catch (error) {
-      console.error('Failed to add items to queue:', error);
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Unknown error'
-      };
-    }
+    // TODO: Implement once queueItem and downloadQueue models are added to schema
+    return { success: false, error: 'Queue functionality not yet implemented' };
   }
 
-  // Update item status
+  // Update item status - Stub implementation
   async updateItemStatus(
     itemId: string,
     status: string,
     metadata?: any
   ): Promise<{ success: boolean; item?: any; error?: string }> {
-    try {
-      const item = await this.db.queueItem.update({
-        where: { id: itemId },
-        data: {
-          status,
-          ...(metadata && { metadata }),
-          updatedAt: new Date(),
-          ...(status === 'PROCESSING' && { startedAt: new Date() }),
-          ...(status === 'COMPLETED' && { completedAt: new Date() }),
-          ...(status === 'FAILED' && { failedAt: new Date() })
-        }
-      });
-
-      // Update queue progress
-      await this.updateQueueProgress(item.queueId);
-
-      return { success: true, item };
-    } catch (error) {
-      console.error('Failed to update item status:', error);
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Unknown error'
-      };
-    }
+    // TODO: Implement once queueItem model is added to schema
+    return { success: false, error: 'Queue functionality not yet implemented' };
   }
 
-  // Reorder queue items
+  // Reorder queue items - Stub implementation
   async reorderItems(
     queueId: string,
     itemOrders: Array<{ itemId: string; position: number }>
   ): Promise<{ success: boolean; error?: string }> {
-    try {
-      await this.db.$transaction(async (tx) => {
-        for (const { itemId, position } of itemOrders) {
-          await tx.queueItem.update({
-            where: { id: itemId, queueId },
-            data: { position }
-          });
-        }
-      });
-
-      return { success: true };
-    } catch (error) {
-      console.error('Failed to reorder items:', error);
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Unknown error'
-      };
-    }
+    // TODO: Implement once queueItem model is added to schema
+    return { success: false, error: 'Queue functionality not yet implemented' };
   }
 
-  // Update queue progress based on item statuses
+  // Update queue progress based on item statuses - Stub implementation
   private async updateQueueProgress(queueId: string): Promise<void> {
-    try {
-      const stats = await this.db.queueItem.groupBy({
-        by: ['status'],
-        where: { queueId },
-        _count: { id: true }
-      });
-
-      const statusCounts = stats.reduce((acc, stat) => {
-        acc[stat.status] = stat._count.id;
-        return acc;
-      }, {} as Record<string, number>);
-
-      const processedItems = (statusCounts.COMPLETED || 0) + (statusCounts.FAILED || 0);
-      const totalItems = Object.values(statusCounts).reduce((sum, count) => sum + count, 0);
-      const progress = totalItems > 0 ? Math.round((processedItems / totalItems) * 100) : 0;
-
-      await this.db.downloadQueue.update({
-        where: { id: queueId },
-        data: {
-          processedItems,
-          progress,
-          status: progress === 100 ? 'COMPLETED' : 
-                  processedItems > 0 ? 'PROCESSING' : 'PENDING'
-        }
-      });
-    } catch (error) {
-      console.error('Failed to update queue progress:', error);
-    }
+    // TODO: Implement once queueItem and downloadQueue models are added to schema
+    console.log('Queue progress update not implemented yet');
   }
 }
 
@@ -643,7 +311,7 @@ export class DownloadResultRepository {
     this.db = dbClient || DatabaseClient.getInstance().client;
   }
 
-  // Create download result
+  // Create download result - Uses Download model (closest match)
   async createResult(data: {
     queueId: string;
     itemId: string;
@@ -656,20 +324,18 @@ export class DownloadResultRepository {
     aiAnalysis?: any;
   }): Promise<{ success: boolean; result?: any; error?: string }> {
     try {
-      const result = await this.db.downloadResult.create({
+      // Note: Using Download model since DownloadResult doesn't exist in schema
+      // Some fields may not map perfectly to the actual Download model
+      const result = await this.db.download.create({
         data: {
-          queueId: data.queueId,
-          itemId: data.itemId,
           userId: data.userId,
-          url: data.url,
-          downloadUrl: data.downloadUrl,
+          source: data.url, // Map url to source
+          imageId: data.itemId, // Map itemId to imageId 
+          url: data.downloadUrl,
           fileName: this.generateFileName(data.url, data.format),
-          fileSize: data.fileSize,
-          format: data.format,
+          fileSize: data.fileSize?.toString(),
           status: 'COMPLETED',
-          metadata: data.metadata || {},
-          aiAnalysis: data.aiAnalysis,
-          downloadedAt: new Date()
+          creditUsed: 1
         }
       });
 
@@ -683,7 +349,7 @@ export class DownloadResultRepository {
     }
   }
 
-  // Get download results with filtering
+  // Get download results with filtering - Uses Download model
   async getResults(params: {
     userId: string;
     queueId?: string;
@@ -703,48 +369,32 @@ export class DownloadResultRepository {
     const limit = Math.min(params.limit || 20, 100);
     const offset = (page - 1) * limit;
 
-    const where: Prisma.DownloadResultWhereInput = {
+    const where: Prisma.DownloadWhereInput = {
       userId: params.userId,
-      ...(params.queueId && { queueId: params.queueId }),
       ...(params.search && {
         OR: [
           { fileName: { contains: params.search, mode: 'insensitive' } },
-          { url: { contains: params.search, mode: 'insensitive' } }
+          { url: { contains: params.search, mode: 'insensitive' } },
+          { source: { contains: params.search, mode: 'insensitive' } }
         ]
       }),
       ...(params.dateFrom && {
-        downloadedAt: { gte: params.dateFrom }
+        createdAt: { gte: params.dateFrom }
       }),
       ...(params.dateTo && {
-        downloadedAt: { lte: params.dateTo }
-      }),
-      ...(params.format && { format: { in: params.format } })
+        createdAt: { lte: params.dateTo }
+      })
     };
 
     try {
       const [results, total] = await Promise.all([
-        this.db.downloadResult.findMany({
+        this.db.download.findMany({
           where,
-          orderBy: { downloadedAt: 'desc' },
+          orderBy: { createdAt: 'desc' },
           skip: offset,
-          take: limit,
-          include: {
-            queue: {
-              select: {
-                name: true,
-                status: true
-              }
-            },
-            item: {
-              select: {
-                site: true,
-                imageId: true,
-                priority: true
-              }
-            }
-          }
+          take: limit
         }),
-        this.db.downloadResult.count({ where })
+        this.db.download.count({ where })
       ]);
 
       return {
@@ -793,10 +443,18 @@ export class UserRepository {
       const user = await this.db.user.findUnique({
         where: { id: userId },
         include: {
-          credits: true,
-          subscription: true,
-          usageStats: true,
-          securitySettings: true
+          creditTransactions: {
+            take: 10,
+            orderBy: { createdAt: 'desc' }
+          },
+          plan: true,
+          userSubscriptions: {
+            where: {
+              endDate: { gte: new Date() }
+            },
+            take: 1,
+            orderBy: { createdAt: 'desc' }
+          }
         }
       });
 
@@ -818,31 +476,26 @@ export class UserRepository {
     try {
       const result = await this.db.$transaction(async (tx) => {
         const user = await tx.user.findUnique({
-          where: { id: userId },
-          include: { credits: true }
+          where: { id: userId }
         });
 
         if (!user) {
           throw new Error('User not found');
         }
 
-        const currentCredits = user.credits?.balance || 0;
+        const currentCredits = user.credits || 0;
         const newBalance = operation === 'ADD' ? 
           currentCredits + amount : 
           Math.max(0, currentCredits - amount);
 
-        // Update or create credits record
-        await tx.userCredits.upsert({
-          where: { userId },
-          update: { 
-            balance: newBalance,
-            updatedAt: new Date()
-          },
-          create: {
-            userId,
-            balance: newBalance,
-            totalEarned: operation === 'ADD' ? amount : 0,
-            totalSpent: operation === 'SUBTRACT' ? amount : 0
+        // Update user credits directly
+        await tx.user.update({
+          where: { id: userId },
+          data: {
+            credits: newBalance,
+            totalCreditsUsed: operation === 'SUBTRACT' ? 
+              user.totalCreditsUsed + amount : 
+              user.totalCreditsUsed
           }
         });
 
@@ -851,11 +504,8 @@ export class UserRepository {
           data: {
             userId,
             amount,
-            type: operation,
-            reason,
-            balanceBefore: currentCredits,
-            balanceAfter: newBalance,
-            metadata: metadata || {}
+            type: operation === 'ADD' ? 'EARNED' : 'SPENT',
+            description: reason
           }
         });
 
@@ -878,7 +528,7 @@ export class UserRepository {
     params: {
       page?: number;
       limit?: number;
-      activityType?: string[];
+      activityType?: ('LOGIN' | 'LOGOUT' | 'DOWNLOAD_START' | 'DOWNLOAD_COMPLETE' | 'API_ACCESS')[];
       dateFrom?: Date;
       dateTo?: Date;
     } = {}
@@ -931,7 +581,7 @@ export class AnalyticsRepository {
     this.db = dbClient || DatabaseClient.getInstance().client;
   }
 
-  // Get download analytics
+  // Get download analytics - Partially functional (queue data stubbed)
   async getDownloadAnalytics(
     userId: string,
     timeframe: '24h' | '7d' | '30d' | '90d' = '7d'
@@ -946,32 +596,15 @@ export class AnalyticsRepository {
     const startDate = new Date(Date.now() - timeframeMap[timeframe]);
 
     try {
-      const [downloads, queues, credits, siteStats] = await Promise.all([
-        // Download trends
-        this.db.downloadResult.groupBy({
-          by: ['downloadedAt'],
-          where: {
-            userId,
-            downloadedAt: { gte: startDate }
-          },
-          _count: { id: true },
-          _sum: { fileSize: true }
-        }),
-
-        // Queue statistics
-        this.db.downloadQueue.findMany({
+      const [downloads, credits] = await Promise.all([
+        // Download trends (using Download model)
+        this.db.download.groupBy({
+          by: ['createdAt'],
           where: {
             userId,
             createdAt: { gte: startDate }
           },
-          select: {
-            status: true,
-            totalItems: true,
-            processedItems: true,
-            estimatedCost: true,
-            actualCost: true,
-            createdAt: true
-          }
+          _count: { id: true }
         }),
 
         // Credit usage
@@ -982,45 +615,30 @@ export class AnalyticsRepository {
             createdAt: { gte: startDate }
           },
           _sum: { amount: true }
-        }),
-
-        // Site popularity
-        this.db.queueItem.groupBy({
-          by: ['site'],
-          where: {
-            queue: { userId },
-            createdAt: { gte: startDate }
-          },
-          _count: { id: true },
-          orderBy: { _count: { id: 'desc' } },
-          take: 10
         })
       ]);
 
       return {
         downloads: {
           total: downloads.reduce((sum, d) => sum + d._count.id, 0),
-          totalSize: downloads.reduce((sum, d) => sum + (d._sum.fileSize || 0), 0),
+          totalSize: 0, // fileSize not available in Download model
           trends: downloads
         },
         queues: {
-          total: queues.length,
-          completed: queues.filter(q => q.status === 'COMPLETED').length,
-          processing: queues.filter(q => q.status === 'PROCESSING').length,
-          failed: queues.filter(q => q.status === 'FAILED').length
+          total: 0,
+          completed: 0,
+          processing: 0,
+          failed: 0
         },
         credits: {
           spent: credits
-            .filter(c => c.type === 'SUBTRACT')
+            .filter(c => c.type === 'SPENT')
             .reduce((sum, c) => sum + (c._sum.amount || 0), 0),
           earned: credits
-            .filter(c => c.type === 'ADD')
+            .filter(c => c.type === 'EARNED')
             .reduce((sum, c) => sum + (c._sum.amount || 0), 0)
         },
-        popularSites: siteStats.map(s => ({
-          site: s.site,
-          count: s._count.id
-        }))
+        popularSites: []
       };
     } catch (error) {
       console.error('Failed to get download analytics:', error);
@@ -1066,10 +684,10 @@ export class AnalyticsRepository {
         }),
 
         // Throughput metrics
-        this.db.downloadResult.groupBy({
-          by: ['downloadedAt'],
+        this.db.download.groupBy({
+          by: ['createdAt'],
           where: {
-            downloadedAt: { gte: startDate }
+            createdAt: { gte: startDate }
           },
           _count: { id: true }
         })

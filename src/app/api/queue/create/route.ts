@@ -16,109 +16,58 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const body = await request.json();
-    const { name, description, settings, items, priority = 'normal' } = body;
-
-    // Validate input
-    if (!name || !items || !Array.isArray(items)) {
-      return NextResponse.json(
-        { success: false, message: 'Missing required fields: name, items' },
-        { status: 400 }
-      );
-    }
-
-    // Limit check
-    if (items.length > 50) {
-      return NextResponse.json(
-        { success: false, message: 'Maximum 50 items allowed per queue' },
-        { status: 400 }
-      );
-    }
-
-    // Create queue with transaction
-    const result = await prisma.$transaction(async (tx) => {
-      // Create the queue
-      const queue = await tx.downloadQueues.create({
-        data: {
-          userId: session.user.id,
-          name,
-          description: description || '',
-          priority: priority === 'high' ? 1 : priority === 'low' ? -1 : 0,
-          status: 'pending',
-          settings: settings || {
-            autoRetry: true,
-            maxRetries: 3,
-            retryDelay: 2,
-            batchSize: 5,
-            pauseOnError: false,
-            notifyOnComplete: true,
-            autoOrganize: false,
-            costOptimization: true
-          },
-          metadata: {
-            createdFrom: 'downloads_page',
-            itemCount: items.length,
-            estimatedTotalCost: items.reduce((sum: number, item: any) => sum + (item.estimatedCost || 1), 0)
-          }
-        }
-      });
-
-      // Create queue items
-      const queueItems = await Promise.all(
-        items.map((item: any, index: number) => 
-          tx.queueItems.create({
-            data: {
-              queueId: queue.id,
-              url: item.url,
-              site: item.site,
-              imageId: item.imageId,
-              priority: item.priority || index,
-              status: 'pending',
-              retryCount: 0,
-              maxRetries: settings?.maxRetries || 3,
-              estimatedCost: item.estimatedCost || 1,
-              metadata: item.metadata || {}
-            }
-          })
-        )
-      );
-
-      return { queue, items: queueItems };
-    });
-
-    // Log activity
-    await prisma.userActivity.create({
-      data: {
-        userId: session.user.id,
-        activityType: 'queue_create',
-        resourceType: 'queue',
-        resourceId: result.queue.id,
-        metadata: {
-          queueName: name,
-          itemCount: items.length,
-          estimatedCost: result.queue.metadata.estimatedTotalCost
-        },
-        ipAddress: request.ip || '',
-        userAgent: request.headers.get('user-agent') || ''
-      }
-    });
-
+    // Queue functionality is not yet implemented in the database schema
+    // Return a placeholder response for now
     return NextResponse.json({
-      success: true,
-      data: {
-        ...result.queue,
-        items: result.items
-      },
-      message: 'Queue created successfully'
-    });
+      success: false,
+      message: 'Queue functionality is not yet implemented. Please use direct downloads instead.',
+      error: 'FEATURE_NOT_IMPLEMENTED'
+    }, { status: 501 });
+
+    /* TODO: Implement queue functionality
+     * This requires adding DownloadQueue and QueueItem models to the Prisma schema
+     * 
+     * Example models needed:
+     * model DownloadQueue {
+     *   id String @id @default(cuid())
+     *   userId String
+     *   name String
+     *   description String?
+     *   priority Int @default(0)
+     *   status String
+     *   settings Json?
+     *   metadata Json?
+     *   createdAt DateTime @default(now())
+     *   updatedAt DateTime @updatedAt
+     *   user User @relation(fields: [userId], references: [id])
+     *   items QueueItem[]
+     * }
+     * 
+     * model QueueItem {
+     *   id String @id @default(cuid())
+     *   queueId String
+     *   url String
+     *   site String
+     *   imageId String
+     *   priority Int @default(0)
+     *   status String
+     *   retryCount Int @default(0)
+     *   maxRetries Int @default(3)
+     *   estimatedCost Int @default(1)
+     *   metadata Json?
+     *   createdAt DateTime @default(now())
+     *   updatedAt DateTime @updatedAt
+     *   queue DownloadQueue @relation(fields: [queueId], references: [id])
+     * }
+     */
 
   } catch (error) {
-    console.error('Error creating queue:', error);
+    console.error('Error in queue create:', error);
     return NextResponse.json(
       { 
         success: false, 
-        message: 'Failed to create queue',
-        errors: [error instanceof Error ? error.message : 'Unknown error']
+        message: 'Failed to process queue request',
+        error: 'INTERNAL_ERROR'
       },
       { status: 500 }
     );

@@ -154,7 +154,8 @@ export async function POST(request: NextRequest) {
       return response;
     }
     
-    const { url, source: provider, imageId, selectedPlan } = downloadValidation.data;
+    const validatedData = downloadValidation.data!;
+    const { url, source: provider, imageId, selectedPlan } = validatedData;
     
     // Log only in development
     if (process.env.NODE_ENV === 'development') {

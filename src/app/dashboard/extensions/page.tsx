@@ -8,7 +8,6 @@ import DashboardLayout from '@/components/dashboard/DashboardLayout';
 import {
   Download,
   Chrome,
-  Firefox,
   Globe,
   Shield,
   Zap,

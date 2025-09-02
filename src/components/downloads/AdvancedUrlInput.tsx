@@ -110,7 +110,7 @@ export default function AdvancedUrlInput({
       const validUrls = urls.filter(url => url && url.includes('http'));
       if (validUrls.length === 0) return;
       
-      const newHistory = [...new Set([...validUrls, ...urlHistory])].slice(0, 20);
+      const newHistory = Array.from(new Set([...validUrls, ...urlHistory])).slice(0, 20);
       setUrlHistory(newHistory);
       localStorage.setItem('dmosmm_url_history', JSON.stringify(newHistory));
     } catch (error) {

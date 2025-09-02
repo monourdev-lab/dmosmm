@@ -1,13 +1,104 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Progress } from '@/components/ui/progress';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { Separator } from '@/components/ui/separator';
-import { Switch } from '@/components/ui/switch';
+// Custom UI Components
+const Card: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className = "" }) => (
+  <div className={`bg-white rounded-lg border shadow-sm ${className}`}>
+    {children}
+  </div>
+);
+
+const CardHeader: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className = "" }) => (
+  <div className={`p-4 pb-0 ${className}`}>{children}</div>
+);
+
+const CardContent: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className = "" }) => (
+  <div className={`p-4 ${className}`}>{children}</div>
+);
+
+const CardTitle: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className = "" }) => (
+  <h3 className={`text-lg font-semibold ${className}`}>{children}</h3>
+);
+
+const Button: React.FC<{ 
+  children: React.ReactNode; 
+  variant?: 'default' | 'outline' | 'ghost' | 'destructive'; 
+  size?: 'sm' | 'md' | 'lg';
+  onClick?: () => void;
+  className?: string;
+  disabled?: boolean;
+}> = ({ children, variant = 'default', size = 'md', onClick, className = "", disabled = false }) => {
+  const variantClasses = {
+    default: 'bg-blue-600 text-white hover:bg-blue-700',
+    outline: 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50',
+    ghost: 'text-gray-700 hover:bg-gray-100',
+    destructive: 'bg-red-600 text-white hover:bg-red-700'
+  };
+  
+  const sizeClasses = {
+    sm: 'px-3 py-1.5 text-sm',
+    md: 'px-4 py-2',
+    lg: 'px-6 py-3 text-lg'
+  };
+  
+  return (
+    <button 
+      onClick={onClick}
+      disabled={disabled}
+      className={`inline-flex items-center rounded-md font-medium transition-colors ${variantClasses[variant]} ${sizeClasses[size]} ${disabled ? 'opacity-50 cursor-not-allowed' : ''} ${className}`}
+    >
+      {children}
+    </button>
+  );
+};
+
+const Badge: React.FC<{ 
+  children: React.ReactNode; 
+  variant?: 'default' | 'destructive' | 'secondary'; 
+  className?: string 
+}> = ({ children, variant = 'default', className = "" }) => {
+  const variantClasses = {
+    default: 'bg-blue-100 text-blue-800',
+    destructive: 'bg-red-100 text-red-800',
+    secondary: 'bg-gray-100 text-gray-800'
+  };
+  
+  return (
+    <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${variantClasses[variant]} ${className}`}>
+      {children}
+    </span>
+  );
+};
+
+const Progress: React.FC<{ value: number; className?: string }> = ({ value, className = "" }) => (
+  <div className={`w-full bg-gray-200 rounded-full ${className}`}>
+    <div 
+      className="bg-blue-600 h-full rounded-full transition-all duration-300" 
+      style={{ width: `${Math.min(100, Math.max(0, value))}%` }}
+    />
+  </div>
+);
+
+const ScrollArea: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className = "" }) => (
+  <div className={`overflow-auto ${className}`}>{children}</div>
+);
+
+const Separator: React.FC<{ className?: string }> = ({ className = "" }) => (
+  <div className={`h-px bg-gray-200 ${className}`} />
+);
+
+const Switch: React.FC<{ 
+  checked: boolean; 
+  onCheckedChange: (checked: boolean) => void;
+  className?: string;
+}> = ({ checked, onCheckedChange, className = "" }) => (
+  <button
+    onClick={() => onCheckedChange(!checked)}
+    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${checked ? 'bg-blue-600' : 'bg-gray-200'} ${className}`}
+  >
+    <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${checked ? 'translate-x-6' : 'translate-x-1'}`} />
+  </button>
+);
 import { useQueue, useQueueNotifications, QueueNotification } from '@/contexts/QueueContext';
 import {
   Bell, BellRing, X, Check, CheckCircle, XCircle, AlertTriangle,
@@ -185,6 +276,7 @@ const QueueNotifications: React.FC = () => {
         type: 'warning',
         title: 'معدل فشل مرتفع',
         message: `${queueStats.failed} عنصر فشل في التحميل. تحقق من الروابط والاتصال.`,
+        read: false,
       });
     }
 
@@ -193,6 +285,7 @@ const QueueNotifications: React.FC = () => {
         type: 'info',
         title: 'طابور كبير',
         message: `لديك ${queueStats.pending} عنصر في الانتظار. فكر في استخدام الجدولة الذكية.`,
+        read: false,
       });
     }
 
@@ -201,6 +294,7 @@ const QueueNotifications: React.FC = () => {
         type: 'info',
         title: 'الطابور متوقف',
         message: 'التحميل متوقف. اضغط على بدء لاستكمال التحميلات.',
+        read: false,
         actions: [
           {
             label: 'بدء التحميل',

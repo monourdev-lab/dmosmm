@@ -592,6 +592,10 @@ export const rateLimitConfigs = {
     windowMs: process.env.NODE_ENV === 'development' ? 30 * 1000 : 60 * 1000, 
     maxRequests: process.env.NODE_ENV === 'development' ? 100 : 30 
   }, // Dev: 100 per 30 seconds, Prod: 30 per minute
+  stockInfo: { 
+    windowMs: process.env.NODE_ENV === 'development' ? 30 * 1000 : 60 * 1000, 
+    maxRequests: process.env.NODE_ENV === 'development' ? 60 : 20 
+  }, // Dev: 60 per 30 seconds, Prod: 20 per minute
   dashboard: { 
     windowMs: process.env.NODE_ENV === 'development' ? 30 * 1000 : 60 * 1000, 
     maxRequests: process.env.NODE_ENV === 'development' ? 60 : 20 

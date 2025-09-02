@@ -11,7 +11,7 @@ export async function POST(request: NextRequest) {
     // Validate input
     if (!token || typeof token !== 'string') {
       await logEvent(
-        SecurityEventType.CSP_VIOLATION,
+        SecurityEventType.MALICIOUS_REQUEST,
         SecuritySeverity.MEDIUM,
         { reason: 'Invalid CAPTCHA token format', provider },
         request
@@ -46,10 +46,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Log verification attempt
+    // Log verification attempt  
     await logEvent(
-      SecurityEventType.LOGIN_ATTEMPT,
-      SecuritySeverity.INFO,
+      SecurityEventType.API_ABUSE, // Use existing enum value
+      SecuritySeverity.LOW,
       { 
         type: 'captcha_verification',
         provider: sanitizedProvider,
@@ -67,7 +67,7 @@ export async function POST(request: NextRequest) {
         // Log successful verification
         await logEvent(
           SecurityEventType.LOGIN_SUCCESS,
-          SecuritySeverity.INFO,
+          SecuritySeverity.LOW,
           { 
             type: 'captcha_verified',
             provider: sanitizedProvider,
@@ -98,7 +98,7 @@ export async function POST(request: NextRequest) {
       } else {
         // Log failed verification
         await logEvent(
-          SecurityEventType.LOGIN_FAILURE,
+          SecurityEventType.LOGIN_FAILED,
           SecuritySeverity.MEDIUM,
           { 
             type: 'captcha_failed',
@@ -124,7 +124,7 @@ export async function POST(request: NextRequest) {
     } catch (verificationError) {
       // Log verification service error
       await logEvent(
-        SecurityEventType.VULNERABILITY_DETECTED,
+        SecurityEventType.API_ABUSE,
         SecuritySeverity.HIGH,
         { 
           type: 'captcha_service_error',

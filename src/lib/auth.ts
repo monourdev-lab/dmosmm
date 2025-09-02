@@ -72,7 +72,7 @@ export const authOptions: NextAuthOptions = {
             status: user.status,
           };
         } catch (error) {
-          console.log('❌ Auth error:', error.message);
+          console.log('❌ Auth error:', error instanceof Error ? error.message : 'Unknown error');
           throw error;
         }
       },

@@ -66,7 +66,8 @@ export function validateCsrfToken(
  */
 function cleanupExpiredTokens(): void {
   const now = Date.now();
-  for (const [sessionId, data] of csrfTokens.entries()) {
+  const entries = Array.from(csrfTokens.entries());
+  for (const [sessionId, data] of entries) {
     if (now > data.expiresAt || data.used) {
       csrfTokens.delete(sessionId);
     }

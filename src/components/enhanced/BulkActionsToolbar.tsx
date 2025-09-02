@@ -56,7 +56,7 @@ export default function BulkActionsToolbar({
 
   const actionConfigs: Record<BulkAction, {
     action: BulkAction;
-    icon: React.ComponentType<{ size: number }>;
+    icon: any;
     label: string;
     description: string;
     color: string;

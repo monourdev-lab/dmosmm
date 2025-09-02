@@ -15,6 +15,11 @@ import {
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   
+  // Debug logging for development
+  if (process.env.NODE_ENV === 'development') {
+    console.log(`🔍 Middleware called for: ${pathname}`);
+  }
+  
   // 1. HTTPS enforcement (in production)
   if (process.env.NODE_ENV === 'production') {
     const httpsResponse = enforceHTTPS(request);

@@ -1,0 +1,76 @@
+// Add these models to your main schema.prisma file
+
+model FileAccessLog {
+  id          String   @id @default(cuid())
+  userId      String
+  fileId      String?
+  imageId     String?
+  source      String?
+  action      String   // VIEW, DOWNLOAD, REDOWNLOAD, PREVIEW, LIST
+  ipAddress   String
+  userAgent   String?
+  sessionId   String?
+  metadata    String?  // JSON string for additional data
+  success     Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId, createdAt])
+  @@index([action, createdAt])
+  @@index([ipAddress, createdAt])
+}
+
+model SecurityEvent {
+  id          String    @id @default(cuid())
+  type        String    // RATE_LIMIT_EXCEEDED, INVALID_INPUT, SUSPICIOUS_ACTIVITY, etc.
+  severity    String    // LOW, MEDIUM, HIGH, CRITICAL
+  userEmail   String?
+  userId      String?
+  ipAddress   String
+  userAgent   String?
+  endpoint    String?
+  details     String?   // JSON string
+  resolved    Boolean   @default(false)
+  resolvedAt  DateTime?
+  resolvedBy  String?
+  timestamp   DateTime  @default(now())
+  
+  user        User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  
+  @@index([severity, timestamp])
+  @@index([type, timestamp])
+  @@index([resolved])
+}
+
+model FileAccessRateLimit {
+  id          String   @id @default(cuid())
+  userId      String
+  identifier  String   // combination of userId and action type
+  count       Int      @default(1)
+  windowStart DateTime
+  windowEnd   DateTime
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@unique([identifier, windowStart])
+  @@index([userId, windowEnd])
+  @@index([identifier, windowEnd])
+}
+
+model CsrfToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  sessionId String?
+  used      Boolean  @default(false)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([token, expiresAt])
+  @@index([userId, expiresAt])
+}

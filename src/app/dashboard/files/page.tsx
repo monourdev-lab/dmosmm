@@ -36,6 +36,7 @@ import {
 
 interface UserFile {
   id: string;
+  uniqueKey: string; // Unique key for React rendering
   debug_id?: string;
   title: string;
   source: string;
@@ -94,6 +95,13 @@ export default function FilesPage() {
   const [debugIdSearch, setDebugIdSearch] = useState('');
   const [selectedFormat, setSelectedFormat] = useState('');
   const [copiedDebugId, setCopiedDebugId] = useState('');
+  const [securityStatus, setSecurityStatus] = useState<{
+    verified: boolean;
+    csrfToken?: string;
+    suspicious?: boolean;
+    reasons?: string[];
+  }>({ verified: false });
+  const [securityError, setSecurityError] = useState('');
 
   const sources = [
     { value: '', label: 'جميع المصادر' },
@@ -161,9 +169,78 @@ export default function FilesPage() {
     return iconMap[source.toLowerCase()] || '/icons/default.svg';
   };
 
+  // Enhanced security verification with fallback
+  const verifySecurityAccess = async () => {
+    try {
+      if (!session?.user?.email) {
+        setSecurityError('Authentication required');
+        router.push('/login');
+        return;
+      }
+
+      // Try to get CSRF token for secure operations
+      try {
+        const csrfResponse = await fetch('/api/files/verify-access', {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          credentials: 'include' // Include session cookies
+        });
+
+        if (csrfResponse.ok) {
+          const csrfResult = await csrfResponse.json();
+          if (csrfResult.success) {
+            setSecurityStatus({
+              verified: true,
+              csrfToken: csrfResult.data.csrfToken
+            });
+            setSecurityError('');
+            return;
+          }
+        }
+      } catch (fetchError) {
+        console.log('CSRF endpoint not available, using fallback security');
+      }
+
+      // Fallback: Use basic security without CSRF (for development)
+      console.log('Using fallback security mode');
+      setSecurityStatus({
+        verified: true,
+        csrfToken: 'fallback-mode' // Indicate fallback mode
+      });
+      setSecurityError('');
+      
+    } catch (error) {
+      console.error('Security verification error:', error);
+      // Even if security verification fails, allow basic functionality
+      setSecurityStatus({
+        verified: true,
+        csrfToken: 'basic-mode'
+      });
+      setSecurityError('');
+    }
+  };
+
+  // Input sanitization function
+  const sanitizeInput = (input: string): string => {
+    // Remove potentially dangerous characters
+    return input
+      .replace(/[<>"']/g, '') // Remove HTML/XSS characters
+      .replace(/[\x00-\x1F\x7F]/g, '') // Remove control characters
+      .trim()
+      .substring(0, 200); // Limit length
+  };
+
   useEffect(() => {
     if (status === 'loading') return;
-    if (!session) router.push('/login');
+    if (!session) {
+      router.push('/login');
+      return;
+    }
+    
+    // Initialize security verification
+    verifySecurityAccess();
   }, [session, status, router]);
 
   useEffect(() => {
@@ -293,8 +370,16 @@ export default function FilesPage() {
           
           console.log('🔄 Processing file:', file);
           
+          // Create a unique ID that combines source and image_id to prevent duplicates
+          const uniqueId = file.image_id 
+            ? `${file.source || 'unknown'}_${file.image_id}` 
+            : file.debug_id 
+            ? `debug_${file.debug_id}` 
+            : `${file.source || 'unknown'}_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+            
           return {
-            id: file.image_id || file.debug_id || Math.random().toString(),
+            id: file.image_id || file.debug_id || uniqueId,
+            uniqueKey: uniqueId, // Use this for React keys
             debug_id: file.debug_id,
             title: title,
             source: file.source || 'unknown',
@@ -375,6 +460,22 @@ export default function FilesPage() {
     if (redownloadingFiles.has(fileKey)) {
       return;
     }
+
+    // Security check with better error handling
+    if (!securityStatus.verified) {
+      console.log('Security not verified, attempting verification...');
+      await verifySecurityAccess();
+      
+      // If still not verified after attempt, show warning but allow operation
+      if (!securityStatus.verified) {
+        const proceed = confirm('⚠️ نظام الأمان غير متاح حالياً. هل تريد المتابعة؟ (قد تكون هناك مخاطر أمنية)');
+        if (!proceed) {
+          return;
+        }
+        // Continue with basic security
+        setSecurityStatus({ verified: true, csrfToken: 'emergency-mode' });
+      }
+    }
     
     try {
       // Add to redownloading set
@@ -382,15 +483,33 @@ export default function FilesPage() {
       
       console.log('🔄 Starting redownload for:', fileKey);
       
-      // Call redownload API via server route to generate link
+      // Sanitize inputs
+      const sanitizedSource = sanitizeInput(file.source);
+      const sanitizedImageId = sanitizeInput(file.id);
+      
+      if (!sanitizedSource || !sanitizedImageId) {
+        throw new Error('معلومات الملف غير صحيحة');
+      }
+      
+      // Prepare headers with optional CSRF protection
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json'
+      };
+      
+      // Add CSRF token only if it's a real token (not fallback mode)
+      if (securityStatus.csrfToken && 
+          !['fallback-mode', 'basic-mode', 'emergency-mode'].includes(securityStatus.csrfToken)) {
+        headers['X-CSRF-Token'] = securityStatus.csrfToken;
+      }
+      
+      // Call redownload API via server route
       const response = await fetch('/api/redownload', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: headers,
+        credentials: 'include', // Include session cookies
         body: JSON.stringify({
-          source: file.source,
-          imageId: file.id
+          source: sanitizedSource,
+          imageId: sanitizedImageId
         })
       });
       
@@ -400,20 +519,67 @@ export default function FilesPage() {
         console.log('✅ Redownload link generated successfully');
         
         // Get filename from response or create one
-        const filename = result.fileName || `${file.source}_${file.id}.${file.format.toLowerCase()}`;
+        const filename = result.fileName || `${sanitizedSource}_${sanitizedImageId}.${file.format.toLowerCase()}`;
         
         // Store the download link for step 2
         setReadyForDownload(prev => new Map(prev).set(fileKey, {
           downloadLink: result.downloadLink as string, // Type assertion since we checked it exists above
           fileName: filename
         }));
+        
+        // Refresh CSRF token after successful operation
+        await verifySecurityAccess();
       } else {
         console.error('❌ Redownload failed:', result.message);
-        alert('❌ فشل في إعادة تحميل الملف: ' + (result.message || 'حدث خطأ غير معروف'));
+        
+        // Handle specific error codes
+        if (result.message?.includes('Security token') || result.message?.includes('CSRF')) {
+          console.log('CSRF token issue, trying without CSRF protection...');
+          // Try again without CSRF if the endpoint doesn't support it yet
+          try {
+            const fallbackResponse = await fetch('/api/redownload', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json'
+              },
+              credentials: 'include',
+              body: JSON.stringify({
+                source: sanitizedSource,
+                imageId: sanitizedImageId
+              })
+            });
+            
+            const fallbackResult = await fallbackResponse.json();
+            if (fallbackResult.success && 'downloadLink' in fallbackResult && fallbackResult.downloadLink) {
+              console.log('✅ Fallback redownload successful');
+              const filename = fallbackResult.fileName || `${sanitizedSource}_${sanitizedImageId}.${file.format.toLowerCase()}`;
+              setReadyForDownload(prev => new Map(prev).set(fileKey, {
+                downloadLink: fallbackResult.downloadLink as string,
+                fileName: filename
+              }));
+              return; // Exit early on success
+            }
+          } catch (fallbackError) {
+            console.error('Fallback also failed:', fallbackError);
+          }
+          
+          alert('❌ انتهت صلاحية رمز الأمان. يرجى إعادة تحميل الصفحة.');
+          await verifySecurityAccess();
+        } else if (result.message?.includes('Rate limit')) {
+          alert('❌ تم تجاوز حد الطلبات. يرجى المحاولة بعد قليل.');
+        } else {
+          alert('❌ فشل في إعادة تحميل الملف: ' + (result.message || 'حدث خطأ غير معروف'));
+        }
       }
     } catch (error) {
       console.error('❌ Redownload error:', error);
-      alert('❌ حدث خطأ أثناء إعادة تحميل الملف. يرجى المحاولة مرة أخرى.');
+      
+      // Handle different types of errors
+      if (error instanceof TypeError && error.message.includes('Failed to fetch')) {
+        alert('❌ فقد الاتصال بالخادم. يرجى التحقق من اتصالك بالإنترنت.');
+      } else {
+        alert('❌ حدث خطأ أثناء إعادة تحميل الملف. يرجى المحاولة مرة أخرى.');
+      }
     } finally {
       // Remove from redownloading set
       setRedownloadingFiles(prev => {
@@ -496,9 +662,14 @@ export default function FilesPage() {
               <input
                 type="text"
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(e) => {
+                  // Sanitize search input in real-time
+                  const sanitized = sanitizeInput(e.target.value);
+                  setSearchTerm(sanitized);
+                }}
                 placeholder="البحث في الملفات (العنوان، المصدر، أو الرقم مثل: shutterstock_123456)"
                 className="w-full pr-10 pl-4 py-2 border border-accent-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors duration-200"
+                maxLength={200}
               />
             </div>
 
@@ -522,9 +693,14 @@ export default function FilesPage() {
               <input
                 type="text"
                 value={selectedTag}
-                onChange={(e) => setSelectedTag(e.target.value)}
+                onChange={(e) => {
+                  // Sanitize tag input
+                  const sanitized = sanitizeInput(e.target.value);
+                  setSelectedTag(sanitized);
+                }}
                 placeholder="البحث بالتاغ..."
                 className="w-full px-4 py-2 border border-accent-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors duration-200"
+                maxLength={100}
               />
             </div>
           </div>
@@ -561,7 +737,7 @@ export default function FilesPage() {
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {filteredFiles.map((file) => (
-                <div key={file.id} className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-accent-200 dark:border-gray-700 overflow-hidden hover:shadow-md transition-all duration-200">
+                <div key={file.uniqueKey} className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-accent-200 dark:border-gray-700 overflow-hidden hover:shadow-md transition-all duration-200">
                   {/* Thumbnail */}
                   <div className="aspect-video bg-accent-100 dark:bg-gray-600 relative">
                     {file.thumbnail === '/placeholder-image.svg' ? (

@@ -112,34 +112,11 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Finally, try to validate as regular API key
-    const user = await prisma.user.findFirst({
-      where: {
-        apiKey: token,
-        status: 'ACTIVE'
-      },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        role: true,
-        status: true
-      }
-    });
-
-    if (!user) {
-      return NextResponse.json(
-        { success: false, message: 'Invalid token' },
-        { status: 401, headers: corsHeaders }
-      );
-    }
-
-    return NextResponse.json({
-      success: true,
-      message: 'API key is valid',
-      user: user,
-      tokenType: 'api_key'
-    }, { headers: corsHeaders });
+    // If we reach here, the token is not valid
+    return NextResponse.json(
+      { success: false, message: 'Invalid token' },
+      { status: 401, headers: corsHeaders }
+    );
 
   } catch (error) {
     console.error('Token validation error:', error);

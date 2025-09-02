@@ -557,6 +557,28 @@ export function ToastNotifications({
     }
   };
 
+  const getNotificationIcon = (type: NotificationType) => {
+    switch (type) {
+      case 'success':
+      case 'download_complete':
+        return <CheckCircle2 className="h-5 w-5 text-white" />;
+      case 'error':
+      case 'download_failed':
+        return <XCircle className="h-5 w-5 text-white" />;
+      case 'warning':
+        return <AlertTriangle className="h-5 w-5 text-white" />;
+      case 'info':
+      case 'system':
+        return <Info className="h-5 w-5 text-white" />;
+      case 'queue_update':
+        return <RefreshCw className="h-5 w-5 text-white" />;
+      case 'ai_analysis':
+        return <Star className="h-5 w-5 text-white" />;
+      default:
+        return <Bell className="h-5 w-5 text-white" />;
+    }
+  };
+
   // Auto-remove toasts after duration
   useEffect(() => {
     notifications.forEach((notification) => {

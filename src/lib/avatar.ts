@@ -188,6 +188,7 @@ export function generateUserAvatar(
  */
 export const AVATAR_STYLES = {
   default: { style: 'initials' as const },
+  initials: { style: 'initials' as const },
   gradient: { style: 'gradient' as const },
   geometric: { style: 'geometric' as const },
   small: { size: 40, fontSize: 16 },

@@ -115,6 +115,13 @@ export default function DownloadsPage() {
   const [supportedSites, setSupportedSites] = useState<any>({});
   const [isLoadingSites, setIsLoadingSites] = useState(false);
   const [sitesError, setSitesError] = useState<string | null>(null);
+  
+  // Image modal state to replace innerHTML usage
+  const [imageModalData, setImageModalData] = useState<{
+    isOpen: boolean;
+    imageUrl: string;
+    title: string;
+  }>({ isOpen: false, imageUrl: '', title: '' });
 
   useEffect(() => {
     if (status === 'loading') return;
@@ -771,7 +778,7 @@ export default function DownloadsPage() {
 
                       return (
                         <div key={index} className="group flex-shrink-0">
-                          <div className={`relative w-32 cursor-pointer rounded-xl border border-transparent p-3 transition-all duration-300 transform hover:scale-105 ${
+                          <div className={`relative w-32 cursor-pointer rounded-xl border border-transparent p-3 transition-all duration-300 ${
                             isActive 
                               ? 'border-primary-200 dark:border-primary-700 bg-white dark:bg-gray-800 hover:border-primary-400 dark:hover:border-primary-500 hover:shadow-2xl dark:hover:shadow-primary-500/10' 
                               : 'border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-gray-700 opacity-75'
@@ -989,7 +996,7 @@ export default function DownloadsPage() {
                 <button
                   onClick={() => {
                     const lines = urlsText.split('\n');
-                    const uniqueLines = [...new Set(lines.map(line => line.trim()))].filter(line => line);
+                    const uniqueLines = Array.from(new Set(lines.map(line => line.trim()))).filter(line => line);
                     const cleanText = uniqueLines.join('\n');
                     setUrlsText(cleanText);
                     handleAdvancedUrlsChange(cleanText);
@@ -1282,20 +1289,11 @@ export default function DownloadsPage() {
                           {urlData.info?.image && (
                             <button
                               onClick={() => {
-                                const modal = document.createElement('div');
-                                modal.className = 'fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4';
-                                modal.innerHTML = `
-                                  <div class="relative max-w-4xl max-h-[90vh] overflow-hidden rounded-xl">
-                                    <img src="${urlData.info?.image}" alt="${urlData.info?.title}" class="w-full h-full object-contain" />
-                                    <button class="absolute top-4 right-4 rounded-full bg-black/50 p-2 text-white hover:bg-black/70 transition-colors" onclick="this.parentElement.parentElement.remove()">
-                                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <line x1="18" y1="6" x2="6" y2="18"></line>
-                                        <line x1="6" y1="6" x2="18" y2="18"></line>
-                                      </svg>
-                                    </button>
-                                  </div>
-                                `;
-                                document.body.appendChild(modal);
+                                setImageModalData({
+                                  isOpen: true,
+                                  imageUrl: urlData.info?.image || '',
+                                  title: urlData.info?.title || 'معاينة الصورة'
+                                });
                               }}
                               className="rounded-lg bg-accent-100 dark:bg-gray-700 p-2 text-accent-600 dark:text-gray-400 hover:bg-accent-200 dark:hover:bg-gray-600 transition-colors duration-200"
                               title="عرض بحجم كامل"
@@ -1473,22 +1471,13 @@ export default function DownloadsPage() {
                             <img
                               src={urlData.info.image}
                               alt={urlData.info.title}
-                              className="h-full w-full object-cover"
+                              className="h-full w-full object-cover cursor-pointer"
                               onClick={() => {
-                                const modal = document.createElement('div');
-                                modal.className = 'fixed inset-0 z-[200] flex items-center justify-center bg-black/90 p-4';
-                                modal.innerHTML = `
-                                  <div class="relative max-w-4xl max-h-[90vh] overflow-hidden rounded-xl">
-                                    <img src="${urlData.info?.image}" alt="${urlData.info?.title}" class="w-full h-full object-contain" />
-                                    <button class="absolute top-4 right-4 rounded-full bg-black/70 p-2 text-white hover:bg-black/90" onclick="this.parentElement.parentElement.remove()">
-                                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <line x1="18" y1="6" x2="6" y2="18"></line>
-                                        <line x1="6" y1="6" x2="18" y2="18"></line>
-                                      </svg>
-                                    </button>
-                                  </div>
-                                `;
-                                document.body.appendChild(modal);
+                                setImageModalData({
+                                  isOpen: true,
+                                  imageUrl: urlData.info?.image || '',
+                                  title: urlData.info?.title || 'معاينة الصورة'
+                                });
                               }}
                             />
                           ) : (
@@ -1613,6 +1602,26 @@ export default function DownloadsPage() {
                   </button>
                 </div>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* Secure Image Modal - Replaces innerHTML usage */}
+        {imageModalData.isOpen && (
+          <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/90 p-4">
+            <div className="relative max-w-4xl max-h-[90vh] overflow-hidden rounded-xl">
+              <img 
+                src={imageModalData.imageUrl} 
+                alt={imageModalData.title} 
+                className="w-full h-full object-contain" 
+              />
+              <button 
+                onClick={() => setImageModalData({ isOpen: false, imageUrl: '', title: '' })}
+                className="absolute top-4 right-4 rounded-full bg-black/70 p-2 text-white hover:bg-black/90 transition-colors"
+                aria-label="إغلاق الصورة"
+              >
+                <X size={20} />
+              </button>
             </div>
           </div>
         )}

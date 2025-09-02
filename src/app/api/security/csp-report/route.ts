@@ -17,17 +17,21 @@ export async function POST(request: NextRequest) {
     
     // Log security event for monitoring
     await logSecurityEvent({
-      type: 'csp_violation',
-      severity: 'medium',
-      details: {
+      eventType: 'CSP_VIOLATION',
+      severity: 'MEDIUM',
+      ipAddress: request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || 'unknown',
+      userAgent: request.headers.get('user-agent') || 'unknown',
+      resource: cspReport['csp-report']['document-uri'],
+      action: 'CSP_VIOLATION',
+      allowed: false,
+      reason: cspReport['csp-report']['violated-directive'],
+      metadata: {
         documentUri: cspReport['csp-report']['document-uri'],
         violatedDirective: cspReport['csp-report']['violated-directive'],
         blockedUri: cspReport['csp-report']['blocked-uri'],
         referrer: cspReport['csp-report'].referrer,
-        userAgent: request.headers.get('user-agent'),
         timestamp: new Date().toISOString()
-      },
-      request
+      }
     });
     
     // Return 204 No Content as per CSP reporting spec
@@ -38,13 +42,18 @@ export async function POST(request: NextRequest) {
     
     // Log the error but don't expose details to client
     await logSecurityEvent({
-      type: 'csp_report_error',
-      severity: 'low',
-      details: {
+      eventType: 'CSP_REPORT_ERROR',
+      severity: 'LOW',
+      ipAddress: request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || 'unknown',
+      userAgent: request.headers.get('user-agent') || 'unknown',
+      resource: '/api/security/csp-report',
+      action: 'CSP_REPORT',
+      allowed: false,
+      reason: 'CSP report processing error',
+      metadata: {
         error: error instanceof Error ? error.message : 'Unknown error',
         timestamp: new Date().toISOString()
-      },
-      request
+      }
     });
     
     return new NextResponse(null, { status: 204 });

@@ -18,7 +18,7 @@ const consentSchema = z.object({
 });
 
 const privacyActionSchema = z.object({
-  action: z.enum(['export', 'delete', 'consent', 'dashboard']),
+  action: z.enum(['export', 'delete', 'consent']),
   hardDelete: z.boolean().optional()
 });
 
@@ -280,8 +280,8 @@ export async function POST(request: NextRequest) {
 
     const response = NextResponse.json({
       success: result.success,
-      data: result.data || null,
-      message: result.error || 'Privacy action completed successfully'
+      data: 'data' in result ? result.data : null,
+      message: result.success ? 'Privacy action completed successfully' : (result.error || 'Unknown error')
     });
     
     Object.entries(securityHeaders).forEach(([key, value]) => {

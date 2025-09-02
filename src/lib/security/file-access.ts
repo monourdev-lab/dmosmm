@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { sanitizeFilePath, sanitizeText } from './validation';
+import { nanoid } from 'nanoid';
 import path from 'path';
 import fs from 'fs/promises';
 
@@ -23,6 +24,30 @@ export interface SecurityAuditLog {
   reason?: string;
   timestamp: Date;
   severity: 'low' | 'medium' | 'high' | 'critical';
+}
+
+export interface FileAccessLogData {
+  userId: string;
+  fileId?: string;
+  imageId?: string;
+  source?: string;
+  action: 'VIEW' | 'DOWNLOAD' | 'REDOWNLOAD' | 'PREVIEW' | 'LIST';
+  ipAddress: string;
+  userAgent?: string;
+  sessionId?: string;
+  metadata?: Record<string, any>;
+  success?: boolean;
+}
+
+export interface SecurityEventData {
+  type: 'RATE_LIMIT_EXCEEDED' | 'INVALID_INPUT' | 'SUSPICIOUS_ACTIVITY' | 'AUTH_FAILURE' | 'UNAUTHORIZED_ACCESS' | 'FILE_ACCESS_DENIED';
+  severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  userEmail?: string;
+  userId?: string;
+  ipAddress: string;
+  userAgent?: string;
+  endpoint?: string;
+  details?: Record<string, any>;
 }
 
 /**
@@ -415,21 +440,26 @@ async function logSecurityEvent(
       }
     );
 
-    // TODO: Implement database logging
-    // await prisma.securityEvent.create({
-    //   data: {
-    //     eventType,
-    //     severity: logEntry.severity,
-    //     userId: logEntry.userId,
-    //     ipAddress: logEntry.ip,
-    //     userAgent: logEntry.userAgent,
-    //     resource: logEntry.resource,
-    //     action: logEntry.action,
-    //     allowed: logEntry.allowed,
-    //     reason: logEntry.reason,
-    //     metadata: details
-    //   }
-    // });
+    // Log to database for persistent monitoring
+    try {
+      await prisma.securityEvent.create({
+        data: {
+          id: nanoid(),
+          type: eventType as any,
+          severity: logEntry.severity.toUpperCase() as any,
+          userId: logEntry.userId,
+          userEmail: details.userId ? await getUserEmail(details.userId) : undefined,
+          ipAddress: logEntry.ip,
+          userAgent: logEntry.userAgent,
+          endpoint: request.nextUrl.pathname,
+          details: JSON.stringify(details),
+          resolved: false,
+          timestamp: new Date()
+        }
+      });
+    } catch (dbError) {
+      console.error('Failed to save security event to database:', dbError);
+    }
 
   } catch (error) {
     console.error('Error logging security event:', error);
@@ -463,6 +493,328 @@ function determineSeverity(eventType: string, allowed: boolean): 'low' | 'medium
   }
 
   return 'medium';
+}
+
+/**
+ * Get user email by ID (helper function)
+ */
+async function getUserEmail(userId: string): Promise<string | undefined> {
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { email: true }
+    });
+    return user?.email;
+  } catch (error) {
+    console.error('Failed to get user email:', error);
+    return undefined;
+  }
+}
+
+/**
+ * Log file access events with enhanced details
+ */
+export async function logFileAccess(data: FileAccessLogData): Promise<void> {
+  try {
+    await prisma.fileAccessLog.create({
+      data: {
+        userId: data.userId,
+        fileId: data.fileId,
+        imageId: data.imageId,
+        source: data.source,
+        action: data.action,
+        ipAddress: data.ipAddress,
+        userAgent: data.userAgent,
+        sessionId: data.sessionId,
+        metadata: data.metadata ? JSON.stringify(data.metadata) : null,
+        success: data.success ?? true
+      }
+    });
+  } catch (error) {
+    console.error('Failed to log file access:', error);
+    // Don't throw error to avoid breaking the main functionality
+  }
+}
+
+/**
+ * Enhanced rate limiting for file operations
+ */
+export async function checkFileAccessRateLimit(
+  userId: string,
+  action: string,
+  config: { windowMs: number; maxRequests: number }
+): Promise<{ allowed: boolean; remaining: number; resetTime: Date }> {
+  try {
+    const now = new Date();
+    const identifier = `${userId}:${action}`;
+
+    // Clean up expired entries
+    await prisma.fileAccessRateLimit.deleteMany({
+      where: {
+        windowEnd: { lt: now }
+      }
+    });
+
+    // Find existing window for this user and action
+    let rateLimitRecord = await prisma.fileAccessRateLimit.findFirst({
+      where: {
+        identifier: identifier,
+        windowEnd: { gt: now }
+      }
+    });
+
+    if (!rateLimitRecord) {
+      // Create new rate limit window
+      rateLimitRecord = await prisma.fileAccessRateLimit.create({
+        data: {
+          userId: userId,
+          identifier: identifier,
+          count: 1,
+          windowStart: now,
+          windowEnd: new Date(now.getTime() + config.windowMs)
+        }
+      });
+
+      return {
+        allowed: true,
+        remaining: config.maxRequests - 1,
+        resetTime: rateLimitRecord.windowEnd
+      };
+    }
+
+    if (rateLimitRecord.count >= config.maxRequests) {
+      return {
+        allowed: false,
+        remaining: 0,
+        resetTime: rateLimitRecord.windowEnd
+      };
+    }
+
+    // Increment count
+    const updatedRecord = await prisma.fileAccessRateLimit.update({
+      where: { id: rateLimitRecord.id },
+      data: {
+        count: rateLimitRecord.count + 1,
+        updatedAt: now
+      }
+    });
+
+    return {
+      allowed: true,
+      remaining: config.maxRequests - updatedRecord.count,
+      resetTime: updatedRecord.windowEnd
+    };
+  } catch (error) {
+    console.error('Rate limit check failed:', error);
+    // Fail open - allow the request if rate limiting fails
+    return {
+      allowed: true,
+      remaining: 0,
+      resetTime: new Date(Date.now() + config.windowMs)
+    };
+  }
+}
+
+/**
+ * CSRF Token Management
+ */
+export async function generateCSRFToken(userId: string, sessionId?: string): Promise<string> {
+  try {
+    // Clean up expired tokens
+    await prisma.csrfToken.deleteMany({
+      where: {
+        expiresAt: { lt: new Date() }
+      }
+    });
+
+    const token = nanoid(32);
+    const expiresAt = new Date(Date.now() + 30 * 60 * 1000); // 30 minutes
+
+    await prisma.csrfToken.create({
+      data: {
+        token: token,
+        userId: userId,
+        sessionId: sessionId,
+        used: false,
+        expiresAt: expiresAt
+      }
+    });
+
+    return token;
+  } catch (error) {
+    console.error('Failed to generate CSRF token:', error);
+    throw new Error('Could not generate CSRF token');
+  }
+}
+
+export async function validateCSRFToken(
+  userId: string, 
+  token: string
+): Promise<boolean> {
+  try {
+    const csrfRecord = await prisma.csrfToken.findFirst({
+      where: {
+        token: token,
+        userId: userId,
+        used: false,
+        expiresAt: { gt: new Date() }
+      }
+    });
+
+    if (!csrfRecord) {
+      return false;
+    }
+
+    // Mark token as used
+    await prisma.csrfToken.update({
+      where: { id: csrfRecord.id },
+      data: { used: true }
+    });
+
+    return true;
+  } catch (error) {
+    console.error('CSRF token validation failed:', error);
+    return false;
+  }
+}
+
+/**
+ * Verify file ownership for enhanced security
+ */
+export async function verifyFileOwnership(
+  userId: string, 
+  source: string, 
+  imageId: string
+): Promise<{ hasAccess: boolean; fileData?: any }> {
+  try {
+    const fileRecord = await prisma.download.findFirst({
+      where: {
+        userId: userId,
+        source: source,
+        imageId: imageId,
+        status: 'COMPLETED' // Only allow access to completed downloads
+      },
+      select: {
+        id: true,
+        userId: true,
+        source: true,
+        imageId: true,
+        url: true,
+        status: true,
+        createdAt: true
+      }
+    });
+
+    return {
+      hasAccess: !!fileRecord,
+      fileData: fileRecord
+    };
+  } catch (error) {
+    console.error('Error verifying file ownership:', error);
+    return { hasAccess: false };
+  }
+}
+
+/**
+ * Detect suspicious file access patterns
+ */
+export async function detectSuspiciousActivity(
+  userId: string, 
+  ipAddress: string
+): Promise<{ suspicious: boolean; reasons: string[] }> {
+  try {
+    const now = new Date();
+    const oneHour = new Date(now.getTime() - 60 * 60 * 1000);
+    const reasons: string[] = [];
+
+    // Check for high frequency access
+    const recentAccess = await prisma.fileAccessLog.count({
+      where: {
+        userId: userId,
+        createdAt: { gte: oneHour }
+      }
+    });
+
+    if (recentAccess > 100) {
+      reasons.push('High frequency file access');
+    }
+
+    // Check for multiple IP addresses
+    const uniqueIPs = await prisma.fileAccessLog.groupBy({
+      by: ['ipAddress'],
+      where: {
+        userId: userId,
+        createdAt: { gte: oneHour }
+      }
+    });
+
+    if (uniqueIPs.length > 3) {
+      reasons.push('Multiple IP addresses used');
+    }
+
+    // Check for failed access attempts
+    const failedAttempts = await prisma.fileAccessLog.count({
+      where: {
+        userId: userId,
+        success: false,
+        createdAt: { gte: oneHour }
+      }
+    });
+
+    if (failedAttempts > 10) {
+      reasons.push('Multiple failed access attempts');
+    }
+
+    return {
+      suspicious: reasons.length > 0,
+      reasons: reasons
+    };
+  } catch (error) {
+    console.error('Failed to detect suspicious activity:', error);
+    return { suspicious: false, reasons: [] };
+  }
+}
+
+/**
+ * Get recent file access logs for a user
+ */
+export async function getUserFileAccessLogs(
+  userId: string, 
+  limit: number = 50
+): Promise<any[]> {
+  try {
+    return await prisma.fileAccessLog.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+      take: limit,
+      select: {
+        id: true,
+        action: true,
+        imageId: true,
+        source: true,
+        ipAddress: true,
+        success: true,
+        createdAt: true
+      }
+    });
+  } catch (error) {
+    console.error('Failed to get file access logs:', error);
+    return [];
+  }
+}
+
+/**
+ * Extract client information from request
+ */
+export function getClientInfo(request: NextRequest) {
+  const ip = request.headers.get('x-forwarded-for') || 
+             request.headers.get('x-real-ip') || 
+             request.headers.get('cf-connecting-ip') ||
+             'unknown';
+  
+  const userAgent = request.headers.get('user-agent') || 'unknown';
+  
+  return { ip, userAgent };
 }
 
 /**

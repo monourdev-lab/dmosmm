@@ -628,7 +628,7 @@ export default function ContentAnalyzer({
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
-                            onApplySuggestion(result.id, index);
+                            onApplySuggestion(activeResult.id, index);
                           }}
                           className="ml-2 rounded-md bg-purple-500 hover:bg-purple-600 px-3 py-1 text-xs font-medium text-white transition-colors"
                         >
