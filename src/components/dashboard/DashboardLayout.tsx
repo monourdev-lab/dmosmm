@@ -128,6 +128,12 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   // Account management items
   const accountManagementItems = [
     {
+      name: 'الملف الشخصي',
+      href: '/dashboard/profile',
+      icon: User,
+      active: pathname === '/dashboard/profile'
+    },
+    {
       name: 'طلباتي',
       href: '/my-orders',
       icon: Receipt,

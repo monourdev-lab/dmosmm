@@ -1114,12 +1114,11 @@ class ShutterstockDownloader {
         return;
       }
 
-      // Set loading state
+      // Set loading state with progress bar
       const originalText = btn.innerHTML;
-      btn.innerHTML = '⏳ جاري التحميل...';
+      this.createProgressBar(btn);
       btn.disabled = true;
       btn.classList.add('downloading');
-      btn.style.opacity = '0.7';
       btn.style.cursor = 'not-allowed';
 
       let downloadSuccessful = false;
@@ -1180,6 +1179,9 @@ class ShutterstockDownloader {
           this.token ? 'Token available' : 'No token'
         );
 
+        // Update progress: API call starting
+        this.updateProgress(btn, 20, 'الحصول على رابط التحميل...');
+
         // Make API call with secure headers
         const response = await fetch(this.apiUrl, {
           method: 'POST',
@@ -1194,6 +1196,9 @@ class ShutterstockDownloader {
           console.log('🔍 API response:', result);
 
           if (result.success && result.data && result.data.downloadUrl) {
+            // Update progress: Got download URL
+            this.updateProgress(btn, 40, 'بدء التحميل...');
+
             // Debug: Log the raw download URL
             console.log(
               '🔍 Raw download URL from API:',
@@ -1221,32 +1226,25 @@ class ShutterstockDownloader {
 
             console.log('🔍 Final filename to use:', finalFilename);
 
-            await this.downloadFile(result.data.downloadUrl, finalFilename);
+            await this.downloadFileWithProgress(result.data.downloadUrl, finalFilename, btn);
 
             // Show success message
             this.showNotification('✅ تم التحميل بنجاح!', 'success');
 
-            // Change button to show success but keep it disabled
-            btn.innerHTML = '✅ تم التحميل بنجاح!';
+            // Show success state with progress bar complete
+            this.updateProgress(btn, 100, '✅ تم التحميل بنجاح!');
             btn.style.background =
               'linear-gradient(135deg, #22c55e 0%, #16a34a 100%)';
-            btn.style.opacity = '1';
-            btn.disabled = true;
-            btn.classList.add('downloading');
             downloadSuccessful = true;
 
             console.log(
-              '🎉 Download successful, button will stay disabled for 1 second'
+              '🎉 Download successful, button will reset after 3 seconds'
             );
 
-            // Reset button after 1 second
-            btn.innerHTML = originalText;
-            btn.disabled = false;
-            btn.classList.remove('downloading');
-            btn.style.opacity = '1';
-            btn.style.cursor = 'pointer';
-            btn.style.background = '';
-            console.log('✅ Button enabled again immediately');
+            // Reset button after 3 seconds
+            setTimeout(() => {
+              this.resetButton(btn, originalText);
+            }, 3000);
           } else {
             throw new Error('No download URL received');
           }
@@ -1279,12 +1277,7 @@ class ShutterstockDownloader {
         }
 
         // Reset button immediately on error so user can retry
-        btn.innerHTML = originalText;
-        btn.disabled = false;
-        btn.classList.remove('downloading');
-        btn.style.opacity = '1';
-        btn.style.cursor = 'pointer';
-        btn.style.background = '';
+        this.resetButton(btn, originalText);
         console.log('✅ Button state reset after error');
       }
     } catch (securityError) {
@@ -1298,10 +1291,13 @@ class ShutterstockDownloader {
     }
   }
 
-  async downloadFile(url, filename) {
-    console.log('📥 Downloading file:', url, 'as:', filename);
+  async downloadFileWithProgress(url, filename, btn) {
+    console.log('📥 Downloading file with progress:', url, 'as:', filename);
 
     try {
+      // Update progress: Starting download
+      this.updateProgress(btn, 50, 'تحميل الملف...');
+
       // First, try to fetch the file to ensure it's accessible
       const response = await fetch(url);
 
@@ -1311,37 +1307,95 @@ class ShutterstockDownloader {
         );
       }
 
-      // Get the blob
-      const blob = await response.blob();
+      // Check if we can get content length for progress tracking
+      const contentLength = response.headers.get('content-length');
+      const total = parseInt(contentLength, 10);
+      
+      if (total && total > 0) {
+        // Stream with progress tracking
+        const reader = response.body.getReader();
+        const chunks = [];
+        let received = 0;
 
-      if (blob.size === 0) {
-        throw new Error('Downloaded file is empty');
+        while (true) {
+          const { done, value } = await reader.read();
+          
+          if (done) break;
+          
+          chunks.push(value);
+          received += value.length;
+          
+          // Update progress based on download
+          const percentComplete = Math.min(95, 50 + (received / total) * 45);
+          const progressText = `تحميل... ${Math.round((received / total) * 100)}%`;
+          this.updateProgress(btn, percentComplete, progressText);
+        }
+
+        // Create blob from chunks
+        const blob = new Blob(chunks);
+        
+        if (blob.size === 0) {
+          throw new Error('Downloaded file is empty');
+        }
+
+        console.log('📦 File blob size:', blob.size, 'bytes');
+        this.updateProgress(btn, 98, 'إنهاء التحميل...');
+
+        // Create object URL and download
+        const objectUrl = URL.createObjectURL(blob);
+
+        const link = document.createElement('a');
+        link.href = objectUrl;
+        link.download = filename || 'shutterstock-image.jpg';
+        link.style.display = 'none';
+
+        // Add to DOM, click, and remove
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        // Clean up the object URL immediately
+        URL.revokeObjectURL(objectUrl);
+
+        console.log('✅ Download triggered successfully with progress tracking');
+      } else {
+        // Fallback without progress tracking
+        this.updateProgress(btn, 80, 'معالجة الملف...');
+        
+        const blob = await response.blob();
+
+        if (blob.size === 0) {
+          throw new Error('Downloaded file is empty');
+        }
+
+        console.log('📦 File blob size:', blob.size, 'bytes');
+        this.updateProgress(btn, 98, 'إنهاء التحميل...');
+
+        // Create object URL and download
+        const objectUrl = URL.createObjectURL(blob);
+
+        const link = document.createElement('a');
+        link.href = objectUrl;
+        link.download = filename || 'shutterstock-image.jpg';
+        link.style.display = 'none';
+
+        // Add to DOM, click, and remove
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        // Clean up the object URL immediately
+        URL.revokeObjectURL(objectUrl);
+
+        console.log('✅ Download triggered successfully');
       }
-
-      console.log('📦 File blob size:', blob.size, 'bytes');
-
-      // Create object URL and download
-      const objectUrl = URL.createObjectURL(blob);
-
-      const link = document.createElement('a');
-      link.href = objectUrl;
-      link.download = filename || 'shutterstock-image.jpg';
-      link.style.display = 'none';
-
-      // Add to DOM, click, and remove
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-
-      // Clean up the object URL immediately
-      URL.revokeObjectURL(objectUrl);
-
-      console.log('✅ Download triggered successfully');
     } catch (error) {
       console.error('❌ Download failed:', error);
 
       // Fallback to simple anchor method
       console.log('🔄 Trying fallback download method');
+      this.updateProgress(btn, 90, 'إعادة المحاولة...');
+      
       const link = document.createElement('a');
       link.href = url;
       link.download = filename || 'shutterstock-image.jpg';
@@ -1354,6 +1408,11 @@ class ShutterstockDownloader {
 
       console.log('✅ Fallback download triggered');
     }
+  }
+
+  async downloadFile(url, filename) {
+    // Legacy method - redirect to new method with progress
+    await this.downloadFileWithProgress(url, filename, null);
   }
 
   extractImageData() {
@@ -1734,6 +1793,123 @@ class ShutterstockDownloader {
         this.injectButtons();
       }
     });
+  }
+
+  createProgressBar(btn) {
+    console.log('🎨 Creating progress bar for download button');
+    
+    // Store original button content
+    btn.setAttribute('data-original-text', btn.innerHTML);
+    
+    // Create progress container
+    const progressContainer = document.createElement('div');
+    progressContainer.className = 'dmosmm-progress-container';
+    progressContainer.style.cssText = `
+      width: 100% !important;
+      height: 100% !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 4px !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      box-sizing: border-box !important;
+    `;
+    
+    // Create progress text
+    const progressText = document.createElement('div');
+    progressText.className = 'dmosmm-progress-text';
+    progressText.textContent = 'بدء التحميل...';
+    progressText.style.cssText = `
+      color: white !important;
+      font-size: 12px !important;
+      font-weight: 500 !important;
+      line-height: 1.2 !important;
+      text-align: center !important;
+      margin-bottom: 2px !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      max-width: 100% !important;
+    `;
+    
+    // Create progress bar background
+    const progressBg = document.createElement('div');
+    progressBg.className = 'dmosmm-progress-bg';
+    progressBg.style.cssText = `
+      width: 80% !important;
+      height: 3px !important;
+      background: rgba(255, 255, 255, 0.3) !important;
+      border-radius: 2px !important;
+      overflow: hidden !important;
+      position: relative !important;
+    `;
+    
+    // Create progress bar fill
+    const progressFill = document.createElement('div');
+    progressFill.className = 'dmosmm-progress-fill';
+    progressFill.style.cssText = `
+      width: 0% !important;
+      height: 100% !important;
+      background: rgba(255, 255, 255, 0.9) !important;
+      border-radius: 2px !important;
+      transition: width 0.3s ease !important;
+      position: absolute !important;
+      top: 0 !important;
+      left: 0 !important;
+    `;
+    
+    progressBg.appendChild(progressFill);
+    progressContainer.appendChild(progressText);
+    progressContainer.appendChild(progressBg);
+    
+    // Replace button content with progress bar
+    btn.innerHTML = '';
+    btn.appendChild(progressContainer);
+    
+    // Initial progress update
+    this.updateProgress(btn, 5, 'تهيئة التحميل...');
+    
+    console.log('✅ Progress bar created successfully');
+  }
+
+  updateProgress(btn, percent, text) {
+    if (!btn) return;
+    
+    const progressText = btn.querySelector('.dmosmm-progress-text');
+    const progressFill = btn.querySelector('.dmosmm-progress-fill');
+    
+    if (progressText && text) {
+      progressText.textContent = text;
+    }
+    
+    if (progressFill) {
+      progressFill.style.width = Math.min(100, Math.max(0, percent)) + '%';
+    }
+    
+    console.log(`📊 Progress updated: ${percent}% - ${text}`);
+  }
+
+  resetButton(btn, originalText) {
+    if (!btn) return;
+    
+    console.log('🔄 Resetting button to original state');
+    
+    // Restore original content
+    btn.innerHTML = originalText || btn.getAttribute('data-original-text') || '📥 تحميل DMOSMM';
+    
+    // Reset button state
+    btn.disabled = false;
+    btn.classList.remove('downloading');
+    btn.style.cursor = 'pointer';
+    btn.style.opacity = '1';
+    btn.style.background = '';
+    
+    // Remove stored original text
+    btn.removeAttribute('data-original-text');
+    
+    console.log('✅ Button reset successfully');
   }
 
 }
