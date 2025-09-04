@@ -36,40 +36,61 @@ interface DashboardLayoutProps {
 
 export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [isCollapsed, setIsCollapsed] = useState(() => {
-    // Initialize from localStorage immediately to prevent flash
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('sidebar-collapsed');
-      return saved !== null ? JSON.parse(saved) : false;
-    }
-    return false;
-  });
-  const [isAccountSectionExpanded, setIsAccountSectionExpanded] = useState(() => {
-    // Initialize account section state from localStorage
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('account-section-expanded');
-      return saved !== null ? JSON.parse(saved) : true;
-    }
-    return true;
-  });
+  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isAccountSectionExpanded, setIsAccountSectionExpanded] = useState(true);
+  const [isClient, setIsClient] = useState(false);
+  const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
   const pathname = usePathname();
   const { data: session } = useSession();
   const { credits } = useUserCredits();
   const { creditPlan, monthlyPlan, loading: plansLoading } = useUserPlans();
 
+  // Initialize client-side state from localStorage after hydration
+  useEffect(() => {
+    setIsClient(true);
+    if (typeof window !== 'undefined') {
+      const savedCollapsed = localStorage.getItem('sidebar-collapsed');
+      const savedExpanded = localStorage.getItem('account-section-expanded');
+      
+      if (savedCollapsed !== null) {
+        setIsCollapsed(JSON.parse(savedCollapsed));
+      }
+      if (savedExpanded !== null) {
+        setIsAccountSectionExpanded(JSON.parse(savedExpanded));
+      }
+    }
+  }, []);
+
   // Save collapsed state to localStorage when it changes
   useEffect(() => {
-    if (typeof window !== 'undefined') {
+    if (isClient && typeof window !== 'undefined') {
       localStorage.setItem('sidebar-collapsed', JSON.stringify(isCollapsed));
     }
-  }, [isCollapsed]);
+  }, [isCollapsed, isClient]);
 
   // Save account section state to localStorage when it changes
   useEffect(() => {
-    if (typeof window !== 'undefined') {
+    if (isClient && typeof window !== 'undefined') {
       localStorage.setItem('account-section-expanded', JSON.stringify(isAccountSectionExpanded));
     }
-  }, [isAccountSectionExpanded]);
+  }, [isAccountSectionExpanded, isClient]);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (isProfileDropdownOpen) {
+        const target = event.target as Element;
+        if (!target.closest('.profile-dropdown')) {
+          setIsProfileDropdownOpen(false);
+        }
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isProfileDropdownOpen]);
 
   const toggleCollapse = () => {
     setIsCollapsed(!isCollapsed);
@@ -112,16 +133,16 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
       active: pathname === '/dashboard/files'
     },
     {
-      name: 'اضافات الدكان',
-      href: '/dashboard/extensions',
-      icon: Puzzle,
-      active: pathname === '/dashboard/extensions'
-    },
-    {
       name: 'سوق المصمم',
       href: '/marketplace',
       icon: ShoppingBag,
       active: pathname?.startsWith('/marketplace') && !pathname?.includes('/my-orders')
+    },
+    {
+      name: 'اضافات الدكان',
+      href: '/dashboard/extensions',
+      icon: Puzzle,
+      active: pathname === '/dashboard/extensions'
     }
   ];
 
@@ -212,65 +233,76 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             )}
           </div>
 
-          {/* User Info & Plans */}
+          {/* Clean Plan Summary */}
           {!isCollapsed && (
-            <div className="p-4 border-b border-accent-200 dark:border-gray-700 flex-shrink-0 max-h-80 overflow-y-auto">
-              {/* User Info */}
-              <div className="flex items-center space-x-3 space-x-reverse mb-4">
-                <Avatar
-                  src={session?.user?.image}
-                  name={session?.user?.name || ''}
-                  email={session?.user?.email || ''}
-                  size="md"
-                  className="flex-shrink-0"
-                />
-                <div>
-                  <h3 className="text-sm font-medium text-accent-900 dark:text-gray-100">
-                    {session?.user?.name || 'المستخدم'}
-                  </h3>
-                  <p className="text-xs text-accent-600 dark:text-gray-400">{session?.user?.email}</p>
-                </div>
-              </div>
-
-              {/* Plans */}
+            <div className="p-4 border-b border-accent-200 dark:border-gray-700 flex-shrink-0">
               {plansLoading ? (
-                <div className="space-y-2">
-                  <div className="h-16 bg-accent-100 dark:bg-gray-700 rounded-lg animate-pulse"></div>
-                  <div className="h-16 bg-accent-100 dark:bg-gray-700 rounded-lg animate-pulse"></div>
-                </div>
+                <div className="bg-accent-100 dark:bg-gray-700 rounded-lg h-14 animate-pulse"></div>
               ) : (
-                <div className="space-y-2">
-                  {creditPlan && (
-                    <UserPlanCard plan={creditPlan} isCompact={true} showDetails={false} />
+                <div className="space-y-3">
+                  {/* Credit Plan Summary */}
+                  {creditPlan && creditPlan.credits !== undefined && (
+                    <div className="bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-900/20 dark:to-emerald-900/20 rounded-lg p-3 border border-green-200 dark:border-green-800">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <div className="text-xs font-medium text-green-700 dark:text-green-300">باقة النقاط</div>
+                          <div className="text-sm font-bold text-green-800 dark:text-green-200">
+                            {((creditPlan.credits || 0) - (creditPlan.creditsUsed || 0)).toLocaleString()} نقطة
+                          </div>
+                        </div>
+                        <div className="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center">
+                          <span className="text-white font-bold text-xs">✓</span>
+                        </div>
+                      </div>
+                    </div>
                   )}
-                  {monthlyPlan && (
-                    <UserPlanCard plan={monthlyPlan} isCompact={true} showDetails={false} />
+                  
+                  {/* Monthly Plan Summary */}
+                  {monthlyPlan && monthlyPlan.credits !== undefined && (
+                    <div className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 rounded-lg p-3 border border-blue-200 dark:border-blue-800">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <div className="text-xs font-medium text-blue-700 dark:text-blue-300">الباقة الشهرية</div>
+                          <div className="text-sm font-bold text-blue-800 dark:text-blue-200">
+                            {((monthlyPlan.credits || 0) - (monthlyPlan.creditsUsed || 0))} تحميل
+                          </div>
+                        </div>
+                        <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center">
+                          <span className="text-white font-bold text-xs">∞</span>
+                        </div>
+                      </div>
+                    </div>
                   )}
+                  
+                  {/* No Plans - Show credits if available */}
                   {!creditPlan && !monthlyPlan && (
-                    <div className="p-3 text-center text-xs text-accent-500 dark:text-gray-400 bg-accent-50 dark:bg-gray-700 rounded-lg">
-                      <p>لا توجد باقات نشطة</p>
+                    <div className="space-y-2">
+                      {credits > 0 && (
+                        <div className="bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-700 dark:to-gray-600 rounded-lg p-3 border border-gray-200 dark:border-gray-600">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <div className="text-xs font-medium text-gray-600 dark:text-gray-400">رصيد النقاط</div>
+                              <div className="text-sm font-bold text-gray-800 dark:text-gray-200">
+                                {credits.toLocaleString()} نقطة
+                              </div>
+                            </div>
+                            <div className="w-8 h-8 bg-gray-500 rounded-full flex items-center justify-center">
+                              <span className="text-white font-bold text-xs">⚡</span>
+                            </div>
+                          </div>
+                        </div>
+                      )}
                       <Link 
                         href="/dashboard/billing"
-                        className="text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 underline mt-1 inline-block"
+                        className="block p-3 text-center bg-gradient-to-r from-primary-50 to-primary-100 dark:from-primary-900/20 dark:to-primary-800/20 rounded-lg border border-primary-200 dark:border-primary-700 hover:border-primary-300 dark:hover:border-primary-600 transition-colors"
                       >
-                        عرض الباقات المتاحة
+                        <div className="text-xs text-primary-700 dark:text-primary-300">{credits > 0 ? 'اشترك في باقة' : 'لا توجد باقات'}</div>
+                        <div className="text-sm font-medium text-primary-600 dark:text-primary-400">عرض الباقات</div>
                       </Link>
                     </div>
                   )}
                 </div>
               )}
-            </div>
-          )}
-          {isCollapsed && (
-            <div className="p-2 border-b border-accent-200 dark:border-gray-700 flex-shrink-0 flex justify-center">
-              <Avatar
-                src={session?.user?.image}
-                name={session?.user?.name || ''}
-                email={session?.user?.email || ''}
-                size="md"
-                className="flex-shrink-0"
-                title={session?.user?.name || 'المستخدم'}
-              />
             </div>
           )}
 
@@ -307,78 +339,6 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               );
             })}
 
-            {/* Account Management Section */}
-            {!isCollapsed ? (
-              <div className="space-y-2">
-                {/* Account Management Header */}
-                <button
-                  onClick={toggleAccountSection}
-                  className={`group flex items-center w-full rounded-lg text-sm font-medium px-3 py-2.5 space-x-3 space-x-reverse transition-all duration-200 ${
-                    isAccountSectionActive
-                      ? 'bg-primary-100 dark:bg-primary-900/20 text-primary-700 dark:text-primary-300'
-                      : 'text-accent-700 dark:text-gray-300 hover:bg-accent-100 dark:hover:bg-gray-700 hover:text-accent-900 dark:hover:text-gray-100'
-                  }`}
-                >
-                  <User size={18} className="flex-shrink-0" />
-                  <span className="flex-1 text-right">إدارة الحساب</span>
-                  {isAccountSectionExpanded ? (
-                    <ChevronUp size={16} className="flex-shrink-0" />
-                  ) : (
-                    <ChevronDown size={16} className="flex-shrink-0" />
-                  )}
-                </button>
-
-                {/* Account Management Items */}
-                {isAccountSectionExpanded && (
-                  <div className="space-y-1 mr-4">
-                    {accountManagementItems.map((item) => {
-                      const Icon = item.icon;
-                      return (
-                        <Link
-                          key={item.href}
-                          href={item.href}
-                          onClick={() => setIsSidebarOpen(false)}
-                          className={`group flex items-center rounded-lg text-sm font-medium px-3 py-2 space-x-3 space-x-reverse transition-all duration-200 ${
-                            item.active
-                              ? 'bg-primary-500 text-white'
-                              : 'text-accent-600 dark:text-gray-400 hover:bg-accent-100 dark:hover:bg-gray-700 hover:text-accent-900 dark:hover:text-gray-100'
-                          }`}
-                        >
-                          <Icon size={16} className="flex-shrink-0" />
-                          <span>{item.name}</span>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            ) : (
-              /* Account Management Items for Collapsed Sidebar */
-              accountManagementItems.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setIsSidebarOpen(false)}
-                    className={`group flex items-center rounded-lg text-sm font-medium px-2 py-3 justify-center transition-all duration-200 relative ${
-                      item.active
-                        ? 'bg-primary-500 text-white'
-                        : 'text-accent-700 dark:text-gray-300 hover:bg-accent-100 dark:hover:bg-gray-700 hover:text-accent-900 dark:hover:text-gray-100'
-                    }`}
-                    title={item.name}
-                  >
-                    <Icon size={18} />
-                    
-                    {/* Tooltip for collapsed state */}
-                    <div className="absolute right-14 bg-gray-800 text-white text-xs rounded py-1 px-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none z-50 whitespace-nowrap">
-                      {item.name}
-                      <div className="absolute right-0 top-1/2 transform translate-x-full -translate-y-1/2 border-4 border-transparent border-r-gray-800"></div>
-                    </div>
-                  </Link>
-                );
-              })
-            )}
           </nav>
 
           {/* Expand Button for Collapsed State */}
@@ -429,7 +389,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
         isCollapsed ? 'lg:mr-16' : 'lg:mr-64'
       }`}>
         {/* Top Bar */}
-        <div className="bg-white dark:bg-gray-800 shadow-sm border-b border-accent-200 dark:border-gray-700 px-4 lg:px-6 h-16 flex items-center justify-between flex-shrink-0 transition-colors duration-300">
+        <div className="sticky top-0 z-30 bg-white dark:bg-gray-800 shadow-sm border-b border-accent-200 dark:border-gray-700 px-4 lg:px-6 h-16 flex items-center justify-between flex-shrink-0 transition-colors duration-300">
           <button
             onClick={() => setIsSidebarOpen(true)}
             className="lg:hidden p-2 text-accent-600 dark:text-gray-400 hover:text-accent-900 dark:hover:text-gray-200 rounded-lg hover:bg-accent-100 dark:hover:bg-gray-700 transition-colors"
@@ -446,9 +406,84 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           </div>
 
           <div className="flex items-center space-x-4 space-x-reverse">
-            <div className="hidden md:flex items-center space-x-2 space-x-reverse text-sm text-accent-600 dark:text-gray-400">
-              <span>مرحباً،</span>
-              <span className="font-medium text-accent-900 dark:text-gray-100">{session?.user?.name}</span>
+            {/* User Profile Dropdown */}
+            <div className="relative profile-dropdown">
+              <button 
+                onClick={() => setIsProfileDropdownOpen(!isProfileDropdownOpen)}
+                className="flex items-center space-x-3 space-x-reverse p-2 rounded-lg hover:bg-accent-100 dark:hover:bg-gray-700 transition-colors"
+              >
+                <Avatar
+                  src={session?.user?.image}
+                  name={session?.user?.name || ''}
+                  email={session?.user?.email || ''}
+                  size="sm"
+                  className="flex-shrink-0"
+                />
+                <div className="hidden md:block text-right">
+                  <div className="text-sm font-medium text-accent-900 dark:text-gray-100">
+                    {session?.user?.name || 'المستخدم'}
+                  </div>
+                  <div className="text-xs text-accent-600 dark:text-gray-400">
+                    {session?.user?.email}
+                  </div>
+                </div>
+                <ChevronDown size={16} className="text-accent-600 dark:text-gray-400" />
+              </button>
+              
+              {/* Dropdown Menu */}
+              {isProfileDropdownOpen && (
+                <div className="absolute left-0 mt-2 w-64 bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-accent-200 dark:border-gray-700 z-50">
+                  <div className="p-4 border-b border-accent-200 dark:border-gray-700">
+                    <div className="flex items-center space-x-3 space-x-reverse">
+                      <Avatar
+                        src={session?.user?.image}
+                        name={session?.user?.name || ''}
+                        email={session?.user?.email || ''}
+                        size="md"
+                        className="flex-shrink-0"
+                      />
+                      <div>
+                        <div className="text-sm font-medium text-accent-900 dark:text-gray-100">
+                          {session?.user?.name || 'المستخدم'}
+                        </div>
+                        <div className="text-xs text-accent-600 dark:text-gray-400">
+                          {session?.user?.email}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="p-2">
+                    {accountManagementItems.map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          onClick={() => setIsProfileDropdownOpen(false)}
+                          className="flex items-center space-x-3 space-x-reverse w-full px-3 py-2 text-sm rounded-lg hover:bg-accent-100 dark:hover:bg-gray-700 transition-colors"
+                        >
+                          <Icon size={16} className="text-accent-600 dark:text-gray-400" />
+                          <span className="text-accent-900 dark:text-gray-100">{item.name}</span>
+                        </Link>
+                      );
+                    })}
+                    
+                    <hr className="my-2 border-accent-200 dark:border-gray-700" />
+                    
+                    <button
+                      onClick={() => {
+                        setIsProfileDropdownOpen(false);
+                        signOut();
+                      }}
+                      className="flex items-center space-x-3 space-x-reverse w-full px-3 py-2 text-sm rounded-lg text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                    >
+                      <LogOut size={16} />
+                      <span>تسجيل الخروج</span>
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>

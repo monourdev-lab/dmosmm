@@ -156,9 +156,26 @@ export default function SearchEnginePage() {
           <h1 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-gray-100 mb-2">
             محرك دكان مصمم
           </h1>
-          <p className="text-gray-600 dark:text-gray-400">
+          <p className="text-gray-600 dark:text-gray-400 mb-4">
             ابحث عبر جميع المواقع المدعومة واعثر على التصاميم والملفات التي تحتاجها
           </p>
+          
+          {/* Under Development Notice */}
+          <div className="bg-gradient-to-r from-orange-50 to-amber-50 dark:from-orange-900/20 dark:to-amber-900/20 border-2 border-orange-200 dark:border-orange-700 rounded-xl p-4 mb-6">
+            <div className="flex items-center justify-center space-x-3 space-x-reverse">
+              <div className="bg-orange-500 p-2 rounded-lg">
+                <AlertCircle className="h-6 w-6 text-white" />
+              </div>
+              <div className="text-center">
+                <h3 className="text-lg font-bold text-orange-800 dark:text-orange-200 mb-1">
+                  🚧 قيد التطوير
+                </h3>
+                <p className="text-sm text-orange-700 dark:text-orange-300">
+                  هذه الميزة قيد التطوير حالياً. سيتم إطلاقها قريباً مع المزيد من المزايا المتقدمة.
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* Search Bar */}

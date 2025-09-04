@@ -154,19 +154,19 @@ function MarketplaceContent() {
 
   if (loading) {
     return (
-      <div className="flex min-h-96 items-center justify-center">
-        <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-secondary-900"></div>
+      <div className="flex min-h-96 items-center justify-center bg-gray-50 dark:bg-gray-900">
+        <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-secondary-900 dark:border-primary-400"></div>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="py-12 text-center">
-        <div className="mb-4 text-lg text-red-600">{error}</div>
+      <div className="py-12 text-center bg-gray-50 dark:bg-gray-900">
+        <div className="mb-4 text-lg text-red-600 dark:text-red-400">{error}</div>
         <button
           onClick={fetchData}
-          className="rounded bg-secondary-900 px-4 py-2 text-white hover:bg-primary-700"
+          className="rounded bg-secondary-900 dark:bg-primary-700 px-4 py-2 text-white hover:bg-primary-700 dark:hover:bg-primary-800"
         >
           إعادة المحاولة
         </button>
@@ -463,7 +463,7 @@ function MarketplaceContent() {
                   <>
                     {/* Product Image */}
                     <div
-                      className="relative h-56 cursor-pointer overflow-hidden bg-gradient-to-br from-gray-50 to-gray-100"
+                      className="relative h-56 cursor-pointer overflow-hidden bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-700 dark:to-gray-800"
                       onClick={() =>
                         router.push(`/marketplace/product/${product.id}`)
                       }
@@ -489,12 +489,12 @@ function MarketplaceContent() {
                         className={`image-fallback flex h-full w-full items-center justify-center ${product.image ? 'hidden' : 'flex'}`}
                       >
                         <div className="text-center">
-                          <div className="mb-2 text-6xl text-gray-300">
+                          <div className="mb-2 text-6xl text-gray-300 dark:text-gray-600">
                             {categories.find(
                               (c) => c.nameAr === product.category.nameAr
                             )?.icon || '📦'}
                           </div>
-                          <div className="text-sm font-medium text-gray-500">
+                          <div className="text-sm font-medium text-gray-500 dark:text-gray-400">
                             {product.category.nameAr}
                           </div>
                         </div>
@@ -511,7 +511,7 @@ function MarketplaceContent() {
                             className={`flex h-12 w-12 items-center justify-center rounded-full backdrop-blur-sm transition-colors ${
                               wishlist.includes(product.id)
                                 ? 'bg-red-500 text-white'
-                                : 'bg-white/90 text-gray-700 hover:bg-white'
+                                : 'bg-white/90 text-gray-700 hover:bg-white dark:bg-gray-800/90 dark:text-gray-300 dark:hover:bg-gray-800'
                             }`}
                           >
                             <Heart
@@ -528,7 +528,7 @@ function MarketplaceContent() {
                               e.stopPropagation();
                               router.push(`/marketplace/product/${product.id}`);
                             }}
-                            className="flex h-12 w-12 items-center justify-center rounded-full bg-white/90 text-gray-700 backdrop-blur-sm transition-colors hover:bg-white"
+                            className="flex h-12 w-12 items-center justify-center rounded-full bg-white/90 text-gray-700 backdrop-blur-sm transition-colors hover:bg-white dark:bg-gray-800/90 dark:text-gray-300 dark:hover:bg-gray-800"
                           >
                             <Eye size={20} />
                           </button>
@@ -539,7 +539,7 @@ function MarketplaceContent() {
                                 `/marketplace/checkout/${product.id}`
                               );
                             }}
-                            className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-600 text-white backdrop-blur-sm transition-colors hover:bg-primary-700"
+                            className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-600 text-white backdrop-blur-sm transition-colors hover:bg-primary-700 dark:bg-primary-700 dark:hover:bg-primary-800"
                           >
                             <ShoppingCart size={20} />
                           </button>
@@ -589,7 +589,7 @@ function MarketplaceContent() {
                       </div>
 
                       <h3
-                        className="mb-3 line-clamp-2 min-h-[3.5rem] cursor-pointer text-lg font-bold text-gray-900 transition-colors hover:text-primary-600 dark:text-white :text-primary-400"
+                        className="mb-3 line-clamp-2 min-h-[3.5rem] cursor-pointer text-lg font-bold text-gray-900 transition-colors hover:text-primary-600 dark:text-white dark:hover:text-primary-400"
                         onClick={() =>
                           router.push(`/marketplace/product/${product.id}`)
                         }
@@ -742,8 +742,8 @@ export default function MarketplacePage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-96 items-center justify-center">
-          <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-secondary-900"></div>
+        <div className="flex min-h-96 items-center justify-center bg-gray-50 dark:bg-gray-900">
+          <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-secondary-900 dark:border-primary-400"></div>
         </div>
       }
     >

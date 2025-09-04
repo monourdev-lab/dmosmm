@@ -1085,7 +1085,7 @@ export default function AdminUsersPage() {
               isExpired ? 'text-red-600' : 'text-blue-600'
             }`}>
               {isExpired ? 'انتهت في: ' : 'تنتهي في: '}
-              {endDate.toLocaleDateString('ar-SA', { 
+              {endDate.toLocaleDateString('en-US', { 
                 year: 'numeric', 
                 month: 'short', 
                 day: 'numeric' 
@@ -1108,7 +1108,7 @@ export default function AdminUsersPage() {
 
   const formatPlanDate = (dateString: string | null) => {
     if (!dateString) return '-';
-    return new Date(dateString).toLocaleDateString('ar-SA', {
+    return new Date(dateString).toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'short',
       day: 'numeric'
@@ -1876,7 +1876,7 @@ export default function AdminUsersPage() {
                     {user.downloadCount}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {new Date(user.createdAt).toLocaleDateString('ar-SA')}
+                    {new Date(user.createdAt).toLocaleDateString('en-US')}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     <div className="flex items-center gap-2">
@@ -2876,7 +2876,7 @@ export default function AdminUsersPage() {
                                     <div className="flex items-center gap-2">
                                       {getStatusBadge(activity.status, activity.type)}
                                       <span className="text-xs text-gray-500">
-                                        {new Date(activity.createdAt).toLocaleString('ar-SA')}
+                                        {new Date(activity.createdAt).toLocaleString('en-US')}
                                       </span>
                                     </div>
                                   </div>

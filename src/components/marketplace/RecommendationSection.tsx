@@ -181,16 +181,16 @@ export default function RecommendationSection({
     return (
       <div className={`${className}`}>
         <div className="mb-6 flex items-center justify-between">
-          <div className="h-8 w-48 animate-pulse rounded-lg bg-gray-200"></div>
-          <div className="h-6 w-24 animate-pulse rounded-lg bg-gray-200"></div>
+          <div className="h-8 w-48 animate-pulse rounded-lg bg-gray-200 dark:bg-gray-700"></div>
+          <div className="h-6 w-24 animate-pulse rounded-lg bg-gray-200 dark:bg-gray-700"></div>
         </div>
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {[...Array(4)].map((_, i) => (
-            <div key={i} className="animate-pulse rounded-2xl bg-white p-4 shadow-lg">
-              <div className="mb-4 h-48 rounded-xl bg-gray-200"></div>
-              <div className="mb-2 h-4 w-3/4 rounded bg-gray-200"></div>
-              <div className="mb-2 h-6 w-1/2 rounded bg-gray-200"></div>
-              <div className="h-10 w-full rounded-lg bg-gray-200"></div>
+            <div key={i} className="animate-pulse rounded-2xl bg-white dark:bg-gray-800 p-4 shadow-lg dark:shadow-gray-900/50">
+              <div className="mb-4 h-48 rounded-xl bg-gray-200 dark:bg-gray-700"></div>
+              <div className="mb-2 h-4 w-3/4 rounded bg-gray-200 dark:bg-gray-700"></div>
+              <div className="mb-2 h-6 w-1/2 rounded bg-gray-200 dark:bg-gray-700"></div>
+              <div className="h-10 w-full rounded-lg bg-gray-200 dark:bg-gray-700"></div>
             </div>
           ))}
         </div>
@@ -201,19 +201,19 @@ export default function RecommendationSection({
   if (error || recommendations.length === 0) {
     return (
       <div className={`${className}`}>
-        <div className="rounded-2xl bg-gray-50 p-8 text-center">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-gray-200">
-            <RefreshCw className="h-8 w-8 text-gray-400" />
+        <div className="rounded-2xl bg-gray-50 dark:bg-gray-800 p-8 text-center">
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-gray-200 dark:bg-gray-700">
+            <RefreshCw className="h-8 w-8 text-gray-400 dark:text-gray-500" />
           </div>
-          <h3 className="mb-2 text-lg font-semibold text-gray-900">
+          <h3 className="mb-2 text-lg font-semibold text-gray-900 dark:text-white">
             {error || 'لا توجد توصيات متاحة'}
           </h3>
-          <p className="mb-4 text-gray-600">
+          <p className="mb-4 text-gray-600 dark:text-gray-400">
             جرب التصفح أكثر للحصول على توصيات مخصصة
           </p>
           <button
             onClick={fetchRecommendations}
-            className="rounded-lg bg-primary-600 px-4 py-2 text-white transition-colors hover:bg-secondary-900"
+            className="rounded-lg bg-primary-600 px-4 py-2 text-white transition-colors hover:bg-secondary-900 dark:bg-primary-700 dark:hover:bg-primary-800"
           >
             إعادة المحاولة
           </button>
@@ -227,15 +227,15 @@ export default function RecommendationSection({
       {/* Header */}
       <div className="mb-8 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-100">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-100 dark:bg-primary-900/30">
             {getRecommendationIcon()}
           </div>
           <div>
-            <h2 className="text-2xl font-bold text-gray-900">
+            <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
               {title || getDefaultTitle()}
             </h2>
             {showMetadata && metadata && (
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-gray-600 dark:text-gray-400">
                 {metadata.reason} • ثقة {Math.round(metadata.confidence * 100)}%
               </p>
             )}
@@ -244,7 +244,7 @@ export default function RecommendationSection({
         
         <button
           onClick={() => router.push('/marketplace')}
-          className="flex items-center gap-2 text-primary-600 transition-colors hover:text-primary-700"
+          className="flex items-center gap-2 text-primary-600 dark:text-primary-400 transition-colors hover:text-primary-700 dark:hover:text-primary-300"
         >
           <span className="text-sm font-medium">عرض المزيد</span>
           <ArrowRight className="h-4 w-4 rotate-180" />
@@ -256,12 +256,12 @@ export default function RecommendationSection({
         {recommendations.map((product, index) => (
           <div
             key={product.id}
-            className="group relative overflow-hidden rounded-2xl bg-white border border-gray-100"
+            className="group relative overflow-hidden rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700"
             style={{ animationDelay: `${index * 100}ms` }}
           >
             {/* Product Image */}
             <div 
-              className="relative h-48 cursor-pointer overflow-hidden bg-gradient-to-br from-gray-50 to-gray-100"
+              className="relative h-48 cursor-pointer overflow-hidden bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-700 dark:to-gray-800"
               onClick={() => handleProductClick(product.id)}
             >
               {product.image ? (
@@ -272,7 +272,7 @@ export default function RecommendationSection({
                 />
               ) : (
                 <div className="flex h-full w-full items-center justify-center">
-                  <div className="text-6xl text-gray-300">📦</div>
+                  <div className="text-6xl text-gray-300 dark:text-gray-600">📦</div>
                 </div>
               )}
 
@@ -287,7 +287,7 @@ export default function RecommendationSection({
                     className={`flex h-10 w-10 items-center justify-center rounded-full backdrop-blur-sm ${
                       wishlist.includes(product.id)
                         ? 'bg-red-500 text-white'
-                        : 'bg-white/90 text-gray-700'
+                        : 'bg-white/90 text-gray-700 dark:bg-gray-800/90 dark:text-gray-300'
                     }`}
                   >
                     <Heart size={16} className={wishlist.includes(product.id) ? 'fill-current' : ''} />
@@ -297,7 +297,7 @@ export default function RecommendationSection({
                       e.stopPropagation();
                       handleProductClick(product.id);
                     }}
-                    className="flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-gray-700 backdrop-blur-sm"
+                    className="flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-gray-700 dark:bg-gray-800/90 dark:text-gray-300 backdrop-blur-sm"
                   >
                     <Eye size={16} />
                   </button>
@@ -307,7 +307,7 @@ export default function RecommendationSection({
                       trackUserBehavior('cart_add', product.id);
                       router.push(`/marketplace/checkout/${product.id}`);
                     }}
-                    className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-600 text-white backdrop-blur-sm"
+                    className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-600 dark:bg-primary-700 text-white backdrop-blur-sm"
                   >
                     <ShoppingCart size={16} />
                   </button>
@@ -333,30 +333,30 @@ export default function RecommendationSection({
             {/* Product Info */}
             <div className="p-4">
               <div className="mb-2 flex items-center justify-between">
-                <span className="inline-flex items-center rounded-full bg-primary-50 px-2 py-1 text-xs font-medium text-primary-700">
+                <span className="inline-flex items-center rounded-full bg-primary-50 dark:bg-primary-900/30 px-2 py-1 text-xs font-medium text-primary-700 dark:text-primary-400">
                   {product.category.nameAr}
                 </span>
                 <div className="flex items-center gap-1">
                   {[1,2,3,4,5].map(star => (
                     <Star key={star} size={10} className="fill-yellow-400 text-yellow-400" />
                   ))}
-                  <span className="text-xs text-gray-500">(4.8)</span>
+                  <span className="text-xs text-gray-500 dark:text-gray-400">(4.8)</span>
                 </div>
               </div>
 
               <h3 
-                className="mb-2 cursor-pointer text-base font-bold text-gray-900 transition-colors hover:text-primary-600"
+                className="mb-2 cursor-pointer text-base font-bold text-gray-900 dark:text-white transition-colors hover:text-primary-600 dark:hover:text-primary-400"
                 onClick={() => handleProductClick(product.id)}
               >
                 {product.nameAr}
               </h3>
 
               <div className="mb-3 flex items-center gap-2">
-                <span className="text-lg font-bold text-primary-600">
+                <span className="text-lg font-bold text-primary-600 dark:text-primary-400">
                   {formatPrice(product.price, product.currency)}
                 </span>
                 {product.originalPrice && product.originalPrice > product.price && (
-                  <span className="text-sm text-gray-400 line-through">
+                  <span className="text-sm text-gray-400 dark:text-gray-500 line-through">
                     {formatPrice(product.originalPrice, product.currency)}
                   </span>
                 )}
@@ -364,7 +364,7 @@ export default function RecommendationSection({
 
               <button
                 onClick={() => handleProductClick(product.id)}
-                className="w-full rounded-lg bg-gradient-to-r from-primary-600 to-primary-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:from-secondary-900 hover:to-secondary-900"
+                className="w-full rounded-lg bg-gradient-to-r from-primary-600 to-primary-700 dark:from-primary-700 dark:to-primary-800 px-4 py-2 text-sm font-medium text-white transition-colors hover:from-secondary-900 hover:to-secondary-900 dark:hover:from-primary-800 dark:hover:to-primary-900"
               >
                 عرض التفاصيل
               </button>
@@ -375,15 +375,15 @@ export default function RecommendationSection({
 
       {/* Confidence Indicator */}
       {showMetadata && metadata && (
-        <div className="mt-6 rounded-lg bg-primary-50 p-4">
+        <div className="mt-6 rounded-lg bg-primary-50 dark:bg-primary-900/20 p-4">
           <div className="flex items-center justify-between text-sm">
             <div className="flex items-center gap-2">
-              <div className="h-2 w-2 rounded-full bg-primary-600"></div>
-              <span className="text-primary-800">
+              <div className="h-2 w-2 rounded-full bg-primary-600 dark:bg-primary-400"></div>
+              <span className="text-primary-800 dark:text-primary-300">
                 دقة التوصيات: {Math.round(metadata.confidence * 100)}%
               </span>
             </div>
-            <span className="text-primary-600">
+            <span className="text-primary-600 dark:text-primary-400">
               تم إنشاؤها في {new Date(metadata.generatedAt).toLocaleTimeString('ar-SA')}
             </span>
           </div>

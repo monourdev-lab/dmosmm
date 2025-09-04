@@ -576,7 +576,7 @@ class ShutterstockDownloader {
 
     const btn = document.createElement('button');
     btn.className = 'dmosmm-btn dmosmm-modern';
-    btn.innerHTML = '<span class="dmosmm-icon">📥</span><span class="dmosmm-text">تحميل DMOSMM</span>';
+    btn.innerHTML = '<span class="dmosmm-icon">📥</span><span class="dmosmm-text">تحميل DMOSMM</span><span class="dmosmm-preview"></span>';
     
     // Base modern styling
     const baseStyles = `
@@ -660,20 +660,25 @@ class ShutterstockDownloader {
       container.appendChild(btn);
     }
 
-    // Enhanced hover effects
+    // Hover effects will be handled in the onclick assignment
+
+    // Add enhanced click handler with preview
+    btn.onclick = () => this.handleEnhancedDownload(btn);
+    
+    // Add hover handler for file preview
     btn.addEventListener('mouseenter', () => {
       btn.style.transform = 'translateY(-2px) scale(1.02)';
       btn.style.boxShadow = '0 8px 24px rgba(255, 107, 53, 0.4), 0 4px 8px rgba(0, 0, 0, 0.15)';
+      this.showFilePreview(btn);
     });
-
+    
     btn.addEventListener('mouseleave', () => {
       btn.style.transform = 'translateY(0) scale(1)';
       btn.style.boxShadow = '0 4px 16px rgba(255, 107, 53, 0.25), 0 2px 4px rgba(0, 0, 0, 0.1)';
+      this.hideFilePreview(btn);
     });
 
-    btn.onclick = () => this.handleDownload(btn);
-
-    console.log('✅ Modern button created with placement:', placement);
+    console.log('✅ Enhanced modern button created with placement:', placement);
     
     // Start monitoring button persistence
     this.monitorButtonPersistence(btn);
@@ -726,7 +731,7 @@ class ShutterstockDownloader {
       btn.style.boxShadow = '0 2px 8px rgba(255, 107, 53, 0.25)';
     };
 
-    btn.onclick = () => this.handleDownload(btn);
+    btn.onclick = () => this.handleEnhancedDownload(btn);
 
     // Insert the button right after the target button
     targetButton.parentNode.insertBefore(btn, targetButton.nextSibling);
@@ -787,7 +792,7 @@ class ShutterstockDownloader {
       btn.style.boxShadow = '0 4px 16px rgba(255, 107, 53, 0.3)';
     };
     
-    btn.onclick = () => this.handleDownload(btn);
+    btn.onclick = () => this.handleEnhancedDownload(btn);
     
     // Create a wrapper div to contain the button properly
     const buttonWrapper = document.createElement('div');
@@ -880,7 +885,7 @@ class ShutterstockDownloader {
       -webkit-user-select: none !important;
     `;
     
-    btn.onclick = () => this.handleDownload(btn);
+    btn.onclick = () => this.handleEnhancedDownload(btn);
     
     // Strategy 1: Insert directly after the download button in the same container
     const downloadParent = downloadButton.parentElement;
@@ -944,7 +949,7 @@ class ShutterstockDownloader {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
     `;
     
-    btn.onclick = () => this.handleDownload(btn);
+    btn.onclick = () => this.handleEnhancedDownload(btn);
     
     container.appendChild(btn);
     console.log('✅ DMOSMM button added to sidebar container!');
@@ -1010,7 +1015,7 @@ class ShutterstockDownloader {
       btn.style.boxShadow = '0 2px 8px rgba(255, 107, 53, 0.25)';
     };
 
-    btn.onclick = () => this.handleDownload(btn);
+    btn.onclick = () => this.handleEnhancedDownload(btn);
 
     // STEP 1: Find the download button's EXACT parent container
     console.log('🔍 STEP 1: Analyzing target button hierarchy...');
@@ -1094,7 +1099,7 @@ class ShutterstockDownloader {
       box-shadow: 0 4px 12px rgba(255, 107, 53, 0.4) !important;
     `;
 
-    btn.onclick = () => this.handleDownload(btn);
+    btn.onclick = () => this.handleEnhancedDownload(btn);
 
     document.body.appendChild(btn);
     console.log('✅ Floating button injected as fallback');
@@ -1910,6 +1915,740 @@ class ShutterstockDownloader {
     btn.removeAttribute('data-original-text');
     
     console.log('✅ Button reset successfully');
+  }
+
+  async showFilePreview(btn) {
+    try {
+      console.log('🔍 Showing file preview...');
+      
+      const previewElement = btn.querySelector('.dmosmm-preview');
+      if (!previewElement) return;
+      
+      // Extract basic file info from the page
+      const imageData = this.extractImageData();
+      const fileInfo = await this.getFileInfo(imageData);
+      
+      if (fileInfo) {
+        previewElement.innerHTML = `
+          <span class="dmosmm-file-info">
+            <span class="dmosmm-file-size">${fileInfo.size}</span>
+            <span class="dmosmm-file-type">${fileInfo.type.toUpperCase()}</span>
+            <span class="dmosmm-file-dimensions">${fileInfo.dimensions || 'N/A'}</span>
+          </span>
+        `;
+        
+        previewElement.style.cssText = `
+          position: absolute !important;
+          bottom: -35px !important;
+          left: 50% !important;
+          transform: translateX(-50%) !important;
+          background: rgba(0, 0, 0, 0.9) !important;
+          color: white !important;
+          padding: 8px 12px !important;
+          border-radius: 8px !important;
+          font-size: 11px !important;
+          white-space: nowrap !important;
+          z-index: 1000 !important;
+          pointer-events: none !important;
+          opacity: 0 !important;
+          transition: opacity 0.3s ease !important;
+        `;
+        
+        // Style the info spans
+        const fileInfoElement = previewElement.querySelector('.dmosmm-file-info');
+        if (fileInfoElement) {
+          fileInfoElement.style.cssText = `
+            display: flex !important;
+            gap: 8px !important;
+            align-items: center !important;
+          `;
+          
+          // Style individual info items
+          const sizeSpan = fileInfoElement.querySelector('.dmosmm-file-size');
+          const typeSpan = fileInfoElement.querySelector('.dmosmm-file-type');
+          const dimensionsSpan = fileInfoElement.querySelector('.dmosmm-file-dimensions');
+          
+          if (sizeSpan) {
+            sizeSpan.style.cssText = 'color: #22c55e; font-weight: 600;';
+          }
+          if (typeSpan) {
+            typeSpan.style.cssText = 'color: #3b82f6; font-weight: 600;';
+          }
+          if (dimensionsSpan) {
+            dimensionsSpan.style.cssText = 'color: #f59e0b; font-weight: 600;';
+          }
+        }
+        
+        // Show preview with animation
+        setTimeout(() => {
+          previewElement.style.opacity = '1';
+        }, 100);
+      }
+    } catch (error) {
+      console.log('⚠️ File preview error:', error);
+    }
+  }
+
+  hideFilePreview(btn) {
+    const previewElement = btn.querySelector('.dmosmm-preview');
+    if (previewElement) {
+      previewElement.style.opacity = '0';
+      setTimeout(() => {
+        previewElement.innerHTML = '';
+      }, 300);
+    }
+  }
+
+  async getFileInfo(imageData) {
+    try {
+      // Try to detect file info from page content
+      const fileType = this.detectFileType(window.location.href);
+      let fileSize = 'Unknown';
+      let dimensions = null;
+      
+      // Try to find file size in page content
+      const sizeRegex = /(\d+(?:\.\d+)?\s*(?:MB|KB|GB))/i;
+      const bodyText = document.body.textContent;
+      const sizeMatch = bodyText.match(sizeRegex);
+      if (sizeMatch) {
+        fileSize = sizeMatch[1];
+      }
+      
+      // Try to find dimensions
+      const dimensionRegex = /(\d+)\s*[x×]\s*(\d+)/;
+      const dimensionMatch = bodyText.match(dimensionRegex);
+      if (dimensionMatch) {
+        dimensions = `${dimensionMatch[1]}×${dimensionMatch[2]}`;
+      }
+      
+      // Look for more specific size info in metadata or elements
+      const sizeElements = document.querySelectorAll('[class*="size"], [class*="dimension"], [class*="resolution"]');
+      for (const element of sizeElements) {
+        const text = element.textContent;
+        const elementSizeMatch = text.match(sizeRegex);
+        const elementDimensionMatch = text.match(dimensionRegex);
+        
+        if (elementSizeMatch && fileSize === 'Unknown') {
+          fileSize = elementSizeMatch[1];
+        }
+        if (elementDimensionMatch && !dimensions) {
+          dimensions = `${elementDimensionMatch[1]}×${elementDimensionMatch[2]}`;
+        }
+      }
+      
+      return {
+        size: fileSize,
+        type: fileType,
+        dimensions: dimensions
+      };
+    } catch (error) {
+      console.log('⚠️ Error getting file info:', error);
+      return {
+        size: 'Unknown',
+        type: 'jpg',
+        dimensions: null
+      };
+    }
+  }
+
+  async handleEnhancedDownload(btn) {
+    try {
+      // Security checks
+      if (btn.disabled || btn.classList.contains('downloading')) {
+        console.log('⚠️ Download already in progress');
+        return;
+      }
+
+      // Rate limiting check
+      if (!this.security.checkRateLimit('download', 3, 60000)) {
+        this.showNotification('❌ تم تجاوز عدد المحاولات', 'error');
+        return;
+      }
+
+      // Set loading state with enhanced progress bar
+      const originalText = btn.innerHTML;
+      this.createEnhancedProgressBar(btn);
+      btn.disabled = true;
+      btn.classList.add('downloading');
+      btn.style.cursor = 'not-allowed';
+
+      // Store download state for pause/resume functionality
+      this.downloadState = {
+        paused: false,
+        cancelled: false,
+        startTime: Date.now(),
+        bytesDownloaded: 0,
+        totalBytes: 0
+      };
+
+      let downloadSuccessful = false;
+
+      try {
+        // Get and validate token securely
+        if (!this.token) {
+          const userToken = prompt(
+            `To use DMOSMM extension, you need a token.\n\n1. Go to http://localhost:3000/dashboard/settings\n2. Generate an Extension Token\n3. Copy and paste it here\n\nEnter your extension token:`
+          );
+
+          if (userToken) {
+            // Validate token securely
+            const validation = this.security.validateToken(userToken);
+            if (!validation.valid) {
+              throw new Error(validation.error);
+            }
+
+            this.token = validation.sanitized;
+
+            // Store using secure method
+            const stored = await this.security.storeTokenSecurely(this.token);
+            if (!stored) {
+              throw new Error('Failed to store token securely');
+            }
+
+            console.log('✅ Token validated and stored securely');
+          } else {
+            throw new Error('Token required');
+          }
+        }
+
+        // Extract and validate image data
+        const rawImageData = this.extractImageData();
+        console.log('🔍 Raw image data:', rawImageData);
+
+        // Simple validation for debugging
+        if (!rawImageData.id) {
+          throw new Error('Could not extract image ID from page');
+        }
+
+        const imageData = rawImageData; // Use raw data for debugging
+        console.log('Using image data:', imageData);
+
+        // Prepare API request (simplified for debugging)
+        console.log('🔍 Preparing API request...');
+
+        const requestBody = {
+          url: window.location.href,
+          source: this.currentSite, // Use detected site
+          imageId: imageData.id,
+          selectedPlan: 'credit',
+        };
+
+        console.log('🔍 Request body:', requestBody);
+        console.log(
+          '🔍 Token status:',
+          this.token ? 'Token available' : 'No token'
+        );
+
+        // Update progress: API call starting
+        this.updateEnhancedProgress(btn, 20, 'الحصول على رابط التحميل...', '0 B/s');
+
+        // Make API call with secure headers
+        const response = await fetch(this.apiUrl, {
+          method: 'POST',
+          headers: this.security.getSecureHeaders(this.token),
+          body: JSON.stringify(requestBody),
+        });
+
+        console.log('🔍 API response status:', response.status);
+
+        if (response.ok) {
+          const result = await response.json();
+          console.log('🔍 API response:', result);
+
+          if (result.success && result.data && result.data.downloadUrl) {
+            // Update progress: Got download URL
+            this.updateEnhancedProgress(btn, 40, 'بدء التحميل...', '0 B/s');
+
+            // Debug: Log the raw download URL
+            console.log(
+              '🔍 Raw download URL from API:',
+              result.data.downloadUrl
+            );
+
+            // TRUST THE API - Don't override the filename!
+            let finalFilename = 'download'; // Safe fallback
+
+            // Check if API provided a filename hint in the response
+            if (result.data.fileName) {
+              finalFilename = result.data.fileName;
+              console.log(
+                '✅ Using filename from API response:',
+                finalFilename
+              );
+            } else {
+              finalFilename = null; // Let browser determine from headers
+            }
+
+            console.log('🔍 Final filename to use:', finalFilename);
+
+            await this.downloadFileWithEnhancedProgress(result.data.downloadUrl, finalFilename, btn);
+
+            // Show success message
+            this.showNotification('✅ تم التحميل بنجاح!', 'success');
+
+            // Show success state with progress bar complete
+            this.updateEnhancedProgress(btn, 100, '✅ تم التحميل بنجاح!', 'Complete');
+            btn.style.background = 'linear-gradient(135deg, #22c55e 0%, #16a34a 100%)';
+            downloadSuccessful = true;
+
+            // Reset button after 3 seconds
+            setTimeout(() => {
+              this.resetButton(btn, originalText);
+            }, 3000);
+          } else {
+            throw new Error('No download URL received');
+          }
+        } else {
+          const error = await response.json();
+          throw new Error(error.message || 'Download failed');
+        }
+      } catch (error) {
+        console.error('❌ Download failed - Full error details:', error);
+
+        const safeErrorMessage = this.security.handleSecureError(error, 'download');
+        this.showNotification(`❌ ${error.message || safeErrorMessage}`, 'error');
+
+        // Clear token on auth error
+        if (error.message.includes('token') || error.message.includes('auth')) {
+          this.token = null;
+          await this.security.clearStoredToken();
+        }
+
+        // Reset button immediately on error
+        this.resetButton(btn, originalText);
+      }
+    } catch (securityError) {
+      const safeMessage = this.security.handleSecureError(securityError, 'security');
+      this.showNotification(`🚨 ${safeMessage}`, 'error');
+      console.error('🚨 Security error:', securityError);
+    }
+  }
+
+  createEnhancedProgressBar(btn) {
+    console.log('🎨 Creating enhanced progress bar with controls...');
+    
+    // Store original button content
+    btn.setAttribute('data-original-text', btn.innerHTML);
+    
+    // Create enhanced progress container
+    const progressContainer = document.createElement('div');
+    progressContainer.className = 'dmosmm-enhanced-progress-container';
+    progressContainer.style.cssText = `
+      width: 100% !important;
+      height: 100% !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 3px !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      box-sizing: border-box !important;
+      position: relative !important;
+    `;
+    
+    // Create progress text with speed
+    const progressText = document.createElement('div');
+    progressText.className = 'dmosmm-enhanced-progress-text';
+    progressText.textContent = 'بدء التحميل...';
+    progressText.style.cssText = `
+      color: white !important;
+      font-size: 11px !important;
+      font-weight: 600 !important;
+      line-height: 1.2 !important;
+      text-align: center !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      max-width: 100% !important;
+    `;
+    
+    // Create speed indicator
+    const speedIndicator = document.createElement('div');
+    speedIndicator.className = 'dmosmm-speed-indicator';
+    speedIndicator.textContent = '0 B/s';
+    speedIndicator.style.cssText = `
+      color: rgba(255, 255, 255, 0.8) !important;
+      font-size: 9px !important;
+      font-weight: 400 !important;
+      line-height: 1 !important;
+      text-align: center !important;
+    `;
+    
+    // Create progress bar container with percentage
+    const progressBarContainer = document.createElement('div');
+    progressBarContainer.className = 'dmosmm-progress-bar-container';
+    progressBarContainer.style.cssText = `
+      width: 90% !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 6px !important;
+    `;
+    
+    // Create progress bar background
+    const progressBg = document.createElement('div');
+    progressBg.className = 'dmosmm-enhanced-progress-bg';
+    progressBg.style.cssText = `
+      flex: 1 !important;
+      height: 4px !important;
+      background: rgba(255, 255, 255, 0.2) !important;
+      border-radius: 2px !important;
+      overflow: hidden !important;
+      position: relative !important;
+    `;
+    
+    // Create progress bar fill with animation
+    const progressFill = document.createElement('div');
+    progressFill.className = 'dmosmm-enhanced-progress-fill';
+    progressFill.style.cssText = `
+      width: 0% !important;
+      height: 100% !important;
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 1) 100%) !important;
+      border-radius: 2px !important;
+      transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1) !important;
+      position: absolute !important;
+      top: 0 !important;
+      left: 0 !important;
+    `;
+    
+    // Create percentage display
+    const percentageDisplay = document.createElement('div');
+    percentageDisplay.className = 'dmosmm-percentage-display';
+    percentageDisplay.textContent = '0%';
+    percentageDisplay.style.cssText = `
+      color: white !important;
+      font-size: 10px !important;
+      font-weight: 600 !important;
+      min-width: 25px !important;
+      text-align: right !important;
+    `;
+    
+    // Create time remaining display
+    const timeDisplay = document.createElement('div');
+    timeDisplay.className = 'dmosmm-time-display';
+    timeDisplay.textContent = '';
+    timeDisplay.style.cssText = `
+      color: rgba(255, 255, 255, 0.7) !important;
+      font-size: 8px !important;
+      font-weight: 400 !important;
+      line-height: 1 !important;
+      text-align: center !important;
+      min-height: 10px !important;
+    `;
+    
+    // Assemble progress bar
+    progressBg.appendChild(progressFill);
+    progressBarContainer.appendChild(progressBg);
+    progressBarContainer.appendChild(percentageDisplay);
+    
+    // Assemble container
+    progressContainer.appendChild(progressText);
+    progressContainer.appendChild(speedIndicator);
+    progressContainer.appendChild(progressBarContainer);
+    progressContainer.appendChild(timeDisplay);
+    
+    // Replace button content with enhanced progress bar
+    btn.innerHTML = '';
+    btn.appendChild(progressContainer);
+    
+    // Add required CSS animations if not already present
+    if (!document.querySelector('#dmosmm-progress-animations')) {
+      const style = document.createElement('style');
+      style.id = 'dmosmm-progress-animations';
+      style.textContent = `
+        @keyframes pulse {
+          0%, 100% { opacity: 1; }
+          50% { opacity: 0.7; }
+        }
+        @keyframes shimmer {
+          0% { background-position: -200px 0; }
+          100% { background-position: calc(200px + 100%) 0; }
+        }
+        .dmosmm-enhanced-progress-fill.shimmer {
+          background: linear-gradient(
+            90deg, 
+            rgba(255, 255, 255, 0.9) 0%, 
+            rgba(255, 255, 255, 1) 50%, 
+            rgba(255, 255, 255, 0.9) 100%
+          ) !important;
+          background-size: 200px 100% !important;
+          animation: shimmer 1.5s infinite linear !important;
+        }
+      `;
+      document.head.appendChild(style);
+    }
+    
+    // Initial progress update
+    this.updateEnhancedProgress(btn, 5, 'تهيئة التحميل...', '0 B/s');
+    
+    console.log('✅ Enhanced progress bar created successfully');
+  }
+
+  updateEnhancedProgress(btn, percent, text, speed, timeRemaining = null) {
+    if (!btn) return;
+    
+    const progressText = btn.querySelector('.dmosmm-enhanced-progress-text');
+    const speedIndicator = btn.querySelector('.dmosmm-speed-indicator');
+    const progressFill = btn.querySelector('.dmosmm-enhanced-progress-fill');
+    const percentageDisplay = btn.querySelector('.dmosmm-percentage-display');
+    const timeDisplay = btn.querySelector('.dmosmm-time-display');
+    
+    if (progressText && text) {
+      progressText.textContent = text;
+    }
+    
+    if (speedIndicator && speed) {
+      speedIndicator.textContent = speed;
+      // Add pulsing animation for active downloads
+      if (speed !== '0 B/s' && speed !== 'Complete' && speed !== 'Unknown') {
+        speedIndicator.style.animation = 'pulse 2s ease-in-out infinite';
+      } else {
+        speedIndicator.style.animation = 'none';
+      }
+    }
+    
+    if (progressFill) {
+      const safePercent = Math.min(100, Math.max(0, percent));
+      progressFill.style.width = safePercent + '%';
+      
+      // Add shimmer effect during active download
+      if (percent > 0 && percent < 100) {
+        progressFill.style.background = `
+          linear-gradient(90deg, 
+            rgba(255, 255, 255, 0.9) 0%, 
+            rgba(255, 255, 255, 1) 50%, 
+            rgba(255, 255, 255, 0.9) 100%
+          ) !important
+        `;
+      }
+    }
+    
+    if (percentageDisplay) {
+      percentageDisplay.textContent = Math.round(Math.min(100, Math.max(0, percent))) + '%';
+    }
+    
+    if (timeDisplay && timeRemaining) {
+      timeDisplay.textContent = `⏱️ ${timeRemaining}`;
+    }
+    
+    console.log(`📊 Enhanced progress updated: ${percent}% - ${text} @ ${speed} (ETA: ${timeRemaining || 'N/A'})`);
+  }
+
+  getSmartFileName(imageData, apiResponse) {
+    // Try to create a smart filename based on available data
+    let fileName = 'download';
+    
+    // Use API filename if available
+    if (apiResponse && apiResponse.fileName) {
+      return apiResponse.fileName;
+    }
+    
+    // Create filename from image data
+    if (imageData.title) {
+      // Clean and truncate title
+      fileName = imageData.title
+        .replace(/[^a-zA-Z0-9\s\u0600-\u06FF]/g, '') // Remove special chars, keep Arabic
+        .replace(/\s+/g, '_') // Replace spaces with underscore
+        .substring(0, 50); // Limit length
+    }
+    
+    // Add asset ID if available
+    if (imageData.id) {
+      fileName += `_${imageData.id}`;
+    }
+    
+    // Add appropriate extension based on asset type
+    const extension = this.getFileExtension(imageData.assetType || 'photo');
+    
+    return `${fileName}.${extension}`;
+  }
+  
+  getFileExtension(assetType) {
+    const typeMap = {
+      'photo': 'jpg',
+      'vector': 'eps',
+      'illustration': 'eps',
+      'video': 'mp4',
+      'asset': 'jpg'
+    };
+    return typeMap[assetType] || 'jpg';
+  }
+
+  formatBytes(bytes) {
+    if (bytes === 0) return '0 B';
+    
+    const k = 1024;
+    const sizes = ['B', 'KB', 'MB', 'GB'];
+    
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+  }
+
+  calculateDownloadSpeed(bytesDownloaded, timeElapsed) {
+    if (timeElapsed === 0) return '0 B/s';
+    
+    const bytesPerSecond = bytesDownloaded / (timeElapsed / 1000);
+    return this.formatBytes(bytesPerSecond) + '/s';
+  }
+
+  estimateTimeRemaining(bytesDownloaded, totalBytes, currentSpeed) {
+    if (!totalBytes || totalBytes === 0 || currentSpeed === 0) return 'Unknown';
+    
+    const remainingBytes = totalBytes - bytesDownloaded;
+    const secondsRemaining = remainingBytes / currentSpeed;
+    
+    if (secondsRemaining < 60) {
+      return Math.round(secondsRemaining) + 's';
+    } else if (secondsRemaining < 3600) {
+      return Math.round(secondsRemaining / 60) + 'm';
+    } else {
+      return Math.round(secondsRemaining / 3600) + 'h';
+    }
+  }
+
+  async downloadFileWithEnhancedProgress(url, filename, btn) {
+    console.log('📥 Downloading file with enhanced progress tracking:', url, 'as:', filename);
+
+    try {
+      // Update progress: Starting download
+      this.updateEnhancedProgress(btn, 50, 'اتصال بالخادم...', '0 B/s');
+
+      // Fetch the file with progress tracking
+      const response = await fetch(url);
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch file: ${response.status} ${response.statusText}`);
+      }
+
+      // Check if we can get content length for accurate progress tracking
+      const contentLength = response.headers.get('content-length');
+      const total = parseInt(contentLength, 10);
+      
+      if (total && total > 0) {
+        // Enhanced progress tracking with speed calculation
+        const reader = response.body.getReader();
+        const chunks = [];
+        let received = 0;
+        let lastUpdate = Date.now();
+        let lastReceived = 0;
+        
+        this.downloadState.totalBytes = total;
+        
+        while (true) {
+        // Simple download state check
+        if (this.downloadState && this.downloadState.cancelled) {
+          reader.cancel();
+          throw new Error('Download cancelled by user');
+        }
+          
+          const { done, value } = await reader.read();
+          
+          if (done) break;
+          
+          chunks.push(value);
+          received += value.length;
+          this.downloadState.bytesDownloaded = received;
+          
+          // Calculate speed and update progress every 500ms
+          const now = Date.now();
+          if (now - lastUpdate >= 500) {
+            const timeElapsed = now - this.downloadState.startTime;
+            const currentSpeed = this.calculateDownloadSpeed(received, timeElapsed);
+            const percentComplete = Math.min(95, 50 + (received / total) * 45);
+            const progressText = `تحميل... ${this.formatBytes(received)}/${this.formatBytes(total)}`;
+            
+            // Calculate estimated time remaining
+            const speedInBytesPerSecond = received / (timeElapsed / 1000);
+            const timeRemaining = this.estimateTimeRemaining(received, total, speedInBytesPerSecond);
+            
+            this.updateEnhancedProgress(btn, percentComplete, progressText, currentSpeed, timeRemaining);
+            
+            lastUpdate = now;
+            lastReceived = received;
+          }
+        }
+
+        // Create blob from chunks
+        const blob = new Blob(chunks);
+        
+        if (blob.size === 0) {
+          throw new Error('Downloaded file is empty');
+        }
+
+        console.log('📦 File blob size:', blob.size, 'bytes');
+        this.updateEnhancedProgress(btn, 98, 'حفظ الملف...', 'Complete');
+
+        // Create object URL and download
+        const objectUrl = URL.createObjectURL(blob);
+
+        const link = document.createElement('a');
+        link.href = objectUrl;
+        link.download = filename || 'shutterstock-image.jpg';
+        link.style.display = 'none';
+
+        // Add to DOM, click, and remove
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        // Clean up the object URL
+        URL.revokeObjectURL(objectUrl);
+
+        console.log('✅ Enhanced download completed successfully');
+      } else {
+        // Fallback without detailed progress tracking
+        this.updateEnhancedProgress(btn, 80, 'معالجة الملف...', 'Unknown');
+        
+        const blob = await response.blob();
+
+        if (blob.size === 0) {
+          throw new Error('Downloaded file is empty');
+        }
+
+        console.log('📦 File blob size:', blob.size, 'bytes');
+        this.updateEnhancedProgress(btn, 98, 'حفظ الملف...', 'Complete');
+
+        // Create object URL and download
+        const objectUrl = URL.createObjectURL(blob);
+
+        const link = document.createElement('a');
+        link.href = objectUrl;
+        link.download = filename || 'shutterstock-image.jpg';
+        link.style.display = 'none';
+
+        // Add to DOM, click, and remove
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        // Clean up the object URL
+        URL.revokeObjectURL(objectUrl);
+
+        console.log('✅ Download completed successfully');
+      }
+    } catch (error) {
+      console.error('❌ Enhanced download failed:', error);
+
+      if (error.message === 'Download cancelled by user') {
+        this.updateEnhancedProgress(btn, 0, 'تم إلغاء التحميل', '0 B/s');
+      } else {
+        // Try fallback method
+        console.log('🔄 Trying fallback download method');
+        this.updateEnhancedProgress(btn, 90, 'إعادة المحاولة...', 'Fallback');
+        
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename || 'shutterstock-image.jpg';
+        link.target = '_blank';
+        link.style.display = 'none';
+
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        console.log('✅ Fallback download triggered');
+      }
+    }
   }
 
 }

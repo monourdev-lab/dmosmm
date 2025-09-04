@@ -46,7 +46,19 @@ export default function Header() {
               المواقع المدعومة
             </Link>
             <Link 
-              href="/faq" 
+              href="/marketplace" 
+              className="text-accent-700 dark:text-gray-300 hover:text-primary-600 dark:hover:text-primary-400 transition-colors"
+            >
+              سوق المصمم
+            </Link>
+            <Link 
+              href="/dashboard/extensions" 
+              className="text-accent-700 dark:text-gray-300 hover:text-primary-600 dark:hover:text-primary-400 transition-colors"
+            >
+              اضافات الدكان
+            </Link>
+            <Link 
+              href="/faq"
               className="text-accent-700 dark:text-gray-300 hover:text-primary-600 dark:hover:text-primary-400 transition-colors"
             >
               الأسئلة الشائعة
@@ -100,6 +112,20 @@ export default function Header() {
                 onClick={() => setIsMenuOpen(false)}
               >
                 المواقع المدعومة
+              </Link>
+              <Link
+                href="/marketplace"
+                className="block px-3 py-2 text-accent-700 dark:text-gray-300 hover:text-primary-600 dark:hover:text-primary-400 hover:bg-accent-50 dark:hover:bg-gray-700 rounded-md transition-colors"
+                onClick={() => setIsMenuOpen(false)}
+              >
+                سوق المصمم
+              </Link>
+              <Link
+                href="/dashboard/extensions"
+                className="block px-3 py-2 text-accent-700 dark:text-gray-300 hover:text-primary-600 dark:hover:text-primary-400 hover:bg-accent-50 dark:hover:bg-gray-700 rounded-md transition-colors"
+                onClick={() => setIsMenuOpen(false)}
+              >
+                اضافات الدكان
               </Link>
               <Link
                 href="/faq"
