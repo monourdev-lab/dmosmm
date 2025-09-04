@@ -118,7 +118,7 @@ export default function AdminCreditsPage() {
       <div className="flex items-center justify-center h-64">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
-          <span className="text-gray-600">جاري تحميل بيانات الاعتمادات...</span>
+          <span className="text-gray-600 dark:text-gray-300">جاري تحميل بيانات الاعتمادات...</span>
         </div>
       </div>
     );
@@ -126,9 +126,9 @@ export default function AdminCreditsPage() {
 
   if (error) {
     return (
-      <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-center gap-3">
-        <AlertTriangle className="w-5 h-5 text-red-500" />
-        <span className="text-red-700">{error}</span>
+      <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4 flex items-center gap-3 transition-colors">
+        <AlertTriangle className="w-5 h-5 text-red-500 dark:text-red-400" />
+        <span className="text-red-700 dark:text-red-300">{error}</span>
       </div>
     );
   }
@@ -149,78 +149,78 @@ export default function AdminCreditsPage() {
       {/* Credit Overview Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         {/* API Balance */}
-        <div className="bg-white rounded-lg border border-gray-200 p-6">
+        <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6 transition-colors">
           <div className="flex items-center gap-3 mb-4">
-            <div className="p-3 bg-blue-100 rounded-full">
-              <DollarSign className="w-6 h-6 text-blue-600" />
+            <div className="p-3 bg-blue-100 dark:bg-blue-900/30 rounded-full transition-colors">
+              <DollarSign className="w-6 h-6 text-blue-600 dark:text-blue-400 transition-colors" />
             </div>
             <div>
-              <p className="text-sm text-gray-600">رصيد API الرئيسي</p>
-              <p className="text-2xl font-bold text-gray-900">
+              <p className="text-sm text-gray-600 dark:text-gray-400 transition-colors">رصيد API الرئيسي</p>
+              <p className="text-2xl font-bold text-gray-900 dark:text-gray-100 transition-colors">
                 {creditData?.apiCredits?.current?.toFixed(2) || '0.00'}
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2 text-sm">
-            <TrendingUp className="w-4 h-4 text-green-500" />
-            <span className="text-green-600">رصيد متاح</span>
+            <TrendingUp className="w-4 h-4 text-green-500 dark:text-green-400 transition-colors" />
+            <span className="text-green-600 dark:text-green-400 transition-colors">رصيد متاح</span>
           </div>
         </div>
 
         {/* Total User Credits */}
-        <div className="bg-white rounded-lg border border-gray-200 p-6">
+        <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6 transition-colors">
           <div className="flex items-center gap-3 mb-4">
-            <div className="p-3 bg-green-100 rounded-full">
-              <Users className="w-6 h-6 text-green-600" />
+            <div className="p-3 bg-green-100 dark:bg-green-900/30 rounded-full transition-colors">
+              <Users className="w-6 h-6 text-green-600 dark:text-green-400 transition-colors" />
             </div>
             <div>
-              <p className="text-sm text-gray-600">إجمالي اعتمادات المستخدمين</p>
-              <p className="text-2xl font-bold text-gray-900">
+              <p className="text-sm text-gray-600 dark:text-gray-400 transition-colors">إجمالي اعتمادات المستخدمين</p>
+              <p className="text-2xl font-bold text-gray-900 dark:text-gray-100 transition-colors">
                 {creditData?.userCredits?.totalAssigned || 0}
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2 text-sm">
-            <Activity className="w-4 h-4 text-blue-500" />
-            <span className="text-blue-600">موزعة للمستخدمين</span>
+            <Activity className="w-4 h-4 text-blue-500 dark:text-blue-400 transition-colors" />
+            <span className="text-blue-600 dark:text-blue-400 transition-colors">موزعة للمستخدمين</span>
           </div>
         </div>
 
         {/* Available Credits */}
-        <div className="bg-white rounded-lg border border-gray-200 p-6">
+        <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6 transition-colors">
           <div className="flex items-center gap-3 mb-4">
-            <div className="p-3 bg-orange-100 rounded-full">
-              <CreditCard className="w-6 h-6 text-orange-600" />
+            <div className="p-3 bg-orange-100 dark:bg-orange-900/30 rounded-full transition-colors">
+              <CreditCard className="w-6 h-6 text-orange-600 dark:text-orange-400 transition-colors" />
             </div>
             <div>
-              <p className="text-sm text-gray-600">الاعتمادات المتاحة</p>
-              <p className="text-2xl font-bold text-gray-900">
+              <p className="text-sm text-gray-600 dark:text-gray-400 transition-colors">الاعتمادات المتاحة</p>
+              <p className="text-2xl font-bold text-gray-900 dark:text-gray-100 transition-colors">
                 {getAvailableCredits().toFixed(2)}
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2 text-sm">
-            <TrendingDown className="w-4 h-4 text-orange-500" />
-            <span className="text-orange-600">قابلة للتوزيع</span>
+            <TrendingDown className="w-4 h-4 text-orange-500 dark:text-orange-400 transition-colors" />
+            <span className="text-orange-600 dark:text-orange-400 transition-colors">قابلة للتوزيع</span>
           </div>
         </div>
 
         {/* Usage Percentage */}
-        <div className="bg-white rounded-lg border border-gray-200 p-6">
+        <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6 transition-colors">
           <div className="flex items-center gap-3 mb-4">
-            <div className="p-3 bg-purple-100 rounded-full">
-              <Activity className="w-6 h-6 text-purple-600" />
+            <div className="p-3 bg-purple-100 dark:bg-purple-900/30 rounded-full transition-colors">
+              <Activity className="w-6 h-6 text-purple-600 dark:text-purple-400 transition-colors" />
             </div>
             <div>
-              <p className="text-sm text-gray-600">نسبة الاستخدام</p>
-              <p className="text-2xl font-bold text-gray-900">
+              <p className="text-sm text-gray-600 dark:text-gray-400 transition-colors">نسبة الاستخدام</p>
+              <p className="text-2xl font-bold text-gray-900 dark:text-gray-100 transition-colors">
                 {getUsagePercentage()}%
               </p>
             </div>
           </div>
-          <div className="w-full bg-gray-200 rounded-full h-2">
+          <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 transition-colors">
             <div 
-              className="bg-purple-600 h-2 rounded-full transition-all duration-300"
+              className="bg-purple-600 dark:bg-purple-500 h-2 rounded-full transition-all duration-300"
               style={{ width: `${Math.min(Number(getUsagePercentage()), 100)}%` }}
             ></div>
           </div>
@@ -228,36 +228,36 @@ export default function AdminCreditsPage() {
       </div>
 
       {/* Credit Balance Breakdown */}
-      <div className="bg-white rounded-lg border border-gray-200 p-6">
-        <h3 className="text-lg font-semibold text-gray-900 mb-6">تفصيل رصيد الاعتمادات</h3>
+      <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6 transition-colors">
+        <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-6 transition-colors">تفصيل رصيد الاعتمادات</h3>
         
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="text-center p-6 bg-blue-50 rounded-lg">
-            <div className="text-3xl font-bold text-blue-600 mb-2">
+          <div className="text-center p-6 bg-blue-50 dark:bg-blue-900/20 rounded-lg transition-colors">
+            <div className="text-3xl font-bold text-blue-600 dark:text-blue-400 mb-2 transition-colors">
               {creditData?.apiCredits?.current?.toFixed(2) || '0.00'}
             </div>
-            <p className="text-sm text-gray-600 mb-4">رصيد API الإجمالي</p>
-            <div className="text-xs text-gray-500">
+            <p className="text-sm text-gray-600 dark:text-gray-400 mb-4 transition-colors">رصيد API الإجمالي</p>
+            <div className="text-xs text-gray-500 dark:text-gray-500 transition-colors">
               الرصيد الأساسي المتاح للنظام
             </div>
           </div>
 
-          <div className="text-center p-6 bg-green-50 rounded-lg">
-            <div className="text-3xl font-bold text-green-600 mb-2">
+          <div className="text-center p-6 bg-green-50 dark:bg-green-900/20 rounded-lg transition-colors">
+            <div className="text-3xl font-bold text-green-600 dark:text-green-400 mb-2 transition-colors">
               {creditData?.userCredits?.totalAssigned || 0}
             </div>
-            <p className="text-sm text-gray-600 mb-4">اعتمادات موزعة</p>
-            <div className="text-xs text-gray-500">
+            <p className="text-sm text-gray-600 dark:text-gray-400 mb-4 transition-colors">اعتمادات موزعة</p>
+            <div className="text-xs text-gray-500 dark:text-gray-500 transition-colors">
               إجمالي الاعتمادات المخصصة للمستخدمين
             </div>
           </div>
 
-          <div className="text-center p-6 bg-orange-50 rounded-lg">
-            <div className="text-3xl font-bold text-orange-600 mb-2">
+          <div className="text-center p-6 bg-orange-50 dark:bg-orange-900/20 rounded-lg transition-colors">
+            <div className="text-3xl font-bold text-orange-600 dark:text-orange-400 mb-2 transition-colors">
               {getAvailableCredits().toFixed(2)}
             </div>
-            <p className="text-sm text-gray-600 mb-4">اعتمادات متاحة</p>
-            <div className="text-xs text-gray-500">
+            <p className="text-sm text-gray-600 dark:text-gray-400 mb-4 transition-colors">اعتمادات متاحة</p>
+            <div className="text-xs text-gray-500 dark:text-gray-500 transition-colors">
               متاحة للتوزيع على المستخدمين
             </div>
           </div>
@@ -265,12 +265,12 @@ export default function AdminCreditsPage() {
       </div>
 
       {/* Transaction Filters */}
-      <div className="bg-white rounded-lg border border-gray-200 p-6">
+      <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6 transition-colors">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold text-gray-900">فلترة المعاملات</h3>
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 transition-colors">فلترة المعاملات</h3>
           <button
             onClick={clearFilters}
-            className="text-sm text-blue-600 hover:text-blue-800"
+            className="text-sm text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 transition-colors"
           >
             مسح الفلاتر
           </button>
@@ -278,40 +278,40 @@ export default function AdminCreditsPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div className="relative">
-            <Search className="w-4 h-4 text-gray-400 absolute right-3 top-1/2 transform -translate-y-1/2" />
+            <Search className="w-4 h-4 text-gray-400 dark:text-gray-500 absolute right-3 top-1/2 transform -translate-y-1/2 transition-colors" />
             <input
               type="text"
               placeholder="البحث في المستخدمين أو الوصف..."
               value={filters.search}
               onChange={(e) => setFilters({ ...filters, search: e.target.value })}
-              className="w-full pr-10 pl-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+              className="w-full pr-10 pl-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 transition-colors"
             />
           </div>
 
           <div className="relative">
-            <Calendar className="w-4 h-4 text-gray-400 absolute right-3 top-1/2 transform -translate-y-1/2" />
+            <Calendar className="w-4 h-4 text-gray-400 dark:text-gray-500 absolute right-3 top-1/2 transform -translate-y-1/2 transition-colors" />
             <input
               type="date"
               value={filters.startDate}
               onChange={(e) => setFilters({ ...filters, startDate: e.target.value })}
-              className="w-full pr-10 pl-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+              className="w-full pr-10 pl-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 transition-colors"
             />
           </div>
 
           <div className="relative">
-            <Calendar className="w-4 h-4 text-gray-400 absolute right-3 top-1/2 transform -translate-y-1/2" />
+            <Calendar className="w-4 h-4 text-gray-400 dark:text-gray-500 absolute right-3 top-1/2 transform -translate-y-1/2 transition-colors" />
             <input
               type="date"
               value={filters.endDate}
               onChange={(e) => setFilters({ ...filters, endDate: e.target.value })}
-              className="w-full pr-10 pl-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+              className="w-full pr-10 pl-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 transition-colors"
             />
           </div>
 
           <select
             value={filters.limit}
             onChange={(e) => setFilters({ ...filters, limit: Number(e.target.value) })}
-            className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+            className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 transition-colors"
           >
             <option value={25}>25 معاملة</option>
             <option value={50}>50 معاملة</option>
@@ -322,17 +322,17 @@ export default function AdminCreditsPage() {
       </div>
 
       {/* Recent Transactions */}
-      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
-        <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-gray-900">المعاملات الحديثة</h3>
+      <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden transition-colors">
+        <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between transition-colors">
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 transition-colors">المعاملات الحديثة</h3>
           <div className="flex items-center gap-4">
-            <span className="text-sm text-gray-600">
+            <span className="text-sm text-gray-600 dark:text-gray-400 transition-colors">
               عرض {filteredTransactions.length} من {creditData?.recentTransactions.length || 0}
             </span>
             <button
               onClick={fetchCreditData}
               disabled={isLoading}
-              className="flex items-center gap-2 px-3 py-1 text-sm text-gray-600 border border-gray-300 rounded hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex items-center gap-2 px-3 py-1 text-sm text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-600 rounded hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
               <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
               تحديث
@@ -342,40 +342,40 @@ export default function AdminCreditsPage() {
 
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="bg-gray-50 border-b border-gray-200">
+            <thead className="bg-gray-50 dark:bg-gray-700 border-b border-gray-200 dark:border-gray-600 transition-colors">
               <tr>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider transition-colors">
                   المستخدم
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider transition-colors">
                   المبلغ
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider transition-colors">
                   الوصف
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider transition-colors">
                   المرجع
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider transition-colors">
                   التاريخ
                 </th>
               </tr>
             </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
+            <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700 transition-colors">
               {filteredTransactions.map((transaction) => (
-                <tr key={transaction.id} className="hover:bg-gray-50">
+                <tr key={transaction.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center">
-                      <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center ml-3">
-                        <span className="text-blue-600 font-semibold text-sm">
+                      <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 rounded-full flex items-center justify-center ml-3 transition-colors">
+                        <span className="text-blue-600 dark:text-blue-400 font-semibold text-sm transition-colors">
                           {transaction.userName.charAt(0)}
                         </span>
                       </div>
                       <div>
-                        <div className="text-sm font-medium text-gray-900">
+                        <div className="text-sm font-medium text-gray-900 dark:text-gray-100 transition-colors">
                           {transaction.userName}
                         </div>
-                        <div className="text-sm text-gray-500">
+                        <div className="text-sm text-gray-500 dark:text-gray-400 transition-colors">
                           {transaction.userEmail}
                         </div>
                       </div>
@@ -383,23 +383,23 @@ export default function AdminCreditsPage() {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center gap-2">
-                      <span className="text-lg font-semibold text-green-600">
+                      <span className="text-lg font-semibold text-green-600 dark:text-green-400 transition-colors">
                         +{transaction.amount}
                       </span>
-                      <CreditCard className="w-4 h-4 text-green-500" />
+                      <CreditCard className="w-4 h-4 text-green-500 dark:text-green-400 transition-colors" />
                     </div>
                   </td>
                   <td className="px-6 py-4">
-                    <div className="text-sm text-gray-900 max-w-xs truncate">
+                    <div className="text-sm text-gray-900 dark:text-gray-100 max-w-xs truncate transition-colors">
                       {transaction.description}
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-xs text-gray-500 font-mono bg-gray-100 px-2 py-1 rounded">
+                    <div className="text-xs text-gray-500 dark:text-gray-400 font-mono bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded transition-colors">
                       {transaction.id}
                     </div>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400 transition-colors">
                     {new Date(transaction.createdAt).toLocaleString('ar-SA')}
                   </td>
                 </tr>
@@ -408,8 +408,8 @@ export default function AdminCreditsPage() {
           </table>
 
           {filteredTransactions.length === 0 && (
-            <div className="text-center py-12 text-gray-500">
-              <CreditCard className="w-12 h-12 mx-auto mb-4 text-gray-400" />
+            <div className="text-center py-12 text-gray-500 dark:text-gray-400 transition-colors">
+              <CreditCard className="w-12 h-12 mx-auto mb-4 text-gray-400 dark:text-gray-500 transition-colors" />
               <p className="text-lg font-medium">لا توجد معاملات</p>
               <p className="text-sm">لم يتم العثور على معاملات تطابق المعايير المحددة</p>
             </div>

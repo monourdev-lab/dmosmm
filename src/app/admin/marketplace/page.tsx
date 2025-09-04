@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation'
 import { 
   ShoppingBag, Package, Users, DollarSign, 
   TrendingUp, ShoppingCart, Eye, Plus,
-  Edit, Trash2, ToggleLeft, ToggleRight
+  Edit, Trash2, ToggleLeft, ToggleRight,
+  AlertTriangle, Archive, CheckCircle
 } from 'lucide-react'
 
 interface Category {
@@ -32,6 +33,7 @@ interface Product {
   isFeatured: boolean
   image?: string
   stock?: number
+  stockCount?: number
   category: {
     name: string
     nameAr: string
@@ -103,6 +105,9 @@ export default function AdminMarketplacePage() {
 
       const categoriesData = await categoriesRes.json()
       const productsData = await productsRes.json()
+      
+      // Debug: Log the product data to see what fields are available
+      console.log('Products data:', productsData.products?.[0])
 
       setCategories(categoriesData.categories)
       setProducts(productsData.products)
@@ -272,11 +277,41 @@ export default function AdminMarketplacePage() {
     )
   }
 
+  // Calculate stock statistics
+  const outOfStockCount = products.filter(p => (p.stockCount || p.stock || 0) === 0).length;
+  const lowStockCount = products.filter(p => {
+    const stock = p.stockCount || p.stock || 0;
+    return stock > 0 && stock <= 5;
+  }).length;
+  const inStockCount = products.filter(p => (p.stockCount || p.stock || 0) > 5).length;
+
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold text-gray-900">إدارة السوق</h1>
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">إدارة السوق</h1>
+          <div className="flex items-center gap-4 mt-2">
+            <div className="flex items-center gap-2 text-sm">
+              <CheckCircle className="w-4 h-4 text-green-500" />
+              <span className="text-gray-600">متوفر: {inStockCount}</span>
+            </div>
+            <div className="flex items-center gap-2 text-sm">
+              <AlertTriangle className="w-4 h-4 text-yellow-500" />
+              <span className="text-gray-600">مخزون منخفض: {lowStockCount}</span>
+            </div>
+            <div className="flex items-center gap-2 text-sm">
+              <AlertTriangle className="w-4 h-4 text-red-500" />
+              <span className="text-gray-600">نفد المخزون: {outOfStockCount}</span>
+            </div>
+            {outOfStockCount > 0 && (
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800 animate-pulse">
+                <Archive className="w-3 h-3 mr-1" />
+                {outOfStockCount} منتج غير متاح
+              </span>
+            )}
+          </div>
+        </div>
         <div className="flex gap-3">
           <button
             onClick={() => router.push('/admin/marketplace/categories/new')}
@@ -421,6 +456,9 @@ export default function AdminMarketplacePage() {
                   الطلبات
                 </th>
                 <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  المخزون
+                </th>
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
                   الحالة
                 </th>
                 <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -457,19 +495,69 @@ export default function AdminMarketplacePage() {
                     {product._count.orders} طلب
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <button
-                      onClick={() => handleToggleStatus('product', product.id, product.isActive)}
-                      disabled={actionLoading === `toggle-product-${product.id}`}
-                      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                        product.isActive
-                          ? 'bg-green-100 text-green-800'
-                          : 'bg-red-100 text-red-800'
-                      } ${
-                        actionLoading === `toggle-product-${product.id}` ? 'opacity-50 cursor-not-allowed' : ''
-                      }`}
-                    >
-                      {actionLoading === `toggle-product-${product.id}` ? 'جاري التحديث...' : (product.isActive ? 'نشط' : 'غير نشط')}
-                    </button>
+                    {(() => {
+                      const stockCount = product.stockCount || product.stock || 0;
+                      const isOutOfStock = stockCount === 0;
+                      const isLowStock = stockCount > 0 && stockCount <= 5;
+                      
+                      return (
+                        <div className="flex items-center gap-2">
+                          {isOutOfStock ? (
+                            <>
+                              <AlertTriangle className="w-4 h-4 text-red-500" />
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                                نفد المخزون
+                              </span>
+                            </>
+                          ) : isLowStock ? (
+                            <>
+                              <AlertTriangle className="w-4 h-4 text-yellow-500" />
+                              <div className="flex flex-col">
+                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                                  مخزون منخفض
+                                </span>
+                                <span className="text-xs text-gray-500 mt-1">{stockCount} متبقي</span>
+                              </div>
+                            </>
+                          ) : (
+                            <>
+                              <CheckCircle className="w-4 h-4 text-green-500" />
+                              <div className="flex flex-col">
+                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                  متوفر
+                                </span>
+                                <span className="text-xs text-gray-500 mt-1">{stockCount} قطعة</span>
+                              </div>
+                            </>
+                          )}
+                        </div>
+                      );
+                    })()}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => handleToggleStatus('product', product.id, product.isActive)}
+                        disabled={actionLoading === `toggle-product-${product.id}`}
+                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                          product.isActive
+                            ? 'bg-green-100 text-green-800'
+                            : 'bg-red-100 text-red-800'
+                        } ${
+                          actionLoading === `toggle-product-${product.id}` ? 'opacity-50 cursor-not-allowed' : ''
+                        }`}
+                      >
+                        {actionLoading === `toggle-product-${product.id}` ? 'جاري التحديث...' : (product.isActive ? 'نشط' : 'غير نشط')}
+                      </button>
+                      
+                      {/* Out of Stock Badge */}
+                      {(product.stockCount || product.stock || 0) === 0 && (
+                        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-red-50 text-red-700 border border-red-200">
+                          <Archive className="w-3 h-3 mr-1" />
+                          غير متاح
+                        </span>
+                      )}
+                    </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                     <button

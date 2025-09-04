@@ -28,6 +28,9 @@ interface User {
   createdAt: string;
   lastLogin: string | null;
   downloadCount: number;
+  totalCreditsUsed?: number;
+  planPurchases?: number;
+  totalRevenue?: number;
   
   // Subscription fields
   planType: 'NONE' | 'TIME_BASED' | 'CREDIT_BASED';
@@ -169,6 +172,14 @@ export default function AdminUsersPage() {
   const [showAnalytics, setShowAnalytics] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [selectedUserNotes, setSelectedUserNotes] = useState<{[key: string]: string}>({});
+  const [showUserSegments, setShowUserSegments] = useState(false);
+  const [selectedSegment, setSelectedSegment] = useState<string>('all');
+  const [showRiskAlerts, setShowRiskAlerts] = useState(false);
+  const [showActivityStream, setShowActivityStream] = useState(false);
+  const [activityStreamData, setActivityStreamData] = useState<any[]>([]);
+  const [activityStreamLoading, setActivityStreamLoading] = useState(false);
+  const [activityFiltersType, setActivityFiltersType] = useState<'all' | 'login' | 'download' | 'purchase' | 'subscription'>('all');
+  const [realTimeActivityEnabled, setRealTimeActivityEnabled] = useState(true);
 
   useEffect(() => {
     // Check if admin token exists
@@ -182,6 +193,22 @@ export default function AdminUsersPage() {
     fetchUsers();
     fetchPlans();
   }, [filters]);
+
+  // Real-time activity stream effect
+  useEffect(() => {
+    if (showActivityStream && realTimeActivityEnabled) {
+      generateMockActivityStream();
+      
+      // Set up real-time updates (simulate with periodic refresh)
+      const intervalId = setInterval(() => {
+        if (showActivityStream && realTimeActivityEnabled) {
+          generateMockActivityStream();
+        }
+      }, 5000); // Update every 5 seconds
+      
+      return () => clearInterval(intervalId);
+    }
+  }, [showActivityStream, realTimeActivityEnabled]);
 
   // Handle URL parameters for pre-selecting users
   useEffect(() => {
@@ -1115,6 +1142,147 @@ export default function AdminUsersPage() {
     });
   };
 
+  // Enhanced user health scoring system
+  const calculateUserHealthScore = (user: User): number => {
+    let score = 0;
+    const now = new Date();
+    const userAge = (now.getTime() - new Date(user.createdAt).getTime()) / (1000 * 60 * 60 * 24); // days
+    
+    // Activity score (30 points)
+    if (user.lastLogin) {
+      const daysSinceLogin = (now.getTime() - new Date(user.lastLogin).getTime()) / (1000 * 60 * 60 * 24);
+      if (daysSinceLogin <= 1) score += 30;
+      else if (daysSinceLogin <= 7) score += 25;
+      else if (daysSinceLogin <= 30) score += 15;
+      else if (daysSinceLogin <= 90) score += 5;
+    }
+    
+    // Download engagement (25 points)
+    const downloadsPerDay = user.downloadCount / Math.max(userAge, 1);
+    if (downloadsPerDay >= 2) score += 25;
+    else if (downloadsPerDay >= 1) score += 20;
+    else if (downloadsPerDay >= 0.5) score += 15;
+    else if (downloadsPerDay >= 0.1) score += 10;
+    else if (user.downloadCount > 0) score += 5;
+    
+    // Plan status (25 points)
+    if (user.planType === 'TIME_BASED' && user.planEndDate) {
+      const isExpired = new Date(user.planEndDate) < now;
+      if (!isExpired) score += 25;
+      else score += 5; // Recently expired
+    } else if (user.planType === 'CREDIT_BASED' && user.credits > 0) {
+      score += 25;
+    } else if (user.credits > 0) {
+      score += 15; // Manual credits
+    }
+    
+    // Account status (20 points)
+    if (user.status === 'ACTIVE') score += 20;
+    else if (user.status === 'SUSPENDED') score += 5;
+    // BANNED gets 0 points
+    
+    return Math.min(100, Math.max(0, score));
+  };
+  
+  // Smart user segmentation
+  const getUserSegment = (user: User): string => {
+    const healthScore = calculateUserHealthScore(user);
+    const now = new Date();
+    const userAge = (now.getTime() - new Date(user.createdAt).getTime()) / (1000 * 60 * 60 * 24);
+    const totalRevenue = user.totalRevenue || 0;
+    const totalCreditsUsed = user.totalCreditsUsed || 0;
+    
+    // VIP Users (highest value)
+    if (totalRevenue > 500 || (user.downloadCount > 200 && user.planType !== 'NONE')) {
+      return 'vip';
+    }
+    
+    // High-Value Users
+    if ((totalRevenue > 100 || totalCreditsUsed > 500) && user.downloadCount > 50) {
+      return 'high-value';
+    }
+    
+    // At-Risk Users (have plan but low activity)
+    if (user.planType !== 'NONE' && healthScore < 40) {
+      return 'at-risk';
+    }
+    
+    // New Users (less than 7 days)
+    if (userAge <= 7) {
+      return 'new';
+    }
+    
+    // Power Users (high engagement, may not have paid plan)
+    if (user.downloadCount > 100 && healthScore > 70) {
+      return 'power';
+    }
+    
+    // Churned Users (inactive for 90+ days)
+    if (user.lastLogin) {
+      const daysSinceLogin = (now.getTime() - new Date(user.lastLogin).getTime()) / (1000 * 60 * 60 * 24);
+      if (daysSinceLogin > 90) {
+        return 'churned';
+      }
+    }
+    
+    return 'regular';
+  };
+  
+  const getSegmentColor = (segment: string): string => {
+    const colors = {
+      vip: 'bg-gradient-to-r from-purple-500 to-pink-500 text-white',
+      'high-value': 'bg-green-100 text-green-800',
+      'at-risk': 'bg-red-100 text-red-800',
+      new: 'bg-blue-100 text-blue-800',
+      power: 'bg-orange-100 text-orange-800',
+      churned: 'bg-gray-100 text-gray-800',
+      regular: 'bg-gray-50 text-gray-600'
+    };
+    return colors[segment as keyof typeof colors] || colors.regular;
+  };
+  
+  const getSegmentLabel = (segment: string): string => {
+    const labels = {
+      vip: 'VIP',
+      'high-value': 'عالي القيمة',
+      'at-risk': 'مُعرض للمغادرة',
+      new: 'جديد',
+      power: 'مستخدم قوي',
+      churned: 'غير نشط',
+      regular: 'عادي'
+    };
+    return labels[segment as keyof typeof labels] || labels.regular;
+  };
+  
+  // Risk assessment
+  const getUserRiskFactors = (user: User): string[] => {
+    const risks = [];
+    const now = new Date();
+    
+    if (user.lastLogin) {
+      const daysSinceLogin = (now.getTime() - new Date(user.lastLogin).getTime()) / (1000 * 60 * 60 * 24);
+      if (daysSinceLogin > 30) risks.push('غير نشط لأكثر من 30 يوم');
+    } else {
+      risks.push('لم يسجل دخول مطلقاً');
+    }
+    
+    if (user.planType === 'TIME_BASED' && user.planEndDate) {
+      const daysUntilExpiry = (new Date(user.planEndDate).getTime() - now.getTime()) / (1000 * 60 * 60 * 24);
+      if (daysUntilExpiry <= 3 && daysUntilExpiry > 0) risks.push('الخطة تنتهي خلال 3 أيام');
+      if (daysUntilExpiry < 0) risks.push('الخطة منتهية');
+    }
+    
+    if (user.planType === 'CREDIT_BASED' && user.credits < 10) {
+      risks.push('أرصدة منخفضة');
+    }
+    
+    if (user.downloadCount === 0 && new Date(user.createdAt).getTime() < (now.getTime() - 7 * 24 * 60 * 60 * 1000)) {
+      risks.push('لم يحمل أي ملف');
+    }
+    
+    return risks;
+  };
+  
   // Helper functions to calculate stats from users data
   const calculateStats = (users: User[]) => {
     const now = new Date();
@@ -1131,7 +1299,7 @@ export default function AdminUsersPage() {
 
   const stats = usersData ? calculateStats(usersData.users) : null;
 
-  // Advanced analytics calculations
+  // Advanced analytics calculations with Revenue Intelligence
   const advancedStats = useMemo(() => {
     if (!usersData) return null;
     
@@ -1139,19 +1307,53 @@ export default function AdminUsersPage() {
     const now = new Date();
     const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
     const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+    const quarterAgo = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
+    
+    // Revenue calculations
+    const totalRevenue = users.reduce((sum, u) => sum + (u.totalRevenue || 0), 0);
+    const monthlyRevenue = users.filter(u => new Date(u.createdAt) >= monthAgo).reduce((sum, u) => sum + (u.totalRevenue || 0), 0);
+    const weeklyRevenue = users.filter(u => new Date(u.createdAt) >= weekAgo).reduce((sum, u) => sum + (u.totalRevenue || 0), 0);
+    
+    // Plan analytics
+    const paidUsers = users.filter(u => u.planType !== 'NONE');
+    const revenuePerUser = totalRevenue / Math.max(users.length, 1);
+    const revenuePerPaidUser = totalRevenue / Math.max(paidUsers.length, 1);
+    
+    // Conversion rates
+    const conversionRate = (paidUsers.length / Math.max(users.length, 1)) * 100;
+    const newUsersThisMonth = users.filter(u => new Date(u.createdAt) >= monthAgo).length;
+    const newPaidUsersThisMonth = users.filter(u => 
+      new Date(u.createdAt) >= monthAgo && u.planType !== 'NONE'
+    ).length;
+    const monthlyConversionRate = newUsersThisMonth > 0 ? (newPaidUsersThisMonth / newUsersThisMonth) * 100 : 0;
+    
+    // Customer Lifetime Value estimation
+    const avgCreditsUsed = users.reduce((sum, u) => sum + (u.totalCreditsUsed || 0), 0) / Math.max(users.length, 1);
+    const estimatedLTV = revenuePerPaidUser * 1.5; // Simple LTV estimation
+    
+    // Plan performance
+    const creditPlanUsers = users.filter(u => u.planType === 'CREDIT_BASED');
+    const timePlanUsers = users.filter(u => u.planType === 'TIME_BASED');
+    const creditPlanRevenue = creditPlanUsers.reduce((sum, u) => sum + (u.totalRevenue || 0), 0);
+    const timePlanRevenue = timePlanUsers.reduce((sum, u) => sum + (u.totalRevenue || 0), 0);
+    
+    // Churn analysis
+    const expiredUsers = users.filter(u => {
+      return u.planType === 'TIME_BASED' && u.planEndDate && new Date(u.planEndDate) < now;
+    });
+    const renewedUsers = expiredUsers.filter(u => u.planPurchases && u.planPurchases > 1);
+    const churnRate = expiredUsers.length > 0 ? ((expiredUsers.length - renewedUsers.length) / expiredUsers.length) * 100 : 0;
     
     return {
       ...stats,
-      usersWithPlans: users.filter(u => u.planType !== 'NONE').length,
-      creditPlanUsers: users.filter(u => u.planType === 'CREDIT_BASED').length,
-      timePlanUsers: users.filter(u => u.planType === 'TIME_BASED').length,
+      usersWithPlans: paidUsers.length,
+      creditPlanUsers: creditPlanUsers.length,
+      timePlanUsers: timePlanUsers.length,
       totalCreditsDistributed: users.reduce((sum, u) => sum + u.credits, 0),
       totalDownloads: users.reduce((sum, u) => sum + u.downloadCount, 0),
       newUsersThisWeek: users.filter(u => new Date(u.createdAt) >= weekAgo).length,
-      newUsersThisMonth: users.filter(u => new Date(u.createdAt) >= monthAgo).length,
-      expiredPlans: users.filter(u => {
-        return u.planType === 'TIME_BASED' && u.planEndDate && new Date(u.planEndDate) < now;
-      }).length,
+      newUsersThisMonth,
+      expiredPlans: expiredUsers.length,
       activePlans: users.filter(u => {
         if (u.planType === 'NONE') return false;
         if (u.planType === 'CREDIT_BASED') return u.credits > 0;
@@ -1159,7 +1361,30 @@ export default function AdminUsersPage() {
           return u.planEndDate && new Date(u.planEndDate) >= now;
         }
         return false;
-      }).length
+      }).length,
+      
+      // Revenue Intelligence
+      totalRevenue,
+      monthlyRevenue,
+      weeklyRevenue,
+      revenuePerUser,
+      revenuePerPaidUser,
+      conversionRate,
+      monthlyConversionRate,
+      estimatedLTV,
+      avgCreditsUsed,
+      creditPlanRevenue,
+      timePlanRevenue,
+      churnRate,
+      renewalRate: expiredUsers.length > 0 ? (renewedUsers.length / expiredUsers.length) * 100 : 0,
+      
+      // Financial trends
+      revenueGrowthRate: monthlyRevenue > 0 && weeklyRevenue > 0 ? 
+        ((weeklyRevenue * 4 - monthlyRevenue) / monthlyRevenue) * 100 : 0,
+      
+      // Top performing segments by revenue
+      vipRevenue: users.filter(u => getUserSegment(u) === 'vip').reduce((sum, u) => sum + (u.totalRevenue || 0), 0),
+      highValueRevenue: users.filter(u => getUserSegment(u) === 'high-value').reduce((sum, u) => sum + (u.totalRevenue || 0), 0)
     };
   }, [usersData, stats]);
 
@@ -1187,6 +1412,121 @@ export default function AdminUsersPage() {
     setFilters(prev => ({ ...prev, [filterType]: '', page: 1 }));
   };
 
+  // Generate mock real-time activity stream data
+  const generateMockActivityStream = useCallback(() => {
+    if (!usersData?.users) return;
+    
+    setActivityStreamLoading(true);
+    
+    // Simulate API call delay
+    setTimeout(() => {
+      const now = new Date();
+      const activities = [];
+      
+      // Sample activity types with their icons and colors
+      const activityTypes = [
+        { type: 'login', label: 'تسجيل دخول', icon: 'User', color: 'text-green-500', bgColor: 'bg-green-50' },
+        { type: 'download', label: 'تحميل ملف', icon: 'Download', color: 'text-blue-500', bgColor: 'bg-blue-50' },
+        { type: 'purchase', label: 'عملية شراء', icon: 'CreditCard', color: 'text-purple-500', bgColor: 'bg-purple-50' },
+        { type: 'subscription', label: 'اشتراك جديد', icon: 'Calendar', color: 'text-orange-500', bgColor: 'bg-orange-50' },
+      ];
+      
+      const sampleFiles = [
+        'vector-illustration-pack.zip',
+        'ui-design-templates.figma',
+        'logo-collection.ai',
+        'brand-guidelines.pdf',
+        'icon-set-bundle.svg',
+        'mockup-templates.psd'
+      ];
+      
+      const samplePlans = [
+        'خطة شهرية - 1000 اعتماد',
+        'خطة ربع سنوية - 3000 اعتماد',
+        'خطة سنوية - 10000 اعتماد',
+        'خطة المصمم المحترف'
+      ];
+      
+      // Generate 15-25 recent activities
+      const activityCount = Math.floor(Math.random() * 10) + 15;
+      const users = usersData.users.slice(0, 20); // Use first 20 users for activity
+      
+      for (let i = 0; i < activityCount; i++) {
+        const user = users[Math.floor(Math.random() * users.length)];
+        const activityType = activityTypes[Math.floor(Math.random() * activityTypes.length)];
+        const timestamp = new Date(now.getTime() - (i * Math.random() * 60 * 1000)); // Random time within last hour
+        
+        let description = '';
+        let metadata = {};
+        
+        switch (activityType.type) {
+          case 'login':
+            description = `قام بتسجيل الدخول من ${Math.random() > 0.5 ? 'الهاتف' : 'سطح المكتب'}`;
+            metadata = {
+              device: Math.random() > 0.5 ? 'mobile' : 'desktop',
+              location: 'الرياض، السعودية'
+            };
+            break;
+          case 'download':
+            const file = sampleFiles[Math.floor(Math.random() * sampleFiles.length)];
+            description = `حمّل الملف: ${file}`;
+            metadata = {
+              fileName: file,
+              fileSize: Math.floor(Math.random() * 50) + 5, // 5-55 MB
+              creditsUsed: Math.floor(Math.random() * 5) + 1 // 1-5 credits
+            };
+            break;
+          case 'purchase':
+            const credits = [100, 500, 1000, 2000][Math.floor(Math.random() * 4)];
+            description = `اشترى ${credits} اعتماد بقيمة $${(credits * 0.01).toFixed(2)}`;
+            metadata = {
+              credits,
+              amount: credits * 0.01,
+              paymentMethod: Math.random() > 0.5 ? 'بطاقة ائتمان' : 'حساب بنكي'
+            };
+            break;
+          case 'subscription':
+            const plan = samplePlans[Math.floor(Math.random() * samplePlans.length)];
+            description = `اشترك في ${plan}`;
+            metadata = {
+              planName: plan,
+              duration: '30 يوم',
+              status: 'نشط'
+            };
+            break;
+        }
+        
+        activities.push({
+          id: `activity-${timestamp.getTime()}-${user.id}`,
+          userId: user.id,
+          userName: user.name,
+          userEmail: user.email,
+          userImage: user.image,
+          type: activityType.type,
+          label: activityType.label,
+          description,
+          icon: activityType.icon,
+          color: activityType.color,
+          bgColor: activityType.bgColor,
+          metadata,
+          timestamp,
+          isNew: i < 3 // Mark first 3 as new
+        });
+      }
+      
+      // Sort by timestamp (newest first)
+      activities.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
+      
+      // Filter by type if needed
+      const filteredActivities = activityFiltersType === 'all' 
+        ? activities 
+        : activities.filter(activity => activity.type === activityFiltersType);
+      
+      setActivityStreamData(filteredActivities);
+      setActivityStreamLoading(false);
+    }, 800); // Simulate network delay
+  }, [usersData, activityFiltersType]);
+
   // Handle refresh with animation
   const handleRefresh = useCallback(async () => {
     setIsRefreshing(true);
@@ -1202,7 +1542,7 @@ export default function AdminUsersPage() {
       <div className="flex items-center justify-center h-64">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
-          <span className="text-gray-600">جاري تحميل المستخدمين...</span>
+          <span className="text-gray-600 dark:text-gray-300">جاري تحميل المستخدمين...</span>
         </div>
       </div>
     );
@@ -1210,9 +1550,9 @@ export default function AdminUsersPage() {
 
   if (error) {
     return (
-      <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-center gap-3">
-        <AlertTriangle className="w-5 h-5 text-red-500" />
-        <span className="text-red-700">{error}</span>
+      <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4 flex items-center gap-3">
+        <AlertTriangle className="w-5 h-5 text-red-500 dark:text-red-400" />
+        <span className="text-red-700 dark:text-red-300">{error}</span>
       </div>
     );
   }
@@ -1221,39 +1561,39 @@ export default function AdminUsersPage() {
     <div className="space-y-6 w-full max-w-full overflow-hidden">
       {/* Stats Overview */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-white rounded-lg p-4 border border-gray-200">
+        <div className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-600 transition-colors duration-300">
           <div className="flex items-center gap-3">
             <UserCheck className="w-8 h-8 text-green-500" />
             <div>
-              <p className="text-sm text-gray-600">إجمالي المستخدمين</p>
-              <p className="text-2xl font-bold text-gray-900">{usersData?.pagination?.total || 0}</p>
+              <p className="text-sm text-gray-600 dark:text-gray-300">إجمالي المستخدمين</p>
+              <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{usersData?.pagination?.total || 0}</p>
             </div>
           </div>
         </div>
-        <div className="bg-white rounded-lg p-4 border border-gray-200">
+        <div className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-600 transition-colors duration-300">
           <div className="flex items-center gap-3">
             <CheckCircle className="w-8 h-8 text-green-500" />
             <div>
-              <p className="text-sm text-gray-600">المستخدمين النشطين</p>
-              <p className="text-2xl font-bold text-gray-900">{stats?.activeUsers || 0}</p>
+              <p className="text-sm text-gray-600 dark:text-gray-300">المستخدمين النشطين</p>
+              <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{stats?.activeUsers || 0}</p>
             </div>
           </div>
         </div>
-        <div className="bg-white rounded-lg p-4 border border-gray-200">
+        <div className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-600 transition-colors duration-300">
           <div className="flex items-center gap-3">
             <AlertTriangle className="w-8 h-8 text-yellow-500" />
             <div>
-              <p className="text-sm text-gray-600">المستخدمين المعلقين</p>
-              <p className="text-2xl font-bold text-gray-900">{stats?.suspendedUsers || 0}</p>
+              <p className="text-sm text-gray-600 dark:text-gray-300">المستخدمين المعلقين</p>
+              <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{stats?.suspendedUsers || 0}</p>
             </div>
           </div>
         </div>
-        <div className="bg-white rounded-lg p-4 border border-gray-200">
+        <div className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-600 transition-colors duration-300">
           <div className="flex items-center gap-3">
             <Plus className="w-8 h-8 text-blue-500" />
             <div>
-              <p className="text-sm text-gray-600">مستخدمين جدد اليوم</p>
-              <p className="text-2xl font-bold text-gray-900">{stats?.newUsersToday || 0}</p>
+              <p className="text-sm text-gray-600 dark:text-gray-300">مستخدمين جدد اليوم</p>
+              <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{stats?.newUsersToday || 0}</p>
             </div>
           </div>
         </div>
@@ -1262,9 +1602,9 @@ export default function AdminUsersPage() {
       {/* Enhanced Header with Analytics Toggle */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <h2 className="text-2xl font-bold text-gray-900">إدارة المستخدمين</h2>
+          <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">إدارة المستخدمين</h2>
           {advancedStats && (
-            <div className="hidden md:flex items-center gap-2 text-sm text-gray-600 bg-gray-100 px-3 py-1 rounded-full">
+            <div className="hidden md:flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 px-3 py-1 rounded-full transition-colors duration-300">
               <Gauge className="w-4 h-4" />
               <span>{advancedStats.totalUsers?.toLocaleString('ar') || 0} مستخدم</span>
               <span className="text-green-600">•</span>
@@ -1277,8 +1617,8 @@ export default function AdminUsersPage() {
             onClick={() => setShowAnalytics(!showAnalytics)}
             className={`flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors ${
               showAnalytics 
-                ? 'bg-purple-100 text-purple-700 hover:bg-purple-200' 
-                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                ? 'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 hover:bg-purple-200 dark:hover:bg-purple-900/50' 
+                : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
             }`}
           >
             <BarChart3 className="w-4 h-4" />
@@ -1287,15 +1627,15 @@ export default function AdminUsersPage() {
           <div className="relative">
             <button
               onClick={() => setShowColumnSelector(!showColumnSelector)}
-              className="flex items-center gap-2 px-3 py-2 text-sm bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
+              className="flex items-center gap-2 px-3 py-2 text-sm bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
             >
               <Columns className="w-4 h-4" />
               الأعمدة
             </button>
             {showColumnSelector && (
-              <div className="absolute left-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-20">
+              <div className="absolute left-0 mt-2 w-48 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-600 z-20 transition-colors">
                 <div className="p-3">
-                  <h4 className="text-sm font-medium text-gray-900 mb-2">عرض الأعمدة</h4>
+                  <h4 className="text-sm font-medium text-gray-900 dark:text-gray-100 mb-2 transition-colors">عرض الأعمدة</h4>
                   {Object.entries(visibleColumns).map(([key, visible]) => {
                     const labels: Record<string, string> = {
                       user: 'المستخدم',
@@ -1314,9 +1654,9 @@ export default function AdminUsersPage() {
                           type="checkbox"
                           checked={visible}
                           onChange={() => toggleColumnVisibility(key)}
-                          className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                          className="rounded border-gray-300 dark:border-gray-500 text-blue-600 focus:ring-blue-500 dark:focus:ring-blue-400"
                         />
-                        <span className="text-sm text-gray-700">{labels[key] || key}</span>
+                        <span className="text-sm text-gray-700 dark:text-gray-300 transition-colors">{labels[key] || key}</span>
                       </label>
                     );
                   })}
@@ -1329,8 +1669,8 @@ export default function AdminUsersPage() {
               onClick={() => setTableView('list')}
               className={`p-2 rounded-lg transition-colors ${
                 tableView === 'list' 
-                  ? 'bg-blue-100 text-blue-700' 
-                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300' 
+                  : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-600'
               }`}
               title="عرض قائمة"
             >
@@ -1340,8 +1680,8 @@ export default function AdminUsersPage() {
               onClick={() => setTableView('compact')}
               className={`p-2 rounded-lg transition-colors ${
                 tableView === 'compact' 
-                  ? 'bg-blue-100 text-blue-700' 
-                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300' 
+                  : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-600'
               }`}
               title="عرض مضغوط"
             >
@@ -1351,8 +1691,8 @@ export default function AdminUsersPage() {
               onClick={() => setTableView('grid')}
               className={`p-2 rounded-lg transition-colors ${
                 tableView === 'grid' 
-                  ? 'bg-blue-100 text-blue-700' 
-                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300' 
+                  : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-600'
               }`}
               title="عرض شبكة"
             >
@@ -1362,7 +1702,7 @@ export default function AdminUsersPage() {
           <button
             onClick={handleRefresh}
             disabled={isRefreshing}
-            className={`flex items-center gap-2 px-3 py-2 text-sm bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors disabled:opacity-50 ${
+            className={`flex items-center gap-2 px-3 py-2 text-sm bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors disabled:opacity-50 ${
               isRefreshing ? 'cursor-not-allowed' : ''
             }`}
           >
@@ -1382,82 +1722,295 @@ export default function AdminUsersPage() {
 
       {/* Analytics Dashboard */}
       {showAnalytics && advancedStats && (
-        <div className="bg-gradient-to-br from-purple-50 to-blue-50 rounded-xl border border-purple-100 p-6">
+        <div className="bg-gradient-to-br from-purple-50 to-blue-50 dark:from-purple-900/20 dark:to-blue-900/20 rounded-xl border border-purple-100 dark:border-purple-800 p-6 transition-colors duration-300">
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center">
-                <BarChart3 className="w-5 h-5 text-purple-600" />
+              <div className="w-10 h-10 bg-purple-100 dark:bg-purple-800 rounded-full flex items-center justify-center transition-colors">
+                <BarChart3 className="w-5 h-5 text-purple-600 dark:text-purple-300" />
               </div>
               <div>
-                <h3 className="text-lg font-semibold text-gray-900">لوحة التحليلات</h3>
-                <p className="text-sm text-gray-600">نظرة عامة على إحصائيات المستخدمين والخطط</p>
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 transition-colors">لوحة التحليلات</h3>
+                <p className="text-sm text-gray-600 dark:text-gray-300 transition-colors">نظرة عامة على إحصائيات المستخدمين والخطط</p>
               </div>
             </div>
             <button
               onClick={() => setShowAnalytics(false)}
-              className="text-gray-400 hover:text-gray-600 p-1"
+              className="text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 p-1 transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
           
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 mb-6">
-            <div className="bg-white rounded-lg p-4 border border-gray-100 hover:shadow-sm transition-shadow">
+            <div className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-100 dark:border-gray-600 hover:shadow-sm transition-all duration-300">
               <div className="flex items-center gap-3">
                 <Users className="w-8 h-8 text-blue-500" />
                 <div>
-                  <p className="text-2xl font-bold text-gray-900">{advancedStats.totalUsers}</p>
-                  <p className="text-xs text-gray-600">إجمالي المستخدمين</p>
+                  <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{advancedStats.totalUsers}</p>
+                  <p className="text-xs text-gray-600 dark:text-gray-300">إجمالي المستخدمين</p>
                 </div>
               </div>
             </div>
             
-            <div className="bg-white rounded-lg p-4 border border-gray-100 hover:shadow-sm transition-shadow">
+            <div className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-100 dark:border-gray-600 hover:shadow-sm transition-all duration-300">
               <div className="flex items-center gap-3">
                 <Crown className="w-8 h-8 text-purple-500" />
                 <div>
-                  <p className="text-2xl font-bold text-gray-900">{advancedStats.usersWithPlans}</p>
-                  <p className="text-xs text-gray-600">لديهم خطط</p>
+                  <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{advancedStats.usersWithPlans}</p>
+                  <p className="text-xs text-gray-600 dark:text-gray-300">لديهم خطط</p>
                 </div>
               </div>
             </div>
             
-            <div className="bg-white rounded-lg p-4 border border-gray-100 hover:shadow-sm transition-shadow">
+            <div className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-100 dark:border-gray-600 hover:shadow-sm transition-all duration-300">
               <div className="flex items-center gap-3">
                 <Zap className="w-8 h-8 text-yellow-500" />
                 <div>
-                  <p className="text-2xl font-bold text-gray-900">{advancedStats.activePlans}</p>
-                  <p className="text-xs text-gray-600">خطط نشطة</p>
+                  <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{advancedStats.activePlans}</p>
+                  <p className="text-xs text-gray-600 dark:text-gray-300">خطط نشطة</p>
                 </div>
               </div>
             </div>
             
-            <div className="bg-white rounded-lg p-4 border border-gray-100 hover:shadow-sm transition-shadow">
+            <div className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-100 dark:border-gray-600 hover:shadow-sm transition-all duration-300">
               <div className="flex items-center gap-3">
                 <CreditCard className="w-8 h-8 text-green-500" />
                 <div>
-                  <p className="text-2xl font-bold text-gray-900">{advancedStats.totalCreditsDistributed.toLocaleString('ar')}</p>
-                  <p className="text-xs text-gray-600">إجمالي الاعتمادات</p>
+                  <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{advancedStats.totalCreditsDistributed.toLocaleString('ar')}</p>
+                  <p className="text-xs text-gray-600 dark:text-gray-300">إجمالي الاعتمادات</p>
                 </div>
               </div>
             </div>
             
-            <div className="bg-white rounded-lg p-4 border border-gray-100 hover:shadow-sm transition-shadow">
+            <div className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-100 dark:border-gray-600 hover:shadow-sm transition-all duration-300">
               <div className="flex items-center gap-3">
                 <Download className="w-8 h-8 text-indigo-500" />
                 <div>
-                  <p className="text-2xl font-bold text-gray-900">{advancedStats.totalDownloads.toLocaleString('ar')}</p>
-                  <p className="text-xs text-gray-600">إجمالي التحميلات</p>
+                  <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{advancedStats.totalDownloads.toLocaleString('ar')}</p>
+                  <p className="text-xs text-gray-600 dark:text-gray-300">إجمالي التحميلات</p>
                 </div>
               </div>
             </div>
             
-            <div className="bg-white rounded-lg p-4 border border-gray-100 hover:shadow-sm transition-shadow">
+            <div className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-100 dark:border-gray-600 hover:shadow-sm transition-all duration-300">
               <div className="flex items-center gap-3">
                 <TrendingUp className="w-8 h-8 text-emerald-500" />
                 <div>
-                  <p className="text-2xl font-bold text-gray-900">{advancedStats.newUsersThisMonth}</p>
-                  <p className="text-xs text-gray-600">جدد هذا الشهر</p>
+                  <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{advancedStats.newUsersThisMonth}</p>
+                  <p className="text-xs text-gray-600 dark:text-gray-300">جدد هذا الشهر</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          {/* Revenue Intelligence Section */}
+          <div className="bg-gradient-to-br from-emerald-50 to-green-50 dark:from-emerald-900/20 dark:to-green-900/20 rounded-xl border border-emerald-100 dark:border-emerald-800 p-6 mb-6 transition-colors duration-300">
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-emerald-100 dark:bg-emerald-800 rounded-full flex items-center justify-center transition-colors">
+                  <DollarSign className="w-5 h-5 text-emerald-600 dark:text-emerald-300" />
+                </div>
+                <div>
+                  <h4 className="text-lg font-semibold text-gray-900 dark:text-gray-100 transition-colors">ذكاء الإيرادات</h4>
+                  <p className="text-sm text-gray-600 dark:text-gray-300 transition-colors">تحليل شامل للإيرادات والأداء المالي</p>
+                </div>
+              </div>
+            </div>
+            
+            {/* Revenue Metrics */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+              <div className="bg-white rounded-lg p-4 border border-emerald-100">
+                <div className="flex items-center gap-3">
+                  <DollarSign className="w-8 h-8 text-emerald-500" />
+                  <div>
+                    <p className="text-2xl font-bold text-gray-900">${advancedStats.totalRevenue.toLocaleString()}</p>
+                    <p className="text-xs text-gray-600">إجمالي الإيرادات</p>
+                  </div>
+                </div>
+              </div>
+              
+              <div className="bg-white rounded-lg p-4 border border-emerald-100">
+                <div className="flex items-center gap-3">
+                  <TrendingUp className="w-8 h-8 text-blue-500" />
+                  <div>
+                    <p className="text-2xl font-bold text-gray-900">${advancedStats.monthlyRevenue.toLocaleString()}</p>
+                    <p className="text-xs text-gray-600">إيرادات هذا الشهر</p>
+                    {advancedStats.revenueGrowthRate !== 0 && (
+                      <p className={`text-xs font-medium ${
+                        advancedStats.revenueGrowthRate > 0 ? 'text-green-600' : 'text-red-600'
+                      }`}>
+                        {advancedStats.revenueGrowthRate > 0 ? '↗️' : '↘️'} 
+                        {Math.abs(advancedStats.revenueGrowthRate).toFixed(1)}% من الشهر الماضي
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </div>
+              
+              <div className="bg-white rounded-lg p-4 border border-emerald-100">
+                <div className="flex items-center gap-3">
+                  <User className="w-8 h-8 text-purple-500" />
+                  <div>
+                    <p className="text-2xl font-bold text-gray-900">${advancedStats.revenuePerUser.toFixed(2)}</p>
+                    <p className="text-xs text-gray-600">متوسط الإيراد لكل مستخدم</p>
+                  </div>
+                </div>
+              </div>
+              
+              <div className="bg-white rounded-lg p-4 border border-emerald-100">
+                <div className="flex items-center gap-3">
+                  <Crown className="w-8 h-8 text-yellow-500" />
+                  <div>
+                    <p className="text-2xl font-bold text-gray-900">${advancedStats.revenuePerPaidUser.toFixed(2)}</p>
+                    <p className="text-xs text-gray-600">متوسط الإيراد لكل عميل مدفوع</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            {/* Business Metrics */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+              <div className="bg-white rounded-lg p-4 border border-emerald-100">
+                <div className="flex items-center justify-between mb-2">
+                  <h5 className="font-medium text-gray-800">معدل التحويل</h5>
+                  <TrendingUp className={`w-4 h-4 ${
+                    advancedStats.conversionRate >= 10 ? 'text-green-500' : 
+                    advancedStats.conversionRate >= 5 ? 'text-yellow-500' : 'text-red-500'
+                  }`} />
+                </div>
+                <p className="text-2xl font-bold text-gray-900">{advancedStats.conversionRate.toFixed(1)}%</p>
+                <p className="text-xs text-gray-600">إجمالي</p>
+                <div className="mt-2">
+                  <p className="text-sm text-gray-700">
+                    هذا الشهر: <span className="font-semibold">{advancedStats.monthlyConversionRate.toFixed(1)}%</span>
+                  </p>
+                </div>
+              </div>
+              
+              <div className="bg-white rounded-lg p-4 border border-emerald-100">
+                <div className="flex items-center justify-between mb-2">
+                  <h5 className="font-medium text-gray-800">القيمة المتوقعة للعميل</h5>
+                  <Award className="w-4 h-4 text-purple-500" />
+                </div>
+                <p className="text-2xl font-bold text-gray-900">${advancedStats.estimatedLTV.toFixed(2)}</p>
+                <p className="text-xs text-gray-600">LTV المقدر</p>
+                <div className="mt-2">
+                  <p className="text-xs text-gray-500">
+                    بناءً على متوسط الإيراد × 1.5
+                  </p>
+                </div>
+              </div>
+              
+              <div className="bg-white rounded-lg p-4 border border-emerald-100">
+                <div className="flex items-center justify-between mb-2">
+                  <h5 className="font-medium text-gray-800">معدل التجديد</h5>
+                  <RefreshCw className={`w-4 h-4 ${
+                    advancedStats.renewalRate >= 70 ? 'text-green-500' : 
+                    advancedStats.renewalRate >= 50 ? 'text-yellow-500' : 'text-red-500'
+                  }`} />
+                </div>
+                <p className="text-2xl font-bold text-gray-900">{advancedStats.renewalRate.toFixed(1)}%</p>
+                <p className="text-xs text-gray-600">من العملاء المنتهيين</p>
+                <div className="mt-2">
+                  <p className="text-xs text-gray-500">
+                    معدل الهروب: {advancedStats.churnRate.toFixed(1)}%
+                  </p>
+                </div>
+              </div>
+            </div>
+            
+            {/* Plan Performance Comparison */}
+            <div className="bg-white rounded-lg p-4 border border-emerald-100">
+              <h5 className="font-medium text-gray-800 mb-4">أداء الخطط المالي</h5>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-gray-600">الخطط الاعتمادية</span>
+                    <span className="font-semibold text-emerald-600">
+                      ${advancedStats.creditPlanRevenue.toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div 
+                      className="bg-emerald-500 h-2 rounded-full transition-all duration-500"
+                      style={{ 
+                        width: `${advancedStats.totalRevenue > 0 ? 
+                          (advancedStats.creditPlanRevenue / advancedStats.totalRevenue) * 100 : 0}%` 
+                      }}
+                    ></div>
+                  </div>
+                  <div className="text-xs text-gray-500">
+                    {advancedStats.creditPlanUsers} مستخدم • 
+                    {advancedStats.totalRevenue > 0 ? 
+                      ((advancedStats.creditPlanRevenue / advancedStats.totalRevenue) * 100).toFixed(1) : 0}% من الإيرادات
+                  </div>
+                </div>
+                
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-gray-600">الخطط الزمنية</span>
+                    <span className="font-semibold text-blue-600">
+                      ${advancedStats.timePlanRevenue.toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div 
+                      className="bg-blue-500 h-2 rounded-full transition-all duration-500"
+                      style={{ 
+                        width: `${advancedStats.totalRevenue > 0 ? 
+                          (advancedStats.timePlanRevenue / advancedStats.totalRevenue) * 100 : 0}%` 
+                      }}
+                    ></div>
+                  </div>
+                  <div className="text-xs text-gray-500">
+                    {advancedStats.timePlanUsers} مستخدم • 
+                    {advancedStats.totalRevenue > 0 ? 
+                      ((advancedStats.timePlanRevenue / advancedStats.totalRevenue) * 100).toFixed(1) : 0}% من الإيرادات
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            {/* Top Revenue Segments */}
+            <div className="mt-4 bg-white rounded-lg p-4 border border-emerald-100">
+              <h5 className="font-medium text-gray-800 mb-4">أعلى الشرائح إيراداً</h5>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="flex items-center justify-between p-3 bg-gradient-to-r from-purple-50 to-pink-50 rounded-lg">
+                  <div className="flex items-center gap-3">
+                    <Crown className="w-6 h-6 text-purple-500" />
+                    <div>
+                      <p className="font-medium text-purple-800">عملاء VIP</p>
+                      <p className="text-xs text-purple-600">
+                        {usersData?.users.filter(u => getUserSegment(u) === 'vip').length || 0} عميل
+                      </p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-bold text-purple-800">${advancedStats.vipRevenue.toLocaleString()}</p>
+                    <p className="text-xs text-purple-600">
+                      {advancedStats.totalRevenue > 0 ? 
+                        ((advancedStats.vipRevenue / advancedStats.totalRevenue) * 100).toFixed(1) : 0}%
+                    </p>
+                  </div>
+                </div>
+                
+                <div className="flex items-center justify-between p-3 bg-gradient-to-r from-green-50 to-emerald-50 rounded-lg">
+                  <div className="flex items-center gap-3">
+                    <Star className="w-6 h-6 text-green-500" />
+                    <div>
+                      <p className="font-medium text-green-800">عالي القيمة</p>
+                      <p className="text-xs text-green-600">
+                        {usersData?.users.filter(u => getUserSegment(u) === 'high-value').length || 0} عميل
+                      </p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-bold text-green-800">${advancedStats.highValueRevenue.toLocaleString()}</p>
+                    <p className="text-xs text-green-600">
+                      {advancedStats.totalRevenue > 0 ? 
+                        ((advancedStats.highValueRevenue / advancedStats.totalRevenue) * 100).toFixed(1) : 0}%
+                    </p>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1491,24 +2044,470 @@ export default function AdminUsersPage() {
               بدون خطة
             </button>
           </div>
+          
+          {/* User Segmentation Section */}
+          <div className="mt-6 pt-6 border-t border-gray-200">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full flex items-center justify-center">
+                  <Brain className="w-4 h-4 text-white" />
+                </div>
+                <div>
+                  <h4 className="text-lg font-semibold text-gray-900">تصنيف المستخدمين الذكي</h4>
+                  <p className="text-sm text-gray-600">تصنيف تلقائي للمستخدمين حسب النشاط والقيمة</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowUserSegments(!showUserSegments)}
+                className={`flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors ${
+                  showUserSegments 
+                    ? 'bg-purple-100 text-purple-700 hover:bg-purple-200' 
+                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                }`}
+              >
+                <Target className="w-4 h-4" />
+                {showUserSegments ? 'إخفاء التصنيفات' : 'عرض التصنيفات'}
+              </button>
+            </div>
+            
+            {showUserSegments && (
+              <div className="space-y-4">
+                {/* Segment Statistics */}
+                <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
+                  {[
+                    { segment: 'vip', icon: Crown, label: 'VIP' },
+                    { segment: 'high-value', icon: Star, label: 'عالي القيمة' },
+                    { segment: 'at-risk', icon: AlertTriangle, label: 'مُعرض للمغادرة' },
+                    { segment: 'new', icon: Sparkles, label: 'جديد' },
+                    { segment: 'power', icon: Zap, label: 'مستخدم قوي' },
+                    { segment: 'churned', icon: Clock, label: 'غير نشط' },
+                    { segment: 'regular', icon: Users, label: 'عادي' }
+                  ].map(({ segment, icon: Icon, label }) => {
+                    const count = usersData?.users.filter(u => getUserSegment(u) === segment).length || 0;
+                    const percentage = usersData?.users.length ? Math.round((count / usersData.users.length) * 100) : 0;
+                    
+                    return (
+                      <div
+                        key={segment}
+                        className={`bg-white rounded-lg p-3 border border-gray-200 hover:shadow-sm transition-all cursor-pointer ${
+                          selectedSegment === segment ? 'ring-2 ring-purple-500 border-purple-300' : ''
+                        }`}
+                        onClick={() => {
+                          if (selectedSegment === segment) {
+                            setSelectedSegment('all');
+                          } else {
+                            setSelectedSegment(segment);
+                          }
+                        }}
+                      >
+                        <div className="flex items-center gap-2 mb-2">
+                          <Icon className={`w-4 h-4 ${
+                            segment === 'vip' ? 'text-purple-500' :
+                            segment === 'high-value' ? 'text-green-500' :
+                            segment === 'at-risk' ? 'text-red-500' :
+                            segment === 'new' ? 'text-blue-500' :
+                            segment === 'power' ? 'text-orange-500' :
+                            segment === 'churned' ? 'text-gray-500' : 'text-gray-400'
+                          }`} />
+                          <span className="text-xs font-medium text-gray-700 truncate">{label}</span>
+                        </div>
+                        <div className="text-lg font-bold text-gray-900">{count}</div>
+                        <div className="text-xs text-gray-500">{percentage}%</div>
+                        <div className="w-full bg-gray-200 rounded-full h-1 mt-2">
+                          <div
+                            className={`h-1 rounded-full ${
+                              segment === 'vip' ? 'bg-gradient-to-r from-purple-400 to-purple-500' :
+                              segment === 'high-value' ? 'bg-gradient-to-r from-green-400 to-green-500' :
+                              segment === 'at-risk' ? 'bg-gradient-to-r from-red-400 to-red-500' :
+                              segment === 'new' ? 'bg-gradient-to-r from-blue-400 to-blue-500' :
+                              segment === 'power' ? 'bg-gradient-to-r from-orange-400 to-orange-500' :
+                              segment === 'churned' ? 'bg-gradient-to-r from-gray-400 to-gray-500' : 'bg-gradient-to-r from-gray-300 to-gray-400'
+                            }`}
+                            style={{ width: `${percentage}%` }}
+                          ></div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                
+                {/* Segment Insights */}
+                {selectedSegment !== 'all' && usersData && (
+                  <div className="bg-gradient-to-r from-purple-50 to-blue-50 rounded-lg p-4 border border-purple-200">
+                    <div className="flex items-center gap-3 mb-3">
+                      <Lightbulb className="w-5 h-5 text-purple-600" />
+                      <h5 className="font-semibold text-purple-800">
+                        رؤى حول {getSegmentLabel(selectedSegment)}
+                      </h5>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+                      {(() => {
+                        const segmentUsers = usersData.users.filter(u => getUserSegment(u) === selectedSegment);
+                        const avgHealthScore = segmentUsers.length > 0 
+                          ? Math.round(segmentUsers.reduce((sum, u) => sum + calculateUserHealthScore(u), 0) / segmentUsers.length)
+                          : 0;
+                        const avgDownloads = segmentUsers.length > 0
+                          ? Math.round(segmentUsers.reduce((sum, u) => sum + u.downloadCount, 0) / segmentUsers.length)
+                          : 0;
+                        const avgCredits = segmentUsers.length > 0
+                          ? Math.round(segmentUsers.reduce((sum, u) => sum + u.credits, 0) / segmentUsers.length)
+                          : 0;
+                        
+                        return (
+                          <>
+                            <div className="bg-white rounded-lg p-3">
+                              <div className="text-xs text-gray-600 mb-1">متوسط نقاط الصحة</div>
+                              <div className="text-lg font-bold text-purple-700">{avgHealthScore}/100</div>
+                            </div>
+                            <div className="bg-white rounded-lg p-3">
+                              <div className="text-xs text-gray-600 mb-1">متوسط التحميلات</div>
+                              <div className="text-lg font-bold text-purple-700">{avgDownloads}</div>
+                            </div>
+                            <div className="bg-white rounded-lg p-3">
+                              <div className="text-xs text-gray-600 mb-1">متوسط الاعتمادات</div>
+                              <div className="text-lg font-bold text-purple-700">{avgCredits}</div>
+                            </div>
+                          </>
+                        );
+                      })()}
+                    </div>
+                  </div>
+                )}
+                
+                {/* Segment Actions */}
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-medium text-gray-700">تصفية حسب التصنيف:</span>
+                  {['all', 'vip', 'high-value', 'at-risk', 'new', 'power', 'churned', 'regular'].map((segment) => {
+                    const count = segment === 'all' 
+                      ? usersData?.users.length || 0
+                      : usersData?.users.filter(u => getUserSegment(u) === segment).length || 0;
+                    
+                    return (
+                      <button
+                        key={segment}
+                        onClick={() => setSelectedSegment(segment)}
+                        className={`px-3 py-1 text-xs rounded-full transition-colors ${
+                          selectedSegment === segment
+                            ? getSegmentColor(segment)
+                            : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                        }`}
+                      >
+                        {segment === 'all' ? 'الجميع' : getSegmentLabel(segment)} ({count})
+                      </button>
+                    );
+                  })}
+                </div>
+                
+                {/* Risk Alert Toggle */}
+                <div className="flex items-center justify-between p-3 bg-orange-50 rounded-lg border border-orange-200">
+                  <div className="flex items-center gap-3">
+                    <AlertTriangle className="w-5 h-5 text-orange-600" />
+                    <div>
+                      <div className="font-medium text-orange-800">تنبيهات المخاطر</div>
+                      <div className="text-sm text-orange-700">عرض تفاصيل عوامل الخطر للمستخدمين</div>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setShowRiskAlerts(!showRiskAlerts)}
+                    className={`px-3 py-2 text-sm rounded-lg transition-colors ${
+                      showRiskAlerts 
+                        ? 'bg-orange-600 text-white hover:bg-orange-700' 
+                        : 'bg-white text-orange-600 border border-orange-300 hover:bg-orange-50'
+                    }`}
+                  >
+                    {showRiskAlerts ? 'إخفاء التنبيهات' : 'عرض التنبيهات'}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       )}
+      
+      {/* Real-Time Activity Stream Section */}
+      <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl border border-blue-100 p-6">
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
+              <ActivityIcon className="w-5 h-5 text-blue-600" />
+            </div>
+            <div>
+              <h3 className="text-lg font-semibold text-gray-900">تدفق النشاط المباشر</h3>
+              <p className="text-sm text-gray-600">مراقبة نشاط المستخدمين في الوقت الفعلي</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
+              <div className={`w-2 h-2 rounded-full animate-pulse ${
+                realTimeActivityEnabled ? 'bg-green-500' : 'bg-gray-400'
+              }`}></div>
+              <span className="text-xs font-medium text-gray-600">
+                {realTimeActivityEnabled ? 'مباشر' : 'متوقف'}
+              </span>
+            </div>
+            <button
+              onClick={() => setRealTimeActivityEnabled(!realTimeActivityEnabled)}
+              className={`px-3 py-2 text-sm rounded-lg transition-colors ${
+                realTimeActivityEnabled
+                  ? 'bg-green-100 text-green-700 hover:bg-green-200'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              }`}
+            >
+              {realTimeActivityEnabled ? 'إيقاف' : 'تشغيل'}
+            </button>
+            <button
+              onClick={() => setShowActivityStream(!showActivityStream)}
+              className={`flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors ${
+                showActivityStream 
+                  ? 'bg-blue-100 text-blue-700 hover:bg-blue-200' 
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              }`}
+            >
+              <Eye className="w-4 h-4" />
+              {showActivityStream ? 'إخفاء النشاط' : 'عرض النشاط'}
+            </button>
+          </div>
+        </div>
+        
+        {showActivityStream && (
+          <div className="space-y-4">
+            {/* Activity Filters */}
+            <div className="flex items-center justify-between bg-white rounded-lg p-4 border border-blue-100">
+              <div className="flex items-center gap-4">
+                <span className="text-sm font-medium text-gray-700">فلتر النشاط:</span>
+                <div className="flex items-center gap-2">
+                  {[
+                    { value: 'all', label: 'الجميع' },
+                    { value: 'login', label: 'تسجيل دخول' },
+                    { value: 'download', label: 'تحميلات' },
+                    { value: 'purchase', label: 'عمليات شراء' },
+                    { value: 'subscription', label: 'اشتراكات' }
+                  ].map((filter) => (
+                    <button
+                      key={filter.value}
+                      onClick={() => setActivityFiltersType(filter.value as any)}
+                      className={`px-3 py-1 text-xs rounded-full transition-colors ${
+                        activityFiltersType === filter.value
+                          ? 'bg-blue-500 text-white'
+                          : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                      }`}
+                    >
+                      {filter.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <button
+                onClick={() => generateMockActivityStream()}
+                disabled={activityStreamLoading}
+                className="flex items-center gap-2 px-3 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <RefreshCw className={`w-4 h-4 ${activityStreamLoading ? 'animate-spin' : ''}`} />
+                تحديث
+              </button>
+            </div>
+            
+            {/* Activity Stream */}
+            <div className="bg-white rounded-lg border border-blue-100 max-h-96 overflow-hidden">
+              {activityStreamLoading ? (
+                <div className="flex items-center justify-center py-12">
+                  <div className="flex items-center gap-3">
+                    <div className="w-6 h-6 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+                    <span className="text-gray-600">جاري تحميل النشاط...</span>
+                  </div>
+                </div>
+              ) : activityStreamData.length === 0 ? (
+                <div className="flex items-center justify-center py-12">
+                  <div className="text-center">
+                    <ActivityIcon className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                    <h6 className="text-lg font-medium text-gray-900 mb-2">لا توجد أنشطة</h6>
+                    <p className="text-gray-500">لم يتم العثور على أنشطة مع الفلتر المحدد.</p>
+                  </div>
+                </div>
+              ) : (
+                <div className="divide-y divide-gray-100 max-h-96 overflow-y-auto">
+                  {activityStreamData.map((activity) => {
+                    const IconComponent = {
+                      'User': User,
+                      'Download': Download,
+                      'CreditCard': CreditCard,
+                      'Calendar': Calendar
+                    }[activity.icon] || ActivityIcon;
+                    
+                    return (
+                      <div key={activity.id} className={`p-4 hover:bg-gray-50 transition-colors ${
+                        activity.isNew ? 'bg-blue-50 border-l-4 border-l-blue-500' : ''
+                      }`}>
+                        <div className="flex items-start gap-4">
+                          <div className={`w-8 h-8 rounded-full flex items-center justify-center ${activity.bgColor}`}>
+                            <IconComponent className={`w-4 h-4 ${activity.color}`} />
+                          </div>
+                          
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between mb-1">
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm font-medium text-gray-900">{activity.userName}</span>
+                                {activity.isNew && (
+                                  <span className="px-2 py-1 bg-blue-100 text-blue-700 text-xs font-medium rounded-full">
+                                    جديد
+                                  </span>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-2 text-xs text-gray-500">
+                                <Clock className="w-3 h-3" />
+                                <span>{activity.timestamp.toLocaleTimeString('ar', { 
+                                  hour: '2-digit', 
+                                  minute: '2-digit' 
+                                })}</span>
+                              </div>
+                            </div>
+                            
+                            <div className="flex items-center gap-2 mb-2">
+                              <span className={`px-2 py-1 text-xs font-medium rounded-full ${
+                                activity.type === 'login' ? 'bg-green-100 text-green-700' :
+                                activity.type === 'download' ? 'bg-blue-100 text-blue-700' :
+                                activity.type === 'purchase' ? 'bg-purple-100 text-purple-700' :
+                                activity.type === 'subscription' ? 'bg-orange-100 text-orange-700' :
+                                'bg-gray-100 text-gray-700'
+                              }`}>
+                                {activity.label}
+                              </span>
+                            </div>
+                            
+                            <p className="text-sm text-gray-600 mb-2">{activity.description}</p>
+                            
+                            {/* Activity Metadata */}
+                            {Object.keys(activity.metadata).length > 0 && (
+                              <div className="bg-gray-50 rounded-md p-2 mt-2">
+                                <div className="grid grid-cols-2 gap-2 text-xs">
+                                  {activity.type === 'login' && (
+                                    <>
+                                      <div>
+                                        <span className="font-medium text-gray-600">الجهاز:</span>
+                                        <span className="ml-1">{activity.metadata.device === 'mobile' ? 'هاتف' : 'كمبيوتر'}</span>
+                                      </div>
+                                      <div>
+                                        <span className="font-medium text-gray-600">الموقع:</span>
+                                        <span className="ml-1">{activity.metadata.location}</span>
+                                      </div>
+                                    </>
+                                  )}
+                                  {activity.type === 'download' && (
+                                    <>
+                                      <div className="col-span-2">
+                                        <span className="font-medium text-gray-600">الملف:</span>
+                                        <span className="ml-1 break-all">{activity.metadata.fileName}</span>
+                                      </div>
+                                      <div>
+                                        <span className="font-medium text-gray-600">الحجم:</span>
+                                        <span className="ml-1">{activity.metadata.fileSize} ميجا</span>
+                                      </div>
+                                      <div>
+                                        <span className="font-medium text-gray-600">الاعتمادات:</span>
+                                        <span className="ml-1">{activity.metadata.creditsUsed}</span>
+                                      </div>
+                                    </>
+                                  )}
+                                  {activity.type === 'purchase' && (
+                                    <>
+                                      <div>
+                                        <span className="font-medium text-gray-600">الاعتمادات:</span>
+                                        <span className="ml-1">{activity.metadata.credits}</span>
+                                      </div>
+                                      <div>
+                                        <span className="font-medium text-gray-600">المبلغ:</span>
+                                        <span className="ml-1">${activity.metadata.amount}</span>
+                                      </div>
+                                      <div className="col-span-2">
+                                        <span className="font-medium text-gray-600">طريقة الدفع:</span>
+                                        <span className="ml-1">{activity.metadata.paymentMethod}</span>
+                                      </div>
+                                    </>
+                                  )}
+                                  {activity.type === 'subscription' && (
+                                    <>
+                                      <div className="col-span-2">
+                                        <span className="font-medium text-gray-600">الخطة:</span>
+                                        <span className="ml-1">{activity.metadata.planName}</span>
+                                      </div>
+                                      <div>
+                                        <span className="font-medium text-gray-600">المدة:</span>
+                                        <span className="ml-1">{activity.metadata.duration}</span>
+                                      </div>
+                                      <div>
+                                        <span className="font-medium text-gray-600">الحالة:</span>
+                                        <span className="ml-1 text-green-600">{activity.metadata.status}</span>
+                                      </div>
+                                    </>
+                                  )}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                          
+                          {/* User Avatar */}
+                          <div className="flex-shrink-0">
+                            <Avatar
+                              src={activity.userImage}
+                              name={activity.userName}
+                              email={activity.userEmail}
+                              size="sm"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+              
+              {/* Activity Stream Footer */}
+              {activityStreamData.length > 0 && (
+                <div className="bg-gray-50 px-4 py-3 border-t border-gray-100">
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-gray-600">
+                      عرض {activityStreamData.length} من الأنشطة الحديثة
+                    </span>
+                    <div className="flex items-center gap-2">
+                      {realTimeActivityEnabled && (
+                        <div className="flex items-center gap-1 text-green-600">
+                          <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                          <span className="text-xs">التحديث التلقائي كل 5 ثوان</span>
+                        </div>
+                      )}
+                      <button
+                        onClick={() => {
+                          // Navigate to full activity log page
+                          window.open('/admin/activity-log', '_blank');
+                        }}
+                        className="text-blue-600 hover:text-blue-800 text-xs font-medium"
+                      >
+                        عرض سجل النشاط الكامل ←
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* Filters */}
-      <div className="bg-white rounded-lg border border-gray-200 p-4">
+      <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-600 p-4 transition-colors duration-300">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-medium text-gray-900">البحث والفلترة</h3>
+          <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100">البحث والفلترة</h3>
           <div className="flex items-center gap-2">
             <button
               onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
-              className="flex items-center gap-2 px-3 py-2 text-sm text-gray-600 hover:text-gray-900 border border-gray-300 rounded-lg hover:bg-gray-50"
+              className="flex items-center gap-2 px-3 py-2 text-sm text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 border border-gray-300 dark:border-gray-500 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-300"
             >
               <SlidersHorizontal className="w-4 h-4" />
               {showAdvancedFilters ? 'إخفاء الفلاتر المتقدمة' : 'الفلاتر المتقدمة'}
             </button>
             <button
               onClick={resetFilters}
-              className="px-3 py-2 text-sm text-gray-600 hover:text-gray-900 border border-gray-300 rounded-lg hover:bg-gray-50"
+              className="px-3 py-2 text-sm text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 border border-gray-300 dark:border-gray-500 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-300"
             >
               إعادة تعيين
             </button>
@@ -1516,33 +2515,33 @@ export default function AdminUsersPage() {
               <select
                 onChange={(e) => e.target.value && handleExport(e.target.value as 'csv' | 'excel')}
                 value=""
-                className="px-3 py-2 text-sm text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 focus:ring-2 focus:ring-blue-500"
+                className="px-3 py-2 text-sm text-gray-600 dark:text-gray-300 border border-gray-300 dark:border-gray-500 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 bg-white dark:bg-gray-800 transition-colors duration-300"
               >
                 <option value="">تصدير البيانات</option>
                 <option value="csv">تصدير CSV</option>
                 <option value="excel">تصدير Excel</option>
               </select>
-              <Download className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 transform -translate-y-1/2 pointer-events-none" />
+              <Download className="w-4 h-4 text-gray-400 dark:text-gray-500 absolute left-3 top-1/2 transform -translate-y-1/2 pointer-events-none" />
             </div>
           </div>
         </div>
         
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div className="relative">
-            <Search className="w-5 h-5 text-gray-400 absolute right-3 top-1/2 transform -translate-y-1/2" />
+            <Search className="w-5 h-5 text-gray-400 dark:text-gray-500 absolute right-3 top-1/2 transform -translate-y-1/2" />
             <input
               type="text"
               placeholder="البحث بالاسم أو البريد الإلكتروني..."
               value={filters.search}
               onChange={(e) => setFilters({ ...filters, search: e.target.value, page: 1 })}
-              className="w-full pr-10 pl-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full pr-10 pl-4 py-2 border border-gray-300 dark:border-gray-500 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 transition-colors duration-300"
             />
           </div>
           
           <select
             value={filters.status}
             onChange={(e) => setFilters({ ...filters, status: e.target.value, page: 1 })}
-            className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            className="px-4 py-2 border border-gray-300 dark:border-gray-500 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 transition-colors duration-300"
           >
             <option value="">كل الحالات</option>
             <option value="ACTIVE">نشط</option>
@@ -1553,7 +2552,7 @@ export default function AdminUsersPage() {
           <select
             value={filters.role}
             onChange={(e) => setFilters({ ...filters, role: e.target.value, page: 1 })}
-            className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            className="px-4 py-2 border border-gray-300 dark:border-gray-500 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 transition-colors duration-300"
           >
             <option value="">كل الأدوار</option>
             <option value="USER">مستخدم</option>
@@ -1564,7 +2563,7 @@ export default function AdminUsersPage() {
           <select
             value={filters.limit}
             onChange={(e) => setFilters({ ...filters, limit: Number(e.target.value), page: 1 })}
-            className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            className="px-4 py-2 border border-gray-300 dark:border-gray-500 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 transition-colors duration-300"
           >
             <option value={10}>10 نتائج</option>
             <option value={20}>20 نتيجة</option>
@@ -1629,12 +2628,12 @@ export default function AdminUsersPage() {
 
         {/* Advanced Filters */}
         {showAdvancedFilters && (
-          <div className="mt-4 pt-4 border-t border-gray-200">
+          <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-600 transition-colors">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <select
                 value={filters.planType}
                 onChange={(e) => setFilters({ ...filters, planType: e.target.value, page: 1 })}
-                className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="px-4 py-2 border border-gray-300 dark:border-gray-500 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 transition-colors duration-300"
               >
                 <option value="">نوع الخطة</option>
                 <option value="NONE">بدون خطة</option>
@@ -1648,34 +2647,34 @@ export default function AdminUsersPage() {
                   placeholder="أقل عدد اعتمادات"
                   value={filters.minCredits}
                   onChange={(e) => setFilters({ ...filters, minCredits: e.target.value, page: 1 })}
-                  className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="px-3 py-2 border border-gray-300 dark:border-gray-500 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 transition-colors duration-300"
                 />
                 <input
                   type="number"
                   placeholder="أكبر عدد اعتمادات"
                   value={filters.maxCredits}
                   onChange={(e) => setFilters({ ...filters, maxCredits: e.target.value, page: 1 })}
-                  className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="px-3 py-2 border border-gray-300 dark:border-gray-500 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 transition-colors duration-300"
                 />
               </div>
               
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-xs text-gray-600 mb-1">من تاريخ</label>
+                  <label className="block text-xs text-gray-600 dark:text-gray-300 mb-1 transition-colors">من تاريخ</label>
                   <input
                     type="date"
                     value={filters.dateFrom}
                     onChange={(e) => setFilters({ ...filters, dateFrom: e.target.value, page: 1 })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-500 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 transition-colors duration-300"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-gray-600 mb-1">إلى تاريخ</label>
+                  <label className="block text-xs text-gray-600 dark:text-gray-300 mb-1 transition-colors">إلى تاريخ</label>
                   <input
                     type="date"
                     value={filters.dateTo}
                     onChange={(e) => setFilters({ ...filters, dateTo: e.target.value, page: 1 })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-500 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 transition-colors duration-300"
                   />
                 </div>
               </div>
@@ -1686,9 +2685,9 @@ export default function AdminUsersPage() {
 
       {/* Bulk Actions Bar */}
       {selectedUsers.size > 0 && (
-        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 flex items-center justify-between">
+        <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-700 rounded-lg p-4 flex items-center justify-between transition-colors duration-300">
           <div className="flex items-center gap-4">
-            <span className="text-blue-800 font-medium">
+            <span className="text-blue-800 dark:text-blue-200 font-medium transition-colors">
               تم تحديد {selectedUsers.size} مستخدم
             </span>
             <div className="flex items-center gap-2">
@@ -1717,7 +2716,7 @@ export default function AdminUsersPage() {
           </div>
           <button
             onClick={() => setSelectedUsers(new Set())}
-            className="text-blue-600 hover:text-blue-800 text-sm"
+            className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 text-sm transition-colors"
           >
             إلغاء التحديد
           </button>
@@ -1725,12 +2724,12 @@ export default function AdminUsersPage() {
       )}
 
       {/* Users Table */}
-      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+      <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-600 overflow-hidden transition-colors duration-300">
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="bg-gray-50 border-b border-gray-200">
+            <thead className="bg-gray-50 dark:bg-gray-700 border-b border-gray-200 dark:border-gray-600 transition-colors duration-300">
               <tr>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider transition-colors">
                   <input
                     type="checkbox"
                     checked={usersData ? selectedUsers.size === usersData.users.length && usersData.users.length > 0 : false}
@@ -1738,60 +2737,69 @@ export default function AdminUsersPage() {
                     className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                   />
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100" onClick={() => handleSort('name')}>
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors" onClick={() => handleSort('name')}>
                   <div className="flex items-center gap-2 justify-end">
                     المستخدم
                     {getSortIcon('name')}
                   </div>
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100" onClick={() => handleSort('status')}>
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider transition-colors">
+                  <div className="flex items-center gap-2 justify-end">
+                    <Gauge className="w-4 h-4" />
+                    صحة المستخدم
+                  </div>
+                </th>
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors" onClick={() => handleSort('status')}>
                   <div className="flex items-center gap-2 justify-end">
                     الحالة
                     {getSortIcon('status')}
                   </div>
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100" onClick={() => handleSort('role')}>
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors" onClick={() => handleSort('role')}>
                   <div className="flex items-center gap-2 justify-end">
                     الدور
                     {getSortIcon('role')}
                   </div>
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100" onClick={() => handleSort('planType')}>
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors" onClick={() => handleSort('planType')}>
                   <div className="flex items-center gap-2 justify-end">
                     الخطة
                     {getSortIcon('planType')}
                   </div>
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100" onClick={() => handleSort('planEndDate')}>
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors" onClick={() => handleSort('planEndDate')}>
                   <div className="flex items-center gap-2 justify-end">
                     تاريخ الانتهاء
                     {getSortIcon('planEndDate')}
                   </div>
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100" onClick={() => handleSort('credits')}>
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors" onClick={() => handleSort('credits')}>
                   <div className="flex items-center gap-2 justify-end">
                     الاعتمادات
                     {getSortIcon('credits')}
                   </div>
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100" onClick={() => handleSort('downloadCount')}>
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors" onClick={() => handleSort('downloadCount')}>
                   <div className="flex items-center gap-2 justify-end">
                     التحميلات
                     {getSortIcon('downloadCount')}
                   </div>
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100" onClick={() => handleSort('createdAt')}>
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors" onClick={() => handleSort('createdAt')}>
                   <div className="flex items-center gap-2 justify-end">
                     تاريخ التسجيل
                     {getSortIcon('createdAt')}
                   </div>
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">إجراءات</th>
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider transition-colors">إجراءات</th>
               </tr>
             </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
-              {usersData?.users.map((user) => (
-                <tr key={user.id} className={`hover:bg-gray-50 ${selectedUsers.has(user.id) ? 'bg-blue-50' : ''}`}>
+            <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700 transition-colors duration-300">
+              {usersData?.users.filter(user => {
+                if (selectedSegment === 'all') return true;
+                return getUserSegment(user) === selectedSegment;
+              }).map((user) => (
+                <tr key={user.id} className={`hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors ${selectedUsers.has(user.id) ? 'bg-blue-50 dark:bg-blue-900/20' : ''}`}>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <input
                       type="checkbox"
@@ -1810,12 +2818,17 @@ export default function AdminUsersPage() {
                         className="flex-shrink-0"
                       />
                       <div className="mr-4 flex-1">
-                        <InlineEditCell
-                          userId={user.id}
-                          field="name"
-                          value={user.name}
-                          className="text-sm font-medium text-gray-900"
-                        />
+                        <div className="flex items-center gap-2 mb-1">
+                          <InlineEditCell
+                            userId={user.id}
+                            field="name"
+                            value={user.name}
+                            className="text-sm font-medium text-gray-900 dark:text-gray-100 transition-colors"
+                          />
+                          <span className={`px-2 py-1 text-xs font-medium rounded-full ${getSegmentColor(getUserSegment(user))}`}>
+                            {getSegmentLabel(getUserSegment(user))}
+                          </span>
+                        </div>
                         <div className="text-sm text-gray-500">{user.email}</div>
                         <InlineEditCell
                           userId={user.id}
@@ -1824,6 +2837,57 @@ export default function AdminUsersPage() {
                           className="text-xs text-gray-400"
                         />
                       </div>
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="space-y-2">
+                      {/* Health Score */}
+                      <div className="flex items-center gap-3">
+                        <div className="flex-1">
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="text-xs font-medium text-gray-600">نقاط الصحة</span>
+                            <span className={`text-sm font-bold ${
+                              calculateUserHealthScore(user) >= 80 ? 'text-green-600' :
+                              calculateUserHealthScore(user) >= 60 ? 'text-yellow-600' :
+                              calculateUserHealthScore(user) >= 40 ? 'text-orange-600' : 'text-red-600'
+                            }`}>
+                              {calculateUserHealthScore(user)}/100
+                            </span>
+                          </div>
+                          <div className="w-full bg-gray-200 rounded-full h-2">
+                            <div
+                              className={`h-2 rounded-full transition-all duration-300 ${
+                                calculateUserHealthScore(user) >= 80 ? 'bg-gradient-to-r from-green-400 to-green-500' :
+                                calculateUserHealthScore(user) >= 60 ? 'bg-gradient-to-r from-yellow-400 to-yellow-500' :
+                                calculateUserHealthScore(user) >= 40 ? 'bg-gradient-to-r from-orange-400 to-orange-500' : 'bg-gradient-to-r from-red-400 to-red-500'
+                              }`}
+                              style={{ width: `${calculateUserHealthScore(user)}%` }}
+                            ></div>
+                          </div>
+                        </div>
+                      </div>
+                      
+                      {/* Risk Factors */}
+                      {getUserRiskFactors(user).length > 0 && (
+                        <div className="flex items-center gap-1">
+                          <AlertTriangle className="w-3 h-3 text-red-500" />
+                          <span className="text-xs text-red-600">
+                            {getUserRiskFactors(user).length} عامل خطر
+                          </span>
+                          {showRiskAlerts && (
+                            <div className="absolute z-10 bg-white border border-red-200 rounded-lg shadow-lg p-3 mt-1 min-w-max">
+                              <div className="text-xs space-y-1">
+                                {getUserRiskFactors(user).map((risk, index) => (
+                                  <div key={index} className="flex items-center gap-2 text-red-700">
+                                    <div className="w-1 h-1 bg-red-500 rounded-full"></div>
+                                    {risk}
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
@@ -1928,19 +2992,28 @@ export default function AdminUsersPage() {
                       >
                         <FileDown className="w-4 h-4" />
                       </button>
-                      {user.planType !== 'NONE' && (
-                        <button
-                          onClick={() => {
-                            setSelectedUser(user);
+                      <button
+                        onClick={() => {
+                          setSelectedUser(user);
+                          // Set default action based on current plan status
+                          if (user.planType === 'NONE') {
+                            // If no plan, open subscription modal instead
+                            setShowSubscriptionModal(true);
+                          } else {
+                            // If has plan, open plan management modal
                             setPlanAction('suspend');
                             setShowPlanManagementModal(true);
-                          }}
-                          className="text-orange-600 hover:text-orange-900 p-1"
-                          title="إدارة الخطة"
-                        >
-                          <Settings className="w-4 h-4" />
-                        </button>
-                      )}
+                          }
+                        }}
+                        className={`p-1 ${
+                          user.planType === 'NONE' 
+                            ? 'text-green-600 hover:text-green-900' 
+                            : 'text-orange-600 hover:text-orange-900'
+                        }`}
+                        title={user.planType === 'NONE' ? 'إضافة خطة' : 'إدارة الخطة'}
+                      >
+                        <Settings className="w-4 h-4" />
+                      </button>
                     </div>
                   </td>
                 </tr>

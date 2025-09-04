@@ -561,7 +561,7 @@ export default function AdminDashboardPage() {
       <div className="flex items-center justify-center h-64">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
-          <span className="text-gray-600">جاري تحميل البيانات...</span>
+          <span className="text-gray-600 dark:text-gray-300">جاري تحميل البيانات...</span>
         </div>
       </div>
     );
@@ -569,9 +569,9 @@ export default function AdminDashboardPage() {
 
   if (error) {
     return (
-      <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-center gap-3">
+      <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700 rounded-lg p-4 flex items-center gap-3">
         <AlertTriangle className="w-5 h-5 text-red-500" />
-        <span className="text-red-700">{error}</span>
+        <span className="text-red-700 dark:text-red-300">{error}</span>
       </div>
     );
   }
@@ -655,7 +655,7 @@ export default function AdminDashboardPage() {
   return (
     <div className="space-y-6">
       {/* Welcome header with Notifications */}
-      <div className="bg-gradient-to-l from-blue-600 to-blue-700 rounded-lg p-6 text-white">
+      <div className="bg-gradient-to-l from-blue-600 to-blue-700 dark:from-blue-700 dark:to-blue-800 rounded-lg p-6 text-white">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-2xl font-bold mb-2">مرحباً بك في لوحة الإدارة</h2>
@@ -685,9 +685,9 @@ export default function AdminDashboardPage() {
               </button>
               
               {showNotifications && (
-                <div className="absolute left-0 top-12 w-80 bg-white rounded-lg shadow-lg border z-50">
-                  <div className="p-4 border-b">
-                    <h3 className="font-semibold text-gray-900">الإشعارات</h3>
+                <div className="absolute left-0 top-12 w-80 bg-white dark:bg-gray-800 rounded-lg shadow-lg border dark:border-gray-600 z-50">
+                  <div className="p-4 border-b dark:border-gray-600">
+                    <h3 className="font-semibold text-gray-900 dark:text-gray-100">الإشعارات</h3>
                   </div>
                   <div className="max-h-96 overflow-y-auto">
                     {notifications.length > 0 ? notifications.map(notification => {
@@ -701,15 +701,15 @@ export default function AdminDashboardPage() {
                       };
                       
                       return (
-                        <div key={notification.id} className={`p-4 border-b hover:bg-gray-50 ${!notification.read ? 'bg-blue-50' : ''}`}>
+                        <div key={notification.id} className={`p-4 border-b dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 ${!notification.read ? 'bg-blue-50 dark:bg-blue-900/20' : ''}`}>
                           <div className="flex items-start gap-3">
                             <div className={`p-1 rounded-full ${getNotificationColor(notification.type)}`}>
                               <AlertTriangle className="w-3 h-3" />
                             </div>
                             <div className="flex-1">
-                              <h4 className="font-medium text-gray-900 text-sm">{notification.title}</h4>
-                              <p className="text-xs text-gray-600 mt-1">{notification.message}</p>
-                              <p className="text-xs text-gray-400 mt-2">
+                              <h4 className="font-medium text-gray-900 dark:text-gray-100 text-sm">{notification.title}</h4>
+                              <p className="text-xs text-gray-600 dark:text-gray-300 mt-1">{notification.message}</p>
+                              <p className="text-xs text-gray-400 dark:text-gray-500 mt-2">
                                 {new Date(notification.timestamp).toLocaleString('ar-SA')}
                               </p>
                             </div>
@@ -717,8 +717,8 @@ export default function AdminDashboardPage() {
                         </div>
                       );
                     }) : (
-                      <div className="p-4 text-center text-gray-500">
-                        <Bell className="w-8 h-8 mx-auto mb-2 text-gray-300" />
+                      <div className="p-4 text-center text-gray-500 dark:text-gray-400">
+                        <Bell className="w-8 h-8 mx-auto mb-2 text-gray-300 dark:text-gray-500" />
                         <p className="text-sm">لا توجد إشعارات جديدة</p>
                       </div>
                     )}
@@ -753,7 +753,7 @@ export default function AdminDashboardPage() {
           };
 
           return (
-            <div key={index} className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <div key={index} className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-600 p-6">
               <div className="flex items-center justify-between mb-4">
                 <div className={`p-3 rounded-full ${colorClasses[stat.color]}`}>
                   <Icon className="w-6 h-6" />
@@ -769,9 +769,9 @@ export default function AdminDashboardPage() {
                   </span>
                 </div>
               </div>
-              <h3 className="text-gray-600 text-sm font-medium mb-1">{stat.title}</h3>
-              <p className="text-2xl font-bold text-gray-900 mb-1">{stat.value}</p>
-              <p className="text-xs text-gray-500">{stat.description}</p>
+              <h3 className="text-gray-600 dark:text-gray-300 text-sm font-medium mb-1">{stat.title}</h3>
+              <p className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-1">{stat.value}</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">{stat.description}</p>
             </div>
           );
         })}
@@ -779,53 +779,53 @@ export default function AdminDashboardPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* System Status */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">حالة النظام</h3>
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-600 p-6">
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">حالة النظام</h3>
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <CheckCircle className="w-5 h-5 text-green-500" />
-                <span className="text-gray-700">المستخدمين النشطين</span>
+                <span className="text-gray-700 dark:text-gray-300">المستخدمين النشطين</span>
               </div>
-              <span className="font-semibold text-gray-900">{stats.users.activeUsers}</span>
+              <span className="font-semibold text-gray-900 dark:text-gray-100">{stats.users.activeUsers}</span>
             </div>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <AlertTriangle className="w-5 h-5 text-yellow-500" />
-                <span className="text-gray-700">المستخدمين المعلقين</span>
+                <span className="text-gray-700 dark:text-gray-300">المستخدمين المعلقين</span>
               </div>
-              <span className="font-semibold text-gray-900">{stats.users.suspendedUsers}</span>
+              <span className="font-semibold text-gray-900 dark:text-gray-100">{stats.users.suspendedUsers}</span>
             </div>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <CheckCircle className="w-5 h-5 text-green-500" />
-                <span className="text-gray-700">التحميلات الناجحة</span>
+                <span className="text-gray-700 dark:text-gray-300">التحميلات الناجحة</span>
               </div>
-              <span className="font-semibold text-gray-900">{stats.downloads.successfulDownloads}</span>
+              <span className="font-semibold text-gray-900 dark:text-gray-100">{stats.downloads.successfulDownloads}</span>
             </div>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <AlertTriangle className="w-5 h-5 text-red-500" />
-                <span className="text-gray-700">التحميلات الفاشلة</span>
+                <span className="text-gray-700 dark:text-gray-300">التحميلات الفاشلة</span>
               </div>
-              <span className="font-semibold text-gray-900">{stats.downloads.failedDownloads}</span>
+              <span className="font-semibold text-gray-900 dark:text-gray-100">{stats.downloads.failedDownloads}</span>
             </div>
           </div>
         </div>
 
         {/* Recent Transactions */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">آخر المعاملات</h3>
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-600 p-6">
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">آخر المعاملات</h3>
           <div className="space-y-4">
             {stats.credits.recentTransactions.slice(0, 5).map((transaction) => (
               <div key={transaction.id} className="flex items-center justify-between py-2">
                 <div className="flex items-center gap-3">
                   <CreditCard className="w-4 h-4 text-blue-500" />
                   <div>
-                    <p className="text-sm font-medium text-gray-900">
+                    <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
                       {transaction.user?.name || 'مستخدم غير معروف'}
                     </p>
-                    <p className="text-xs text-gray-500">
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
                       {transaction.description}
                     </p>
                   </div>
@@ -834,15 +834,15 @@ export default function AdminDashboardPage() {
                   <span className="text-sm font-semibold text-green-600">
                     +{transaction.amount}
                   </span>
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
                     {new Date(transaction.createdAt).toLocaleDateString('ar-SA')}
                   </p>
                 </div>
               </div>
             ))}
             {stats.credits.recentTransactions.length === 0 && (
-              <div className="text-center py-8 text-gray-500">
-                <Clock className="w-8 h-8 mx-auto mb-2 text-gray-400" />
+              <div className="text-center py-8 text-gray-500 dark:text-gray-400">
+                <Clock className="w-8 h-8 mx-auto mb-2 text-gray-400 dark:text-gray-500" />
                 <p>لا توجد معاملات حديثة</p>
               </div>
             )}
@@ -851,19 +851,19 @@ export default function AdminDashboardPage() {
       </div>
 
       {/* Quick Actions Panel */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-600 p-6">
         <div className="flex items-center justify-between mb-6">
-          <h3 className="text-lg font-semibold text-gray-900">إجراءات سريعة</h3>
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">إجراءات سريعة</h3>
           <Zap className="w-5 h-5 text-yellow-500" />
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <button
             onClick={() => handleQuickAction('toggle_maintenance')}
             disabled={isPerformingAction === 'toggle_maintenance'}
-            className="flex flex-col items-center justify-center p-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-orange-300 hover:bg-orange-50 transition-colors disabled:opacity-50"
+            className="flex flex-col items-center justify-center p-4 border-2 border-dashed border-gray-300 dark:border-gray-500 rounded-lg hover:border-orange-300 hover:bg-orange-50 dark:hover:bg-orange-900/20 transition-colors disabled:opacity-50"
           >
             <Power className="w-8 h-8 text-orange-500 mb-2" />
-            <span className="text-sm font-medium text-gray-700">وضع الصيانة</span>
+            <span className="text-sm font-medium text-gray-700 dark:text-gray-300">وضع الصيانة</span>
             {isPerformingAction === 'toggle_maintenance' && (
               <div className="w-4 h-4 border-2 border-orange-500 border-t-transparent rounded-full animate-spin mt-1"></div>
             )}
@@ -872,10 +872,10 @@ export default function AdminDashboardPage() {
           <button
             onClick={() => handleQuickAction('clear_cache')}
             disabled={isPerformingAction === 'clear_cache'}
-            className="flex flex-col items-center justify-center p-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-blue-300 hover:bg-blue-50 transition-colors disabled:opacity-50"
+            className="flex flex-col items-center justify-center p-4 border-2 border-dashed border-gray-300 dark:border-gray-500 rounded-lg hover:border-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors disabled:opacity-50"
           >
             <Trash2 className="w-8 h-8 text-blue-500 mb-2" />
-            <span className="text-sm font-medium text-gray-700">مسح الكاش</span>
+            <span className="text-sm font-medium text-gray-700 dark:text-gray-300">مسح الكاش</span>
             {isPerformingAction === 'clear_cache' && (
               <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin mt-1"></div>
             )}
@@ -884,10 +884,10 @@ export default function AdminDashboardPage() {
           <button
             onClick={() => handleQuickAction('send_announcement')}
             disabled={isPerformingAction === 'send_announcement'}
-            className="flex flex-col items-center justify-center p-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-green-300 hover:bg-green-50 transition-colors disabled:opacity-50"
+            className="flex flex-col items-center justify-center p-4 border-2 border-dashed border-gray-300 dark:border-gray-500 rounded-lg hover:border-green-300 hover:bg-green-50 dark:hover:bg-green-900/20 transition-colors disabled:opacity-50"
           >
             <Volume2 className="w-8 h-8 text-green-500 mb-2" />
-            <span className="text-sm font-medium text-gray-700">إعلان عام</span>
+            <span className="text-sm font-medium text-gray-700 dark:text-gray-300">إعلان عام</span>
             {isPerformingAction === 'send_announcement' && (
               <div className="w-4 h-4 border-2 border-green-500 border-t-transparent rounded-full animate-spin mt-1"></div>
             )}
@@ -896,10 +896,10 @@ export default function AdminDashboardPage() {
           <button
             onClick={() => handleQuickAction('backup_database')}
             disabled={isPerformingAction === 'backup_database'}
-            className="flex flex-col items-center justify-center p-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-purple-300 hover:bg-purple-50 transition-colors disabled:opacity-50"
+            className="flex flex-col items-center justify-center p-4 border-2 border-dashed border-gray-300 dark:border-gray-500 rounded-lg hover:border-purple-300 hover:bg-purple-50 dark:hover:bg-purple-900/20 transition-colors disabled:opacity-50"
           >
             <Database className="w-8 h-8 text-purple-500 mb-2" />
-            <span className="text-sm font-medium text-gray-700">نسخ احتياطي</span>
+            <span className="text-sm font-medium text-gray-700 dark:text-gray-300">نسخ احتياطي</span>
             {isPerformingAction === 'backup_database' && (
               <div className="w-4 h-4 border-2 border-purple-500 border-t-transparent rounded-full animate-spin mt-1"></div>
             )}
@@ -908,9 +908,9 @@ export default function AdminDashboardPage() {
       </div>
 
       {/* System Health Monitors */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-600 p-6">
         <div className="flex items-center justify-between mb-6">
-          <h3 className="text-lg font-semibold text-gray-900">مراقبة صحة النظام</h3>
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">مراقبة صحة النظام</h3>
           <Server className="w-5 h-5 text-blue-500" />
         </div>
         
@@ -921,8 +921,8 @@ export default function AdminDashboardPage() {
               <div className="flex items-center justify-center mb-2">
                 <Cpu className="w-8 h-8 text-blue-500" />
               </div>
-              <div className="text-2xl font-bold text-gray-900 mb-1">{systemHealth.cpu.usage}%</div>
-              <p className="text-xs text-gray-600">معالج الرسوميات</p>
+              <div className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-1">{systemHealth.cpu.usage}%</div>
+              <p className="text-xs text-gray-600 dark:text-gray-300">معالج الرسوميات</p>
               <div className={`w-full bg-gray-200 rounded-full h-2 mt-2`}>
                 <div 
                   className={`h-2 rounded-full ${
@@ -939,8 +939,8 @@ export default function AdminDashboardPage() {
               <div className="flex items-center justify-center mb-2">
                 <MemoryStick className="w-8 h-8 text-green-500" />
               </div>
-              <div className="text-2xl font-bold text-gray-900 mb-1">{systemHealth.memory.usage}GB</div>
-              <p className="text-xs text-gray-600">من {systemHealth.memory.total}GB</p>
+              <div className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-1">{systemHealth.memory.usage}GB</div>
+              <p className="text-xs text-gray-600 dark:text-gray-300">من {systemHealth.memory.total}GB</p>
               <div className={`w-full bg-gray-200 rounded-full h-2 mt-2`}>
                 <div 
                   className="h-2 rounded-full bg-green-500"
@@ -954,8 +954,8 @@ export default function AdminDashboardPage() {
               <div className="flex items-center justify-center mb-2">
                 <Database className="w-8 h-8 text-purple-500" />
               </div>
-              <div className="text-2xl font-bold text-gray-900 mb-1">{systemHealth.database.responseTime}ms</div>
-              <p className="text-xs text-gray-600">قاعدة البيانات</p>
+              <div className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-1">{systemHealth.database.responseTime}ms</div>
+              <p className="text-xs text-gray-600 dark:text-gray-300">قاعدة البيانات</p>
               <div className="text-xs text-purple-600 mt-1">{systemHealth.database.connections} اتصال</div>
             </div>
             
@@ -964,8 +964,8 @@ export default function AdminDashboardPage() {
               <div className="flex items-center justify-center mb-2">
                 <Globe className="w-8 h-8 text-orange-500" />
               </div>
-              <div className="text-2xl font-bold text-gray-900 mb-1">{systemHealth.api.responseTime}ms</div>
-              <p className="text-xs text-gray-600">API زمن الاستجابة</p>
+              <div className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-1">{systemHealth.api.responseTime}ms</div>
+              <p className="text-xs text-gray-600 dark:text-gray-300">API زمن الاستجابة</p>
               <div className="text-xs text-orange-600 mt-1">{systemHealth.api.successRate}% نجاح</div>
             </div>
             
@@ -974,8 +974,8 @@ export default function AdminDashboardPage() {
               <div className="flex items-center justify-center mb-2">
                 <HardDrive className="w-8 h-8 text-red-500" />
               </div>
-              <div className="text-2xl font-bold text-gray-900 mb-1">{systemHealth.storage.usage}GB</div>
-              <p className="text-xs text-gray-600">من {systemHealth.storage.total}GB</p>
+              <div className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-1">{systemHealth.storage.usage}GB</div>
+              <p className="text-xs text-gray-600 dark:text-gray-300">من {systemHealth.storage.total}GB</p>
               <div className={`w-full bg-gray-200 rounded-full h-2 mt-2`}>
                 <div 
                   className={`h-2 rounded-full ${
@@ -990,7 +990,7 @@ export default function AdminDashboardPage() {
         ) : (
           <div className="flex items-center justify-center py-8">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-            <span className="mr-3 text-gray-600">جاري تحميل بيانات صحة النظام...</span>
+            <span className="mr-3 text-gray-600 dark:text-gray-300">جاري تحميل بيانات صحة النظام...</span>
           </div>
         )}
       </div>
@@ -998,9 +998,9 @@ export default function AdminDashboardPage() {
       {/* Two Column Layout for Activity Feed and Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Real-time Activity Feed */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-600 p-6">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold text-gray-900">خلاصة النشاط المباشر</h3>
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">خلاصة النشاط المباشر</h3>
             <div className="flex items-center gap-2">
               <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
               <span className="text-xs text-green-600">مباشر</span>
@@ -1031,18 +1031,18 @@ export default function AdminDashboardPage() {
               const ActivityIcon = getActivityIcon(activity.type);
               
               return (
-                <div key={activity.id} className="flex items-start gap-3 p-3 rounded-lg hover:bg-gray-50">
+                <div key={activity.id} className="flex items-start gap-3 p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">
                   <div className={`p-2 rounded-full ${getActivityColor(activity.severity)}`}>
                     <ActivityIcon className="w-4 h-4" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-gray-900">{activity.description}</p>
+                    <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{activity.description}</p>
                     {activity.user && (
-                      <p className="text-xs text-gray-500 mt-1">
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                         بواسطة: {activity.user.name} ({activity.user.email})
                       </p>
                     )}
-                    <p className="text-xs text-gray-400 mt-1">
+                    <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
                       {new Date(activity.timestamp).toLocaleString('ar-SA')}
                     </p>
                   </div>
@@ -1054,8 +1054,8 @@ export default function AdminDashboardPage() {
                 </div>
               );
             }) : (
-              <div className="text-center py-8 text-gray-500">
-                <Activity className="w-8 h-8 mx-auto mb-2 text-gray-300" />
+              <div className="text-center py-8 text-gray-500 dark:text-gray-400">
+                <Activity className="w-8 h-8 mx-auto mb-2 text-gray-300 dark:text-gray-500" />
                 <p className="text-sm">لا توجد أنشطة حديثة</p>
               </div>
             )}
@@ -1065,27 +1065,27 @@ export default function AdminDashboardPage() {
         {/* Enhanced Charts */}
         <div className="space-y-6">
           {/* User Growth Chart */}
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-600 p-6">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-gray-900">نمو المستخدمين</h3>
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">نمو المستخدمين</h3>
               <BarChart3 className="w-5 h-5 text-green-500" />
             </div>
             
             {chartData ? (
               <div className="space-y-3">
-                <div className="text-sm text-gray-600 mb-4">آخر 7 أيام</div>
+                <div className="text-sm text-gray-600 dark:text-gray-300 mb-4">آخر 7 أيام</div>
                 {chartData.userGrowth.map((data, index) => (
                   <div key={index} className="flex items-center justify-between">
-                    <div className="text-sm text-gray-600 w-20">{data.date}</div>
+                    <div className="text-sm text-gray-600 dark:text-gray-300 w-20">{data.date}</div>
                     <div className="flex-1 mx-4">
-                      <div className="bg-gray-200 rounded-full h-3 overflow-hidden">
+                      <div className="bg-gray-200 dark:bg-gray-600 rounded-full h-3 overflow-hidden">
                         <div 
                           className="bg-green-500 h-3 rounded-full"
                           style={{ width: `${(data.newUsers / 50) * 100}%` }}
                         ></div>
                       </div>
                     </div>
-                    <div className="text-sm font-semibold text-gray-900 w-16 text-left">
+                    <div className="text-sm font-semibold text-gray-900 dark:text-gray-100 w-16 text-left">
                       +{data.newUsers}
                     </div>
                   </div>
@@ -1093,40 +1093,40 @@ export default function AdminDashboardPage() {
               </div>
             ) : (
               <div className="flex items-center justify-center py-8">
-                <LineChart className="w-8 h-8 text-gray-300" />
-                <span className="mr-2 text-gray-400 text-sm">جاري تحميل البيانات...</span>
+                <LineChart className="w-8 h-8 text-gray-300 dark:text-gray-500" />
+                <span className="mr-2 text-gray-400 dark:text-gray-500 text-sm">جاري تحميل البيانات...</span>
               </div>
             )}
           </div>
           
           {/* Download Trends Chart */}
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-600 p-6">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-gray-900">اتجاهات التحميل</h3>
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">اتجاهات التحميل</h3>
               <PieChart className="w-5 h-5 text-purple-500" />
             </div>
             
             {chartData ? (
               <div className="space-y-3">
-                <div className="text-sm text-gray-600 mb-4">آخر 7 أيام</div>
+                <div className="text-sm text-gray-600 dark:text-gray-300 mb-4">آخر 7 أيام</div>
                 {chartData.downloadTrends.map((data, index) => (
                   <div key={index} className="flex items-center justify-between">
-                    <div className="text-sm text-gray-600 w-20">{data.date}</div>
+                    <div className="text-sm text-gray-600 dark:text-gray-300 w-20">{data.date}</div>
                     <div className="flex-1 mx-4 space-y-1">
-                      <div className="bg-gray-200 rounded-full h-2 overflow-hidden">
+                      <div className="bg-gray-200 dark:bg-gray-600 rounded-full h-2 overflow-hidden">
                         <div 
                           className="bg-purple-500 h-2 rounded-full"
                           style={{ width: `${(data.successful / data.downloads) * 100}%` }}
                         ></div>
                       </div>
-                      <div className="bg-gray-200 rounded-full h-1 overflow-hidden">
+                      <div className="bg-gray-200 dark:bg-gray-600 rounded-full h-1 overflow-hidden">
                         <div 
                           className="bg-red-400 h-1 rounded-full"
                           style={{ width: `${(data.failed / data.downloads) * 100}%` }}
                         ></div>
                       </div>
                     </div>
-                    <div className="text-sm font-semibold text-gray-900 w-16 text-left">
+                    <div className="text-sm font-semibold text-gray-900 dark:text-gray-100 w-16 text-left">
                       {data.downloads}
                     </div>
                   </div>
@@ -1134,18 +1134,18 @@ export default function AdminDashboardPage() {
                 <div className="flex items-center gap-4 text-xs mt-4">
                   <div className="flex items-center gap-1">
                     <div className="w-3 h-2 bg-purple-500 rounded"></div>
-                    <span className="text-gray-600">ناجح</span>
+                    <span className="text-gray-600 dark:text-gray-300">ناجح</span>
                   </div>
                   <div className="flex items-center gap-1">
                     <div className="w-3 h-1 bg-red-400 rounded"></div>
-                    <span className="text-gray-600">فاشل</span>
+                    <span className="text-gray-600 dark:text-gray-300">فاشل</span>
                   </div>
                 </div>
               </div>
             ) : (
               <div className="flex items-center justify-center py-8">
-                <PieChart className="w-8 h-8 text-gray-300" />
-                <span className="mr-2 text-gray-400 text-sm">جاري تحميل البيانات...</span>
+                <PieChart className="w-8 h-8 text-gray-300 dark:text-gray-500" />
+                <span className="mr-2 text-gray-400 dark:text-gray-500 text-sm">جاري تحميل البيانات...</span>
               </div>
             )}
           </div>
@@ -1154,16 +1154,16 @@ export default function AdminDashboardPage() {
 
       {/* Security Metrics Section */}
       {securityMetrics && (
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-600 p-6">
           <div className="flex items-center justify-between mb-6">
-            <h3 className="text-lg font-semibold text-gray-900">مراقبة الأمان</h3>
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">مراقبة الأمان</h3>
             <div className="flex items-center gap-2">
               <div className={`w-2 h-2 rounded-full ${
                 securityMetrics.threatLevel === 'low' ? 'bg-green-400' :
                 securityMetrics.threatLevel === 'medium' ? 'bg-yellow-400' :
                 securityMetrics.threatLevel === 'high' ? 'bg-orange-400' : 'bg-red-400'
               } animate-pulse`}></div>
-              <span className="text-xs text-gray-600">مستوى التهديد: 
+              <span className="text-xs text-gray-600 dark:text-gray-300">مستوى التهديد: 
                 {securityMetrics.threatLevel === 'low' ? 'منخفض' :
                  securityMetrics.threatLevel === 'medium' ? 'متوسط' :
                  securityMetrics.threatLevel === 'high' ? 'عالي' : 'حرج'}
@@ -1192,7 +1192,7 @@ export default function AdminDashboardPage() {
               }`}>
                 {securityMetrics.securityScore}/100
               </div>
-              <p className="text-xs text-gray-600">نقاط الأمان</p>
+              <p className="text-xs text-gray-600 dark:text-gray-300">نقاط الأمان</p>
             </div>
             
             {/* Active Threats */}
@@ -1211,7 +1211,7 @@ export default function AdminDashboardPage() {
               }`}>
                 {securityMetrics.activeThreats}
               </div>
-              <p className="text-xs text-gray-600">تهديدات نشطة</p>
+              <p className="text-xs text-gray-600 dark:text-gray-300">تهديدات نشطة</p>
             </div>
             
             {/* Blocked IPs */}
@@ -1224,7 +1224,7 @@ export default function AdminDashboardPage() {
               <div className="text-2xl font-bold text-blue-600 mb-1">
                 {securityMetrics.blockedIPs}
               </div>
-              <p className="text-xs text-gray-600">IP محجوب</p>
+              <p className="text-xs text-gray-600 dark:text-gray-300">IP محجوب</p>
             </div>
             
             {/* Failed Login Attempts */}
@@ -1237,76 +1237,76 @@ export default function AdminDashboardPage() {
               <div className="text-2xl font-bold text-orange-600 mb-1">
                 {securityMetrics.failedLoginAttempts}
               </div>
-              <p className="text-xs text-gray-600">محاولات دخول فاشلة</p>
+              <p className="text-xs text-gray-600 dark:text-gray-300">محاولات دخول فاشلة</p>
             </div>
           </div>
           
           {/* Security Services Status */}
-          <div className="border-t pt-6">
-            <h4 className="text-sm font-semibold text-gray-900 mb-4">حالة خدمات الأمان</h4>
+          <div className="border-t dark:border-gray-600 pt-6">
+            <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-4">حالة خدمات الأمان</h4>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <div className="flex items-center gap-3">
                 <div className={`w-3 h-3 rounded-full ${
                   securityMetrics.monitoringStatus.firewall === 'active' ? 'bg-green-400' :
                   securityMetrics.monitoringStatus.firewall === 'inactive' ? 'bg-gray-400' : 'bg-red-400'
                 }`}></div>
-                <span className="text-sm text-gray-700">جدار ناري</span>
+                <span className="text-sm text-gray-700 dark:text-gray-300">جدار ناري</span>
               </div>
               <div className="flex items-center gap-3">
                 <div className={`w-3 h-3 rounded-full ${
                   securityMetrics.monitoringStatus.antivirus === 'active' ? 'bg-green-400' :
                   securityMetrics.monitoringStatus.antivirus === 'inactive' ? 'bg-gray-400' : 'bg-red-400'
                 }`}></div>
-                <span className="text-sm text-gray-700">مكافح فيروسات</span>
+                <span className="text-sm text-gray-700 dark:text-gray-300">مكافح فيروسات</span>
               </div>
               <div className="flex items-center gap-3">
                 <div className={`w-3 h-3 rounded-full ${
                   securityMetrics.monitoringStatus.intrusionDetection === 'active' ? 'bg-green-400' :
                   securityMetrics.monitoringStatus.intrusionDetection === 'inactive' ? 'bg-gray-400' : 'bg-red-400'
                 }`}></div>
-                <span className="text-sm text-gray-700">كشف التسلل</span>
+                <span className="text-sm text-gray-700 dark:text-gray-300">كشف التسلل</span>
               </div>
               <div className="flex items-center gap-3">
                 <div className={`w-3 h-3 rounded-full ${
                   securityMetrics.monitoringStatus.ddosProtection === 'active' ? 'bg-green-400' :
                   securityMetrics.monitoringStatus.ddosProtection === 'inactive' ? 'bg-gray-400' : 'bg-red-400'
                 }`}></div>
-                <span className="text-sm text-gray-700">حماية DDoS</span>
+                <span className="text-sm text-gray-700 dark:text-gray-300">حماية DDoS</span>
               </div>
             </div>
           </div>
           
           {/* Recent Security Events */}
           {securityMetrics.recentSecurityEvents.length > 0 && (
-            <div className="border-t pt-6 mt-6">
-              <h4 className="text-sm font-semibold text-gray-900 mb-4">أحدث الأحداث الأمنية</h4>
+            <div className="border-t dark:border-gray-600 pt-6 mt-6">
+              <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-4">أحدث الأحداث الأمنية</h4>
               <div className="space-y-3 max-h-48 overflow-y-auto">
                 {securityMetrics.recentSecurityEvents.slice(0, 5).map((event) => (
-                  <div key={event.id} className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
+                  <div key={event.id} className="flex items-center gap-3 p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
                     <div className={`p-2 rounded-full ${
-                      event.severity === 'critical' ? 'bg-red-100 text-red-600' :
-                      event.severity === 'high' ? 'bg-orange-100 text-orange-600' :
-                      event.severity === 'medium' ? 'bg-yellow-100 text-yellow-600' :
-                      'bg-blue-100 text-blue-600'
+                      event.severity === 'critical' ? 'bg-red-100 dark:bg-red-900/20 text-red-600' :
+                      event.severity === 'high' ? 'bg-orange-100 dark:bg-orange-900/20 text-orange-600' :
+                      event.severity === 'medium' ? 'bg-yellow-100 dark:bg-yellow-900/20 text-yellow-600' :
+                      'bg-blue-100 dark:bg-blue-900/20 text-blue-600'
                     }`}>
                       <Shield className="w-4 h-4" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-gray-900">{event.description}</p>
+                      <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{event.description}</p>
                       <div className="flex items-center gap-4 mt-1">
-                        <p className="text-xs text-gray-500">
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
                           {new Date(event.timestamp).toLocaleString('ar-SA')}
                         </p>
                         {event.ip && (
-                          <p className="text-xs text-gray-500">IP: {event.ip}</p>
+                          <p className="text-xs text-gray-500 dark:text-gray-400">IP: {event.ip}</p>
                         )}
                       </div>
                     </div>
                     <span className={`px-2 py-1 text-xs font-medium rounded-full ${
-                      event.severity === 'critical' ? 'bg-red-100 text-red-700' :
-                      event.severity === 'high' ? 'bg-orange-100 text-orange-700' :
-                      event.severity === 'medium' ? 'bg-yellow-100 text-yellow-700' :
-                      'bg-blue-100 text-blue-700'
+                      event.severity === 'critical' ? 'bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-300' :
+                      event.severity === 'high' ? 'bg-orange-100 dark:bg-orange-900/20 text-orange-700 dark:text-orange-300' :
+                      event.severity === 'medium' ? 'bg-yellow-100 dark:bg-yellow-900/20 text-yellow-700 dark:text-yellow-300' :
+                      'bg-blue-100 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300'
                     }`}>
                       {event.severity === 'critical' ? 'حرج' :
                        event.severity === 'high' ? 'عالي' :
@@ -1321,20 +1321,20 @@ export default function AdminDashboardPage() {
       )}
 
       {/* Credits Overview */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-        <h3 className="text-lg font-semibold text-gray-900 mb-4">نظرة عامة على الاعتمادات</h3>
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-600 p-6">
+        <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">نظرة عامة على الاعتمادات</h3>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="text-center">
             <div className="text-2xl font-bold text-blue-600 mb-1">
               {stats.credits.apiBalance.toFixed(2)}
             </div>
-            <p className="text-sm text-gray-600">رصيد API الرئيسي</p>
+            <p className="text-sm text-gray-600 dark:text-gray-300">رصيد API الرئيسي</p>
           </div>
           <div className="text-center">
             <div className="text-2xl font-bold text-green-600 mb-1">
               {stats.credits.totalUserCredits}
             </div>
-            <p className="text-sm text-gray-600">إجمالي اعتمادات المستخدمين</p>
+            <p className="text-sm text-gray-600 dark:text-gray-300">إجمالي اعتمادات المستخدمين</p>
           </div>
           <div className="text-center">
             <div className="text-2xl font-bold text-orange-600 mb-1">
@@ -1343,7 +1343,7 @@ export default function AdminDashboardPage() {
                 : '0'
               }%
             </div>
-            <p className="text-sm text-gray-600">نسبة الاستخدام</p>
+            <p className="text-sm text-gray-600 dark:text-gray-300">نسبة الاستخدام</p>
           </div>
         </div>
       </div>

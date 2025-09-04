@@ -5,8 +5,9 @@ import { useRouter, usePathname } from 'next/navigation';
 import { 
   LayoutDashboard, Users, Download, Activity, Settings, 
   LogOut, Menu, X, CreditCard, Shield, ShoppingBag, ChevronLeft, ChevronRight,
-  Lock, Eye, MessageSquare, Tag
+  Lock, Eye, MessageSquare, Tag, ChevronDown, User, Sun, Moon
 } from 'lucide-react';
+import { useTheme } from '@/contexts/ThemeContext';
 
 interface AdminLayoutProps {
   children: React.ReactNode;
@@ -31,8 +32,10 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
   });
   const [adminUser, setAdminUser] = useState<AdminUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
+  const { actualTheme, toggleTheme } = useTheme();
 
   // Skip layout for login page - moved after all hooks
   const isLoginPage = pathname === '/admin/login';
@@ -135,6 +138,23 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
     setIsCollapsed(!isCollapsed);
   };
 
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (isProfileDropdownOpen) {
+        const target = event.target as Element;
+        if (!target.closest('.admin-profile-dropdown')) {
+          setIsProfileDropdownOpen(false);
+        }
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isProfileDropdownOpen]);
+
   useEffect(() => {
     // Skip auth check for login page
     if (isLoginPage) {
@@ -213,7 +233,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
   }
 
   return (
-    <div className="min-h-screen bg-gray-100 flex" dir="rtl">
+    <div className="min-h-screen bg-gray-100 dark:bg-gray-900 flex transition-colors duration-300" dir="rtl">
       {/* Mobile sidebar overlay */}
       {sidebarOpen && (
         <div 
@@ -224,7 +244,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
 
       {/* Sidebar */}
       <div className={`
-        fixed inset-y-0 right-0 z-30 bg-white shadow-lg transform transition-all duration-300 ease-in-out 
+        fixed inset-y-0 right-0 z-30 bg-white dark:bg-gray-800 shadow-lg transform transition-all duration-300 ease-in-out 
         lg:fixed lg:translate-x-0 flex flex-col h-screen
         ${isCollapsed ? 'w-16' : 'w-64'}
         ${sidebarOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0'}
@@ -259,34 +279,6 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
           )}
         </div>
 
-        {/* Admin info */}
-        {!isCollapsed && (
-          <div className="p-6 border-b border-gray-200 flex-shrink-0">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                <span className="text-blue-600 font-semibold text-sm">
-                  {adminUser.name.charAt(0)}
-                </span>
-              </div>
-              <div>
-                <h3 className="font-medium text-gray-900">{adminUser.name}</h3>
-                <p className="text-sm text-gray-500">{adminUser.email}</p>
-                <p className="text-xs text-blue-600 font-medium">
-                  {adminUser.role === 'SUPER_ADMIN' ? 'مدير عام' : 'مدير'}
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
-        {isCollapsed && (
-          <div className="p-2 border-b border-gray-200 flex-shrink-0 flex justify-center">
-            <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center" title={adminUser.name}>
-              <span className="text-blue-600 font-semibold text-sm">
-                {adminUser.name.charAt(0)}
-              </span>
-            </div>
-          </div>
-        )}
 
         {/* Navigation */}
         <nav className="mt-6 px-3 flex-1 min-h-0 overflow-y-auto">
@@ -311,8 +303,8 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                       isCollapsed ? 'px-2 py-3 justify-center' : 'px-3 py-2 gap-3'
                     } ${
                       isActive 
-                        ? 'bg-blue-50 text-blue-700 border-l-4 border-blue-700' 
-                        : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                        ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border-l-4 border-blue-700' 
+                        : 'text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-gray-100'
                     }`}
                     title={isCollapsed ? item.name : ''}
                   >
@@ -335,10 +327,10 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
 
         {/* Expand Button for Collapsed State */}
         {isCollapsed && (
-          <div className="p-2 border-t border-gray-200 flex-shrink-0">
+          <div className="p-2 border-t border-gray-200 dark:border-gray-700 flex-shrink-0">
             <button
               onClick={toggleCollapse}
-              className="group flex items-center justify-center w-full px-2 py-3 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition-all duration-200 relative"
+              className="group flex items-center justify-center w-full px-2 py-3 rounded-lg text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-gray-100 transition-all duration-200 relative"
               title="توسيع الشريط الجانبي"
             >
               <ChevronLeft size={18} />
@@ -353,10 +345,10 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
         )}
 
         {/* Logout button */}
-        <div className="p-3 border-t border-gray-200 flex-shrink-0">
+        <div className="p-3 border-t border-gray-200 dark:border-gray-700 flex-shrink-0">
           <button
             onClick={handleLogout}
-            className={`group w-full flex items-center rounded-lg text-sm font-medium text-red-600 hover:bg-red-50 transition-all duration-200 relative ${
+            className={`group w-full flex items-center rounded-lg text-sm font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-all duration-200 relative ${
               isCollapsed ? 'px-2 py-3 justify-center' : 'px-3 py-2 gap-3'
             }`}
             title={isCollapsed ? 'تسجيل الخروج' : ''}
@@ -380,24 +372,122 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
         isCollapsed ? 'lg:mr-16' : 'lg:mr-64'
       }`}>
         {/* Top bar - Sticky */}
-        <div className="bg-white shadow-sm border-b border-gray-200 flex-shrink-0 sticky top-0 z-20">
+        <div className="bg-white dark:bg-gray-800 shadow-sm border-b border-gray-200 dark:border-gray-700 flex-shrink-0 sticky top-0 z-20 transition-colors duration-300">
           <div className="px-4 lg:px-6 py-4 flex items-center justify-between">
             <button
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden text-gray-500 hover:text-gray-700 p-2 rounded-lg hover:bg-gray-100"
+              className="lg:hidden text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
             >
               <Menu className="w-6 h-6" />
             </button>
             
             <div className="flex-1 text-right">
-              <h1 className="text-xl lg:text-2xl font-semibold text-gray-900 truncate">
+              <h1 className="text-xl lg:text-2xl font-semibold text-gray-900 dark:text-gray-100 truncate transition-colors">
                 {navigationItems.find(item => item.href === pathname)?.name || 'لوحة الإدارة'}
               </h1>
             </div>
             
-            <div className="hidden lg:flex items-center gap-4 flex-shrink-0">
-              <span className="text-sm text-gray-500">مرحباً،</span>
-              <span className="text-sm font-medium text-gray-900 truncate max-w-32" title={adminUser.name}>{adminUser.name}</span>
+            <div className="flex items-center gap-4">
+              {/* Dark Mode Toggle */}
+              <button
+                onClick={toggleTheme}
+                className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors group"
+                title={actualTheme === 'dark' ? 'تبديل إلى الوضع النهاري' : 'تبديل إلى الوضع الليلي'}
+              >
+                {actualTheme === 'dark' ? (
+                  <Sun size={20} className="text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-gray-200 transition-colors" />
+                ) : (
+                  <Moon size={20} className="text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-gray-200 transition-colors" />
+                )}
+              </button>
+              
+              {/* Admin Profile Dropdown */}
+              <div className="relative admin-profile-dropdown">
+                <button 
+                  onClick={() => setIsProfileDropdownOpen(!isProfileDropdownOpen)}
+                  className="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                >
+                  <div className="w-8 h-8 bg-blue-100 dark:bg-blue-900/30 rounded-full flex items-center justify-center flex-shrink-0">
+                    <span className="text-blue-600 dark:text-blue-300 font-semibold text-xs">
+                      {adminUser.name.charAt(0)}
+                    </span>
+                  </div>
+                  <div className="hidden md:block text-right">
+                    <div className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                      {adminUser.name}
+                    </div>
+                    <div className="text-xs text-gray-500 dark:text-gray-400">
+                      {adminUser.role === 'SUPER_ADMIN' ? 'مدير عام' : 'مدير'}
+                    </div>
+                  </div>
+                  <ChevronDown size={16} className="text-gray-600 dark:text-gray-400" />
+                </button>
+                
+                {/* Dropdown Menu */}
+                {isProfileDropdownOpen && (
+                  <div className="absolute left-0 mt-2 w-64 bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 z-50">
+                    <div className="p-4 border-b border-gray-200 dark:border-gray-700">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 rounded-full flex items-center justify-center flex-shrink-0">
+                          <span className="text-blue-600 dark:text-blue-300 font-semibold text-sm">
+                            {adminUser.name.charAt(0)}
+                          </span>
+                        </div>
+                        <div>
+                          <div className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                            {adminUser.name}
+                          </div>
+                          <div className="text-xs text-gray-500 dark:text-gray-400">
+                            {adminUser.email}
+                          </div>
+                          <div className="text-xs text-blue-600 dark:text-blue-300 font-medium">
+                            {adminUser.role === 'SUPER_ADMIN' ? 'مدير عام' : 'مدير'}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="p-2">
+                      <button
+                        onClick={() => {
+                          setIsProfileDropdownOpen(false);
+                          router.push('/admin/settings');
+                        }}
+                        className="flex items-center gap-3 w-full px-3 py-2 text-sm rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-right"
+                      >
+                        <Settings size={16} className="text-gray-600 dark:text-gray-400" />
+                        <span className="text-gray-900 dark:text-gray-100">إعدادات الحساب</span>
+                      </button>
+                      
+                      {adminUser.role === 'SUPER_ADMIN' && (
+                        <button
+                          onClick={() => {
+                            setIsProfileDropdownOpen(false);
+                            router.push('/admin/security');
+                          }}
+                          className="flex items-center gap-3 w-full px-3 py-2 text-sm rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-right"
+                        >
+                          <Lock size={16} className="text-gray-600 dark:text-gray-400" />
+                          <span className="text-gray-900 dark:text-gray-100">الأمان والخصوصية</span>
+                        </button>
+                      )}
+                      
+                      <hr className="my-2 border-gray-200 dark:border-gray-700" />
+                      
+                      <button
+                        onClick={() => {
+                          setIsProfileDropdownOpen(false);
+                          handleLogout();
+                        }}
+                        className="flex items-center gap-3 w-full px-3 py-2 text-sm rounded-lg text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors text-right"
+                      >
+                        <LogOut size={16} />
+                        <span>تسجيل الخروج</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>

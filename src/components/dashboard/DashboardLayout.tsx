@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useSession, signOut } from 'next-auth/react';
 import { useUserCredits } from '@/contexts/UserCreditsContext';
 import { useUserPlans } from '@/contexts/UserPlansContext';
+import { useTheme } from '@/contexts/ThemeContext';
 import UserPlanCard from './UserPlanCard';
 import Avatar from '@/components/ui/Avatar';
 import { 
@@ -27,7 +28,9 @@ import {
   ChevronDown,
   ChevronUp,
   Search,
-  Puzzle
+  Puzzle,
+  Sun,
+  Moon
 } from 'lucide-react';
 
 interface DashboardLayoutProps {
@@ -44,6 +47,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const { data: session } = useSession();
   const { credits } = useUserCredits();
   const { creditPlan, monthlyPlan, loading: plansLoading } = useUserPlans();
+  const { actualTheme, toggleTheme } = useTheme();
 
   // Initialize client-side state from localStorage after hydration
   useEffect(() => {
@@ -406,6 +410,19 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           </div>
 
           <div className="flex items-center space-x-4 space-x-reverse">
+            {/* Dark Mode Toggle */}
+            <button
+              onClick={toggleTheme}
+              className="p-2 rounded-lg hover:bg-accent-100 dark:hover:bg-gray-700 transition-colors group"
+              title={actualTheme === 'dark' ? 'تبديل إلى الوضع النهاري' : 'تبديل إلى الوضع الليلي'}
+            >
+              {actualTheme === 'dark' ? (
+                <Sun size={20} className="text-accent-600 dark:text-gray-400 group-hover:text-accent-900 dark:group-hover:text-gray-200 transition-colors" />
+              ) : (
+                <Moon size={20} className="text-accent-600 dark:text-gray-400 group-hover:text-accent-900 dark:group-hover:text-gray-200 transition-colors" />
+              )}
+            </button>
+            
             {/* User Profile Dropdown */}
             <div className="relative profile-dropdown">
               <button 
