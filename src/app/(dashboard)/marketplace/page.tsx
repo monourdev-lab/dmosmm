@@ -112,7 +112,7 @@ function MarketplaceContent() {
       setProducts(productsData.products);
 
       // Initialize with URL parameter if exists
-      const categoryFromUrl = searchParams.get('category');
+      const categoryFromUrl = searchParams?.get('category');
       if (categoryFromUrl) {
         setSelectedCategory(categoryFromUrl);
       }
