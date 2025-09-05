@@ -240,7 +240,8 @@ export class AlertManager {
       [SecuritySeverity.CRITICAL]: AlertSeverity.CRITICAL,
       [SecuritySeverity.HIGH]: AlertSeverity.HIGH,
       [SecuritySeverity.MEDIUM]: AlertSeverity.MEDIUM,
-      [SecuritySeverity.LOW]: AlertSeverity.LOW
+      [SecuritySeverity.LOW]: AlertSeverity.LOW,
+      [SecuritySeverity.INFO]: AlertSeverity.LOW  // Map INFO to LOW
     };
     
     const alertType = eventToAlertMap[event.type];
