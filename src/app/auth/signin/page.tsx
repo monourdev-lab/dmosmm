@@ -15,8 +15,8 @@ function SignInContent() {
   
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get('callbackUrl') || '/';
-  const errorParam = searchParams.get('error');
+  const callbackUrl = searchParams?.get('callbackUrl') || '/';
+  const errorParam = searchParams?.get('error');
 
   useEffect(() => {
     if (errorParam) {
