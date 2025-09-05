@@ -21,7 +21,7 @@ export default function SearchPage() {
 
   const searchParams = useSearchParams()
   const router = useRouter()
-  const initialQuery = searchParams.get('q') || ''
+  const initialQuery = searchParams?.get('q') || ''
 
   // Handle search results
   const handleResults = (results: SearchResponse) => {
