@@ -27,8 +27,8 @@ function PaymentSuccessContent() {
   const [orderDetails, setOrderDetails] = useState<OrderDetails | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const paymentIntentId = searchParams.get('payment_intent');
-  const paymentIntentClientSecret = searchParams.get('payment_intent_client_secret');
+  const paymentIntentId = searchParams?.get('payment_intent');
+  const paymentIntentClientSecret = searchParams?.get('payment_intent_client_secret');
 
   useEffect(() => {
     async function fetchOrderDetails() {
