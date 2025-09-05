@@ -269,7 +269,7 @@ export class SecurityNotifications {
    * Generate report summary
    */
   private generateReportSummary(groupedEvents: Record<SecuritySeverity, SecurityNotificationData[]>): { html: string; text: string } {
-    const severities = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFO'] as const;
+    const severities: SecuritySeverity[] = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFO'];
     let html = '';
     let text = '';
 
