@@ -13,7 +13,7 @@ export interface AuthResult {
     id: string;
     email: string;
     name: string;
-    role: 'USER' | 'ADMIN';
+    role: 'USER' | 'ADMIN' | 'SUPER_ADMIN';
   };
   error?: string;
 }
@@ -87,7 +87,7 @@ export async function validateAuth(
     }
 
     // Check admin requirement
-    if (options.requireAdmin && user.role !== 'ADMIN') {
+    if (options.requireAdmin && user.role !== 'ADMIN' && user.role !== 'SUPER_ADMIN') {
       return {
         success: false,
         error: 'Admin access required'
