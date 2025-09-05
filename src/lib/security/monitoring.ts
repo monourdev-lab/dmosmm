@@ -55,6 +55,9 @@ export enum SecurityEventType {
   CSRF_VIOLATION = 'CSRF_VIOLATION',
   XSS_ATTEMPT = 'XSS_ATTEMPT',
   SQL_INJECTION_ATTEMPT = 'SQL_INJECTION_ATTEMPT',
+  INJECTION_ATTEMPT = 'INJECTION_ATTEMPT',
+  VULNERABILITY_DETECTED = 'VULNERABILITY_DETECTED',
+  INVALID_INPUT = 'INVALID_INPUT',
   
   // Data Protection
   SENSITIVE_DATA_ACCESS = 'SENSITIVE_DATA_ACCESS',
@@ -73,7 +76,8 @@ export enum SecuritySeverity {
   CRITICAL = 'CRITICAL',
   HIGH = 'HIGH',
   MEDIUM = 'MEDIUM',
-  LOW = 'LOW'
+  LOW = 'LOW',
+  INFO = 'INFO'
 }
 
 // Legacy interfaces for compatibility
@@ -812,8 +816,8 @@ export const logEvent = async (
     source: 'application',
     details,
     ipAddress: request?.ip || request?.headers.get('x-forwarded-for') || 'unknown',
-    userAgent: request?.headers.get('user-agent'),
-    requestId: request?.headers.get('x-request-id')
+    userAgent: request?.headers.get('user-agent') || undefined,
+    requestId: request?.headers.get('x-request-id') || undefined
   });
 };
 

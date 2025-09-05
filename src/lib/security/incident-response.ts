@@ -223,7 +223,7 @@ export class IncidentResponseManager {
     
     // Log incident creation
     await securityMonitor.logSecurityEvent({
-      type: SecurityEventType.SECURITY_CONFIG_CHANGE,
+      type: SecurityEventType.ADMIN_ACTION,
       severity: SecuritySeverity.HIGH,
       source: 'incident_response_manager',
       details: {
@@ -559,7 +559,7 @@ Automated Actions: ${incident.automatedActions.length}
     
     // Log escalation
     await securityMonitor.logSecurityEvent({
-      type: SecurityEventType.SECURITY_CONFIG_CHANGE,
+      type: SecurityEventType.ADMIN_ACTION,
       severity: SecuritySeverity.HIGH,
       source: 'incident_response_manager',
       details: {
@@ -708,8 +708,8 @@ Automated Actions: ${incident.automatedActions.length}
     
     // Log incident closure
     await securityMonitor.logSecurityEvent({
-      type: SecurityEventType.SECURITY_CONFIG_CHANGE,
-      severity: SecuritySeverity.INFO,
+      type: SecurityEventType.ADMIN_ACTION,
+      severity: SecuritySeverity.LOW,
       source: 'incident_response_manager',
       details: {
         incident_id: id,

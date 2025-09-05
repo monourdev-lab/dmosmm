@@ -266,7 +266,7 @@ export class ForensicLogger {
       const evidenceEntry = await this.logEvidence(
         ForensicEntryType.SYSTEM_LOG,
         ForensicCategory.TIMELINE,
-        SecuritySeverity.INFO,
+        SecuritySeverity.LOW,
         {
           system: timelineEntry.source,
           component: 'timeline',
@@ -296,13 +296,13 @@ export class ForensicLogger {
     return await this.logEvidence(
       ForensicEntryType.USER_ACTIVITY,
       ForensicCategory.LOG,
-      SecuritySeverity.INFO,
+      SecuritySeverity.LOW,
       {
         system: 'user_activity_monitor',
         component: 'activity_tracker',
         ipAddress: request?.ip || request?.headers.get('x-forwarded-for') || 'unknown',
         userId,
-        sessionId: request?.headers.get('x-session-id')
+        sessionId: request?.headers.get('x-session-id') || undefined
       },
       {
         action,
@@ -373,14 +373,14 @@ export class ForensicLogger {
    * Get compliance tags based on event type
    */
   private getComplianceTags(eventType: SecurityEventType): string[] {
-    const complianceMap: Record<SecurityEventType, string[]> = {
-      [SecurityEventType.DATA_EXPORT_REQUEST]: ['GDPR', 'CCPA'],
-      [SecurityEventType.GDPR_REQUEST]: ['GDPR'],
+    const complianceMap: Partial<Record<SecurityEventType, string[]>> = {
       [SecurityEventType.SENSITIVE_DATA_ACCESS]: ['GDPR', 'HIPAA'],
-      [SecurityEventType.LOGIN_FAILURE]: ['SOX'],
-      [SecurityEventType.PRIVILEGE_ESCALATION]: ['SOX', 'ISO27001'],
-      [SecurityEventType.UNAUTHORIZED_API_ACCESS]: ['PCI-DSS']
-    } as any;
+      [SecurityEventType.LOGIN_FAILED]: ['SOX'],
+      [SecurityEventType.UNAUTHORIZED_ACCESS]: ['SOX', 'ISO27001'],
+      [SecurityEventType.API_ABUSE]: ['PCI-DSS'],
+      [SecurityEventType.ADMIN_ACTION]: ['SOX'],
+      [SecurityEventType.FILE_ACCESS_VIOLATION]: ['GDPR']
+    };
     
     return complianceMap[eventType] || [];
   }
@@ -408,11 +408,10 @@ export class ForensicLogger {
       [SecuritySeverity.CRITICAL]: ForensicPriority.CRITICAL,
       [SecuritySeverity.HIGH]: ForensicPriority.HIGH,
       [SecuritySeverity.MEDIUM]: ForensicPriority.MEDIUM,
-      [SecuritySeverity.LOW]: ForensicPriority.LOW,
-      [SecuritySeverity.INFO]: ForensicPriority.LOW
+      [SecuritySeverity.LOW]: ForensicPriority.LOW
     };
     
-    return priorityMap[severity];
+    return priorityMap[severity] || ForensicPriority.LOW;
   }
   
   /**
@@ -554,7 +553,7 @@ export class ForensicLogger {
     const now = Date.now();
     let deletedCount = 0;
     
-    for (const [id, entry] of this.forensicEntries.entries()) {
+    for (const [id, entry] of Array.from(this.forensicEntries.entries())) {
       const retentionMs = entry.metadata.retention_period * 24 * 60 * 60 * 1000;
       const age = now - entry.timestamp.getTime();
       

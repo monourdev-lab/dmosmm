@@ -24,6 +24,27 @@ const nextConfig = {
         level: 'warn',
       };
     }
+
+    // Service Worker configuration
+    if (!isServer) {
+      // Ensure service workers are handled correctly
+      config.resolve.alias = {
+        ...config.resolve.alias,
+      };
+      
+      // Handle service worker imports
+      config.module.rules.push({
+        test: /\.worker\.(js|ts)$/,
+        use: {
+          loader: 'worker-loader',
+          options: {
+            name: 'static/[hash].worker.js',
+            publicPath: '/_next/static/',
+          },
+        },
+      });
+    }
+    
     return config;
   },
   

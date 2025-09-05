@@ -376,7 +376,7 @@ export async function logError(
     // Log to security monitoring system
     if (isSecurityThreat) {
       await logEvent(
-        SecurityEventType.VULNERABILITY_DETECTED,
+        SecurityEventType.MALICIOUS_REQUEST,
         SecuritySeverity.CRITICAL,
         {
           errorId: errorId,

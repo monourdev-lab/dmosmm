@@ -444,17 +444,16 @@ async function logSecurityEvent(
     try {
       await prisma.securityEvent.create({
         data: {
-          id: nanoid(),
-          type: eventType as any,
+          eventType: eventType as any,
           severity: logEntry.severity.toUpperCase() as any,
           userId: logEntry.userId,
-          userEmail: details.userId ? await getUserEmail(details.userId) : undefined,
           ipAddress: logEntry.ip,
           userAgent: logEntry.userAgent,
-          endpoint: request.nextUrl.pathname,
-          details: JSON.stringify(details),
-          resolved: false,
-          timestamp: new Date()
+          resource: details.resource,
+          action: eventType,
+          allowed: details.allowed,
+          reason: details.reason,
+          metadata: details
         }
       });
     } catch (dbError) {

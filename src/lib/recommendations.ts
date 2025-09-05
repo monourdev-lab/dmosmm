@@ -215,7 +215,7 @@ export class RecommendationEngine {
         }
       });
 
-      const categoryIds = [...new Set(viewedProducts.map(p => p.categoryId))];
+      const categoryIds = Array.from(new Set(viewedProducts.map(p => p.categoryId)));
 
       // Get similar products from same categories
       const similarProducts = await prisma.marketplaceProduct.findMany({

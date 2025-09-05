@@ -73,9 +73,20 @@ export const NetworkSecurityHeaders = {
 };
 
 /**
+ * CORS configuration type
+ */
+type CORSConfigType = {
+  allowedOrigins: string[];
+  allowedMethods: string[];
+  allowedHeaders: string[];
+  credentials: boolean;
+  maxAge: number;
+};
+
+/**
  * CORS configuration for different environments
  */
-export const CORSConfig = {
+export const CORSConfig: Record<'development' | 'production' | 'restrictive', CORSConfigType> = {
   development: {
     allowedOrigins: [
       'http://localhost:3000',
@@ -418,14 +429,14 @@ export function createSecurityMiddleware(options: {
   const {
     cors = process.env.NODE_ENV === 'development' ? 'development' : 'production',
     csp = 'strict',
-    enforceHTTPS = process.env.NODE_ENV === 'production',
+    enforceHTTPS: shouldEnforceHTTPS = process.env.NODE_ENV === 'production',
     rateLimit = true,
     ipBlocking = true
   } = options;
   
   return (request: NextRequest): NextResponse | null => {
     // HTTPS enforcement
-    if (enforceHTTPS) {
+    if (shouldEnforceHTTPS) {
       const httpsRedirect = enforceHTTPS(request);
       if (httpsRedirect) return httpsRedirect;
     }

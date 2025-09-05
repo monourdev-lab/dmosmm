@@ -50,7 +50,7 @@ export async function createNotification(data: Omit<NotificationData, 'id' | 'cr
     const activity = await prisma.userActivity.create({
       data: {
         userId: data.userId,
-        activityType: 'NOTIFICATION',
+        activityType: 'SYSTEM_NOTIFICATION',
         metadata: {
           notificationType: data.type,
           title: data.title,
@@ -86,7 +86,7 @@ export async function createNotification(data: Omit<NotificationData, 'id' | 'cr
 
     // Send real-time notification via SSE
     try {
-      const { sendNotificationToUser } = await import('@/app/api/notifications/stream/route');
+      const { sendNotificationToUser } = await import('./notification-stream');
       await sendNotificationToUser(data.userId, notification, 'notification');
     } catch (error) {
       // SSE is optional - don't fail the whole operation if it fails
@@ -212,28 +212,31 @@ export async function getUserNotifications(userId: string, limit: number = 20): 
   const activities = await prisma.userActivity.findMany({
     where: {
       userId,
-      activityType: 'NOTIFICATION',
+      activityType: 'SYSTEM_NOTIFICATION',
     },
     orderBy: { createdAt: 'desc' },
     take: limit,
   });
 
-  return activities.map(activity => ({
-    id: activity.id,
-    userId: activity.userId,
-    type: activity.metadata?.notificationType as NotificationType,
-    title: activity.metadata?.title || '',
-    titleAr: activity.metadata?.titleAr || '',
-    message: activity.metadata?.message || '',
-    messageAr: activity.metadata?.messageAr || '',
-    data: activity.metadata?.data,
-    actionUrl: activity.metadata?.actionUrl,
-    imageUrl: activity.metadata?.imageUrl,
-    isRead: false, // We'll track this separately in the future
-    priority: activity.metadata?.priority || 'normal',
-    expiresAt: activity.metadata?.expiresAt ? new Date(activity.metadata.expiresAt) : undefined,
-    createdAt: activity.createdAt,
-  }));
+  return activities.map(activity => {
+    const metadata = activity.metadata as any;
+    return {
+      id: activity.id,
+      userId: activity.userId,
+      type: metadata?.notificationType as NotificationType,
+      title: metadata?.title || '',
+      titleAr: metadata?.titleAr || '',
+      message: metadata?.message || '',
+      messageAr: metadata?.messageAr || '',
+      data: metadata?.data,
+      actionUrl: metadata?.actionUrl,
+      imageUrl: metadata?.imageUrl,
+      isRead: false, // We'll track this separately in the future
+      priority: metadata?.priority || 'normal',
+      expiresAt: metadata?.expiresAt ? new Date(metadata.expiresAt) : undefined,
+      createdAt: activity.createdAt,
+    };
+  });
 }
 
 /**
@@ -255,7 +258,7 @@ export async function notifyPriceDrop(productId: string, oldPrice: number, newPr
     // For now, we'll simulate interested users based on recent viewers
     const recentViewers = await prisma.userActivity.findMany({
       where: {
-        activityType: 'SECURITY_EVENT',
+        activityType: 'PAGE_VIEW',
         metadata: {
           path: ['eventType'],
           equals: 'PRODUCT_VIEWED'
@@ -281,7 +284,7 @@ export async function notifyPriceDrop(productId: string, oldPrice: number, newPr
           discount,
         },
         actionUrl: `/marketplace/product/${productId}`,
-        imageUrl: product.image,
+        imageUrl: product.image || undefined,
         priority: 'high',
       });
     }
@@ -316,7 +319,7 @@ export async function notifyNewArrival(productId: string, categoryId?: string): 
     // Find users who might be interested based on category activity
     const interestedUsers = await prisma.userActivity.findMany({
       where: {
-        activityType: 'SECURITY_EVENT',
+        activityType: 'PAGE_VIEW',
         createdAt: {
           gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) // Last 30 days
         }
@@ -338,7 +341,7 @@ export async function notifyNewArrival(productId: string, categoryId?: string): 
           categoryId: product.categoryId,
         },
         actionUrl: `/marketplace/product/${productId}`,
-        imageUrl: product.image,
+        imageUrl: product.image || undefined,
         priority: 'normal',
       });
     }
@@ -385,7 +388,7 @@ export async function notifyOrderUpdate(orderId: string, status: string): Promis
         productName: order.product.name,
       },
       actionUrl: `/my-orders`,
-      imageUrl: order.product.image,
+      imageUrl: order.product.image || undefined,
       priority: status === 'DELIVERED' ? 'high' : 'normal',
     });
   } catch (error) {
@@ -400,16 +403,19 @@ export function cleanupSSEConnections(): void {
   const now = Date.now();
   const timeout = 5 * 60 * 1000; // 5 minutes
 
-  for (const [userId, connection] of sseConnections.entries()) {
+  const userIdsToDelete: string[] = [];
+  sseConnections.forEach((connection, userId) => {
     if (now - connection.lastPing > timeout) {
       try {
         connection.controller.close();
       } catch (error) {
         // Ignore errors
       }
-      sseConnections.delete(userId);
+      userIdsToDelete.push(userId);
     }
-  }
+  });
+  
+  userIdsToDelete.forEach(userId => sseConnections.delete(userId));
 }
 
 /**
@@ -423,7 +429,7 @@ export async function markNotificationAsRead(notificationId: string, userId: str
       where: {
         id: notificationId,
         userId,
-        activityType: 'NOTIFICATION',
+        activityType: 'SYSTEM_NOTIFICATION',
       },
       data: {
         metadata: {
@@ -444,26 +450,27 @@ export async function markNotificationAsRead(notificationId: string, userId: str
 
     if (!updatedActivity) return null;
 
+    const metadata = updatedActivity.metadata as any;
     const notification: NotificationData = {
       id: updatedActivity.id,
       userId: updatedActivity.userId,
-      type: updatedActivity.metadata?.notificationType as NotificationType,
-      title: updatedActivity.metadata?.title || '',
-      titleAr: updatedActivity.metadata?.titleAr || '',
-      message: updatedActivity.metadata?.message || '',
-      messageAr: updatedActivity.metadata?.messageAr || '',
-      data: updatedActivity.metadata?.data,
-      actionUrl: updatedActivity.metadata?.actionUrl,
-      imageUrl: updatedActivity.metadata?.imageUrl,
+      type: metadata?.notificationType as NotificationType,
+      title: metadata?.title || '',
+      titleAr: metadata?.titleAr || '',
+      message: metadata?.message || '',
+      messageAr: metadata?.messageAr || '',
+      data: metadata?.data,
+      actionUrl: metadata?.actionUrl,
+      imageUrl: metadata?.imageUrl,
       isRead,
-      priority: updatedActivity.metadata?.priority || 'normal',
-      expiresAt: updatedActivity.metadata?.expiresAt ? new Date(updatedActivity.metadata.expiresAt) : undefined,
+      priority: metadata?.priority || 'normal',
+      expiresAt: metadata?.expiresAt ? new Date(metadata.expiresAt) : undefined,
       createdAt: updatedActivity.createdAt,
     };
 
     // Send real-time update via SSE
     try {
-      const { sendNotificationToUser } = await import('@/app/api/notifications/stream/route');
+      const { sendNotificationToUser } = await import('./notification-stream');
       await sendNotificationToUser(userId, notification, 'update');
     } catch (error) {
       console.error('Failed to send real-time update:', error);
@@ -485,14 +492,14 @@ export async function deleteNotification(notificationId: string, userId: string)
       where: {
         id: notificationId,
         userId,
-        activityType: 'NOTIFICATION',
+        activityType: 'SYSTEM_NOTIFICATION',
       }
     });
 
     if (result.count > 0) {
       // Send real-time deletion via SSE
       try {
-        const { sendNotificationToUser } = await import('@/app/api/notifications/stream/route');
+        const { sendNotificationToUser } = await import('./notification-stream');
         await sendNotificationToUser(userId, notificationId, 'delete');
       } catch (error) {
         console.error('Failed to send real-time deletion:', error);
@@ -515,7 +522,7 @@ export async function markAllNotificationsAsRead(userId: string): Promise<{ coun
     const result = await prisma.userActivity.updateMany({
       where: {
         userId,
-        activityType: 'NOTIFICATION',
+        activityType: 'SYSTEM_NOTIFICATION',
       },
       data: {
         // Update metadata to include isRead: true
@@ -543,7 +550,7 @@ export async function deleteAllReadNotifications(userId: string): Promise<{ coun
     const result = await prisma.userActivity.deleteMany({
       where: {
         userId,
-        activityType: 'NOTIFICATION',
+        activityType: 'SYSTEM_NOTIFICATION',
         createdAt: {
           lt: thirtyDaysAgo
         }

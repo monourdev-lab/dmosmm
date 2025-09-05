@@ -337,7 +337,7 @@ function UserBadge({ badge, size = 'md', showTooltip = true, locked = false }: {
   return (
     <div className="relative">
       <div 
-        className={`${sizeClasses[size]} rounded-full flex items-center justify-center shadow-lg transition-all duration-200 hover:scale-110 cursor-pointer ${rarityBorder[badge.rarity]} ${locked ? 'opacity-40 grayscale' : ''}`}
+        className={`${sizeClasses[size]} rounded-full flex items-center justify-center shadow-lg transition-all duration-200 hover:scale-110 cursor-pointer ${(rarityBorder as any)[badge.rarity] || ''} ${locked ? 'opacity-40 grayscale' : ''}`}
         style={{ backgroundColor: locked ? '#9CA3AF' : badge.color }}
         title={showTooltip ? `${badge.nameAr}: ${badge.descriptionAr}` : ''}
       >
@@ -524,7 +524,7 @@ export default function ProfilePage() {
     planType: (creditPlan || monthlyPlan) ? 'premium' : 'free',
     memberSince: new Date(displayStats.memberSince),
     totalDownloads: displayStats.totalDownloads,
-    emailVerified: !!session?.user?.emailVerified,
+    emailVerified: !!(session?.user as any)?.emailVerified,
     profileComplete: true,
   });
 
@@ -877,8 +877,8 @@ export default function ProfilePage() {
                         </span>
                       </div>
                       <div className="text-sm text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-gray-700 rounded-lg p-3">
-                        {creditPlan && `${creditPlan.creditsRemaining} نقطة متبقية`}
-                        {monthlyPlan && `صالحة حتى ${monthlyPlan.endDate.toLocaleDateString('ar-SA')}`}
+                        {creditPlan && `${(creditPlan as any).creditsRemaining || creditPlan.credits} نقطة متبقية`}
+                        {monthlyPlan && monthlyPlan.endDate && `صالحة حتى ${new Date(monthlyPlan.endDate).toLocaleDateString('ar-SA')}`}
                       </div>
                     </div>
                   ) : (

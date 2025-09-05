@@ -281,7 +281,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                   {/* No Plans - Show credits if available */}
                   {!creditPlan && !monthlyPlan && (
                     <div className="space-y-2">
-                      {credits > 0 && (
+                      {credits && credits > 0 && (
                         <div className="bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-700 dark:to-gray-600 rounded-lg p-3 border border-gray-200 dark:border-gray-600">
                           <div className="flex items-center justify-between">
                             <div>
@@ -300,7 +300,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                         href="/dashboard/billing"
                         className="block p-3 text-center bg-gradient-to-r from-primary-50 to-primary-100 dark:from-primary-900/20 dark:to-primary-800/20 rounded-lg border border-primary-200 dark:border-primary-700 hover:border-primary-300 dark:hover:border-primary-600 transition-colors"
                       >
-                        <div className="text-xs text-primary-700 dark:text-primary-300">{credits > 0 ? 'اشترك في باقة' : 'لا توجد باقات'}</div>
+                        <div className="text-xs text-primary-700 dark:text-primary-300">{credits && credits > 0 ? 'اشترك في باقة' : 'لا توجد باقات'}</div>
                         <div className="text-sm font-medium text-primary-600 dark:text-primary-400">عرض الباقات</div>
                       </Link>
                     </div>

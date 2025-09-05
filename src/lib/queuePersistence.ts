@@ -84,20 +84,23 @@ export class QueuePersistenceManager {
   // Save queue state
   async saveQueue(queueState: QueueState, userId: string): Promise<{ success: boolean; error?: string }> {
     try {
+      let processedItems: any = queueState.items;
+
+      if (this.config.encryptData) {
+        processedItems = await this.encryptData(processedItems);
+      }
+
+      if (this.config.compressionEnabled) {
+        processedItems = await this.compressData(processedItems);
+      }
+
       const data = {
         ...queueState,
+        items: processedItems,
         userId,
         lastModified: new Date(),
         version: queueState.version + 1
       };
-
-      if (this.config.encryptData) {
-        data.items = await this.encryptData(data.items);
-      }
-
-      if (this.config.compressionEnabled) {
-        data.items = await this.compressData(data.items);
-      }
 
       switch (this.config.storage) {
         case 'indexeddb':
@@ -145,11 +148,11 @@ export class QueuePersistenceManager {
       }
 
       if (this.config.compressionEnabled && data.items) {
-        data.items = await this.decompressData(data.items);
+        data.items = await this.decompressData(data.items as any);
       }
 
       if (this.config.encryptData && data.items) {
-        data.items = await this.decryptData(data.items);
+        data.items = await this.decryptData(data.items as any);
       }
 
       return { success: true, data };
@@ -182,10 +185,10 @@ export class QueuePersistenceManager {
       // Decrypt and decompress if needed
       for (const queue of queues) {
         if (this.config.compressionEnabled && queue.items) {
-          queue.items = await this.decompressData(queue.items);
+          queue.items = await this.decompressData(queue.items as any);
         }
         if (this.config.encryptData && queue.items) {
-          queue.items = await this.decryptData(queue.items);
+          queue.items = await this.decryptData(queue.items as any);
         }
       }
 
@@ -408,7 +411,7 @@ export class QueuePersistenceManager {
           offset += chunk.length;
         }
         
-        return btoa(String.fromCharCode(...compressedData));
+        return btoa(String.fromCharCode(...Array.from(compressedData)));
       } catch (error) {
         console.warn('Compression failed, storing uncompressed:', error);
         return jsonString;
@@ -510,7 +513,7 @@ export class QueuePersistenceManager {
       combined.set(iv, salt.length);
       combined.set(new Uint8Array(encryptedData), salt.length + iv.length);
       
-      return btoa(String.fromCharCode(...combined));
+      return btoa(String.fromCharCode(...Array.from(combined)));
     } catch (error) {
       console.warn('Encryption failed, storing unencrypted:', error);
       return JSON.stringify(data);
@@ -847,7 +850,12 @@ export class QueuePersistenceManager {
         return { success: false, restored: 0, errors: [{ error: 'Invalid backup or user mismatch' }] };
       }
 
-      return await this.importQueues(userId, backup.data);
+      const result = await this.importQueues(userId, backup.data);
+      return {
+        success: result.success,
+        restored: result.imported,
+        errors: result.errors
+      };
     } catch (error) {
       return {
         success: false,

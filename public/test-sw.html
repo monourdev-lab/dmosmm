@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Service Worker Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        .success { background-color: #d4edda; color: #155724; }
+        .error { background-color: #f8d7da; color: #721c24; }
+        .info { background-color: #d1ecf1; color: #0c5460; }
+    </style>
+</head>
+<body>
+    <h1>Service Worker Test</h1>
+    <div id="status">Testing service worker registration...</div>
+    
+    <script>
+        const statusEl = document.getElementById('status');
+        
+        async function testServiceWorker() {
+            if (!('serviceWorker' in navigator)) {
+                statusEl.innerHTML = '<div class="error">❌ Service Worker not supported in this browser</div>';
+                return;
+            }
+            
+            try {
+                // Try to register the service worker
+                const registration = await navigator.serviceWorker.register('/sw.js');
+                
+                statusEl.innerHTML = `
+                    <div class="success">✅ Service Worker registered successfully!</div>
+                    <div class="info">
+                        <strong>Registration Details:</strong><br>
+                        • Scope: ${registration.scope}<br>
+                        • State: ${registration.active ? registration.active.state : 'Not active yet'}<br>
+                        • Update Found: ${registration.waiting ? 'Yes' : 'No'}
+                    </div>
+                `;
+                
+                // Wait for the service worker to be ready
+                await navigator.serviceWorker.ready;
+                
+                statusEl.innerHTML += '<div class="success">✅ Service Worker is ready and active!</div>';
+                
+                // Test communication with service worker
+                navigator.serviceWorker.addEventListener('message', (event) => {
+                    statusEl.innerHTML += `<div class="info">📨 Message from SW: ${JSON.stringify(event.data)}</div>`;
+                });
+                
+                // Send a test message
+                if (registration.active) {
+                    registration.active.postMessage({ type: 'GET_STATUS' });
+                }
+                
+            } catch (error) {
+                statusEl.innerHTML = `
+                    <div class="error">❌ Service Worker registration failed:</div>
+                    <div class="error">${error.message}</div>
+                `;
+                console.error('Service Worker registration failed:', error);
+            }
+        }
+        
+        // Run the test
+        testServiceWorker();
+        
+        // Also test direct fetch to sw.js
+        fetch('/sw.js')
+            .then(response => {
+                if (response.ok) {
+                    statusEl.innerHTML += '<div class="success">✅ sw.js file is accessible (no 404 error)</div>';
+                } else {
+                    statusEl.innerHTML += `<div class="error">❌ sw.js returned ${response.status} ${response.statusText}</div>`;
+                }
+            })
+            .catch(error => {
+                statusEl.innerHTML += `<div class="error">❌ Failed to fetch sw.js: ${error.message}</div>`;
+            });
+    </script>
+</body>
+</html>

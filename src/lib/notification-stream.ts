@@ -4,11 +4,13 @@ const CONNECTIONS = new Map<string, Set<ReadableStreamController<any>>>();
 // Clean up stale connections periodically (every 5 minutes)
 const CLEANUP_INTERVAL = 5 * 60 * 1000;
 setInterval(() => {
-  for (const [userId, controllers] of CONNECTIONS.entries()) {
+  const userIdsToDelete: string[] = [];
+  CONNECTIONS.forEach((controllers, userId) => {
     if (controllers.size === 0) {
-      CONNECTIONS.delete(userId);
+      userIdsToDelete.push(userId);
     }
-  }
+  });
+  userIdsToDelete.forEach(userId => CONNECTIONS.delete(userId));
 }, CLEANUP_INTERVAL);
 
 export { CONNECTIONS };
@@ -33,17 +35,22 @@ export async function sendNotificationToUser(
     });
 
     const message = `data: ${data}\n\n`;
+    const encodedMessage = new TextEncoder().encode(message);
     
     let sent = false;
-    for (const controller of controllers) {
+    const controllersToRemove: ReadableStreamController<any>[] = [];
+    controllers.forEach(controller => {
       try {
-        controller.enqueue(message);
+        controller.enqueue(encodedMessage);
         sent = true;
       } catch (error) {
-        // Connection might be closed, remove it
-        controllers.delete(controller);
+        // Connection might be closed, mark for removal
+        controllersToRemove.push(controller);
       }
-    }
+    });
+    
+    // Remove failed controllers
+    controllersToRemove.forEach(controller => controllers.delete(controller));
 
     return sent;
   } catch (error) {

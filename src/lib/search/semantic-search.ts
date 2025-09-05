@@ -118,8 +118,8 @@ class SemanticSearchEngine {
     const queryTokens = new Set(this.tokenize(query))
     const textTokens = new Set(this.tokenize(text))
     
-    const intersection = new Set([...queryTokens].filter(x => textTokens.has(x)))
-    const union = new Set([...queryTokens, ...textTokens])
+    const intersection = new Set(Array.from(queryTokens).filter(x => textTokens.has(x)))
+    const union = new Set([...Array.from(queryTokens), ...Array.from(textTokens)])
     
     return union.size === 0 ? 0 : intersection.size / union.size
   }
@@ -165,25 +165,17 @@ class SemanticSearchEngine {
 
   // Calculate comprehensive relevance score
   private calculateRelevanceScore(product: any, query: string): number {
-    const titleSimilarity = this.calculateSimilarity(query, product.title) * SEARCH_CONFIG.boostFactors.titleMatch
+    const titleSimilarity = this.calculateSimilarity(query, product.name) * SEARCH_CONFIG.boostFactors.titleMatch
     const descSimilarity = this.calculateSimilarity(query, product.description || '') * SEARCH_CONFIG.boostFactors.descriptionMatch
-    const categorySimilarity = this.calculateSimilarity(query, product.category) * SEARCH_CONFIG.boostFactors.categoryMatch
+    const categorySimilarity = this.calculateSimilarity(query, product.category?.name || '') * SEARCH_CONFIG.boostFactors.categoryMatch
     
     // Fuzzy matching for typo tolerance
-    const titleFuzzy = this.fuzzyMatch(query, product.title) * SEARCH_CONFIG.boostFactors.titleMatch * 0.8
+    const titleFuzzy = this.fuzzyMatch(query, product.name) * SEARCH_CONFIG.boostFactors.titleMatch * 0.8
     const descFuzzy = this.fuzzyMatch(query, product.description || '') * SEARCH_CONFIG.boostFactors.descriptionMatch * 0.8
 
-    // Tag matching
-    let tagScore = 0
-    if (product.tags) {
-      for (const tag of product.tags) {
-        tagScore += this.calculateSimilarity(query, tag) * SEARCH_CONFIG.boostFactors.tagMatch
-      }
-    }
-
     return Math.max(
-      titleSimilarity + descSimilarity + categorySimilarity + tagScore,
-      titleFuzzy + descFuzzy + tagScore
+      titleSimilarity + descSimilarity + categorySimilarity,
+      titleFuzzy + descFuzzy
     )
   }
 
@@ -192,9 +184,15 @@ class SemanticSearchEngine {
     // Get popular search terms and product titles that are similar
     const popularProducts = await prisma.marketplaceProduct.findMany({
       select: {
-        title: true,
-        tags: true,
-        category: true,
+        name: true,
+        nameAr: true,
+        categoryId: true,
+        category: {
+          select: {
+            name: true,
+            nameAr: true
+          }
+        }
       },
       take: 100,
       orderBy: {
@@ -206,23 +204,14 @@ class SemanticSearchEngine {
     const queryLower = query.toLowerCase()
 
     for (const product of popularProducts) {
-      // Check if product title contains query or is similar
-      if (product.title.toLowerCase().includes(queryLower)) {
-        suggestions.add(product.title)
+      // Check if product name contains query or is similar
+      if (product.name.toLowerCase().includes(queryLower)) {
+        suggestions.add(product.name)
       }
       
       // Add similar categories
-      if (this.calculateSimilarity(query, product.category) > 0.3) {
-        suggestions.add(product.category)
-      }
-
-      // Add similar tags
-      if (product.tags) {
-        for (const tag of product.tags) {
-          if (this.calculateSimilarity(query, tag) > 0.5) {
-            suggestions.add(tag)
-          }
-        }
+      if (this.calculateSimilarity(query, product.category.name) > 0.3) {
+        suggestions.add(product.category.name)
       }
     }
 
@@ -239,7 +228,7 @@ class SemanticSearchEngine {
     
     // Apply filters
     if (filters.category) {
-      whereClause.category = { contains: filters.category, mode: 'insensitive' }
+      whereClause.category = { name: { contains: filters.category, mode: 'insensitive' } }
     }
     if (filters.priceMin || filters.priceMax) {
       whereClause.price = {}
@@ -247,17 +236,17 @@ class SemanticSearchEngine {
       if (filters.priceMax) whereClause.price.lte = filters.priceMax
     }
     if (filters.availability !== undefined) {
-      whereClause.available = filters.availability
+      whereClause.isActive = filters.availability
     }
 
     // Get all matching products for semantic analysis
     const allProducts = await prisma.marketplaceProduct.findMany({
       where: whereClause,
       include: {
-        seller: {
+        category: {
           select: {
             name: true,
-            email: true
+            nameAr: true
           }
         }
       }
@@ -272,7 +261,7 @@ class SemanticSearchEngine {
           ...product,
           relevanceScore,
           highlights: {
-            title: this.highlightMatches(product.title, query),
+            title: this.highlightMatches(product.name, query),
             description: product.description ? this.highlightMatches(product.description, query) : undefined
           }
         }
@@ -308,31 +297,26 @@ class SemanticSearchEngine {
     // Format results
     const results: SearchResult[] = paginatedResults.map(product => ({
       id: product.id,
-      title: product.title,
+      title: product.name,
       description: product.description || '',
-      category: product.category,
+      category: product.category?.name || '',
       price: product.price,
-      imageUrl: product.imageUrl || undefined,
+      imageUrl: product.image || undefined,
       relevanceScore: product.relevanceScore,
       highlights: product.highlights,
-      tags: product.tags || [],
-      availability: product.available
+      tags: [],
+      availability: product.isActive
     }))
 
     // Generate facets
     const allCategories = allProducts.reduce((acc, product) => {
-      acc[product.category] = (acc[product.category] || 0) + 1
-      return acc
-    }, {} as Record<string, number>)
-
-    const allTags = allProducts.reduce((acc, product) => {
-      if (product.tags) {
-        product.tags.forEach(tag => {
-          acc[tag] = (acc[tag] || 0) + 1
-        })
+      if (product.category?.name) {
+        acc[product.category.name] = (acc[product.category.name] || 0) + 1
       }
       return acc
     }, {} as Record<string, number>)
+
+    const allTags = {} as Record<string, number>
 
     // Price ranges
     const prices = allProducts.map(p => p.price).sort((a, b) => a - b)
@@ -356,7 +340,7 @@ class SemanticSearchEngine {
       facets: {
         categories: Object.entries(allCategories).map(([name, count]) => ({ name, count })),
         priceRanges: priceRanges.filter(range => range.count > 0),
-        tags: Object.entries(allTags).map(([name, count]) => ({ name, count }))
+        tags: []
       },
       searchTime
     }
@@ -368,15 +352,20 @@ class SemanticSearchEngine {
 
     const products = await prisma.marketplaceProduct.findMany({
       select: {
-        title: true,
-        category: true,
-        tags: true,
+        name: true,
+        nameAr: true,
+        category: {
+          select: {
+            name: true,
+            nameAr: true
+          }
+        }
       },
       where: {
         OR: [
-          { title: { contains: query, mode: 'insensitive' } },
-          { category: { contains: query, mode: 'insensitive' } },
-          { tags: { hasSome: [query] } }
+          { name: { contains: query, mode: 'insensitive' } },
+          { nameAr: { contains: query, mode: 'insensitive' } },
+          { category: { name: { contains: query, mode: 'insensitive' } } }
         ]
       },
       take: 10
@@ -385,23 +374,14 @@ class SemanticSearchEngine {
     const suggestions = new Set<string>()
     
     for (const product of products) {
-      // Add title suggestions
-      if (product.title.toLowerCase().includes(query.toLowerCase())) {
-        suggestions.add(product.title)
+      // Add name suggestions
+      if (product.name.toLowerCase().includes(query.toLowerCase())) {
+        suggestions.add(product.name)
       }
       
       // Add category suggestions
-      if (product.category.toLowerCase().includes(query.toLowerCase())) {
-        suggestions.add(product.category)
-      }
-      
-      // Add tag suggestions
-      if (product.tags) {
-        product.tags.forEach(tag => {
-          if (tag.toLowerCase().includes(query.toLowerCase())) {
-            suggestions.add(tag)
-          }
-        })
+      if (product.category?.name.toLowerCase().includes(query.toLowerCase())) {
+        suggestions.add(product.category.name)
       }
     }
 

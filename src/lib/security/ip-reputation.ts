@@ -242,7 +242,7 @@ export async function getIPReputation(ip: string, request?: NextRequest): Promis
     // Log error but return safe data
     if (request) {
       await logEvent(
-        SecurityEventType.VULNERABILITY_DETECTED,
+        SecurityEventType.MALICIOUS_REQUEST,
         SecuritySeverity.MEDIUM,
         {
           type: 'ip_reputation_error',
@@ -542,7 +542,7 @@ export async function addToBlacklist(
     // Log the action
     if (request) {
       await logEvent(
-        SecurityEventType.SECURITY_CONFIG_CHANGE,
+        SecurityEventType.ADMIN_ACTION,
         SecuritySeverity.MEDIUM,
         {
           action: 'ip_blacklisted',
@@ -572,7 +572,7 @@ export async function removeFromBlacklist(ip: string, request?: NextRequest): Pr
     // Log the action
     if (request) {
       await logEvent(
-        SecurityEventType.SECURITY_CONFIG_CHANGE,
+        SecurityEventType.ADMIN_ACTION,
         SecuritySeverity.LOW,
         {
           action: 'ip_whitelisted',

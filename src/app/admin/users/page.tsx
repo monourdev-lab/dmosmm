@@ -2327,12 +2327,12 @@ export default function AdminUsersPage() {
               ) : (
                 <div className="divide-y divide-gray-100 max-h-96 overflow-y-auto">
                   {activityStreamData.map((activity) => {
-                    const IconComponent = {
+                    const IconComponent = ({
                       'User': User,
                       'Download': Download,
                       'CreditCard': CreditCard,
                       'Calendar': Calendar
-                    }[activity.icon] || ActivityIcon;
+                    } as any)[activity.icon] || ActivityIcon;
                     
                     return (
                       <div key={activity.id} className={`p-4 hover:bg-gray-50 transition-colors ${

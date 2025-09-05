@@ -1,6 +1,7 @@
 import { securePrisma } from './database-security';
 import { anonymizeUserData, maskSensitiveData, shouldDeleteUserData } from './encryption';
 import { securityLogger } from './security';
+import { prisma } from './prisma';
 
 /**
  * Privacy management utilities for GDPR and data protection compliance
@@ -53,10 +54,13 @@ export class PrivacyManager {
     try {
       // Store consent in database (you'll need to create a consent table)
       // For now, we'll store it in the user record as JSON
-      await securePrisma.user.update({
+      await prisma.user.update({
         where: { id: userId },
         data: {
-          consentData: JSON.stringify(consent)
+          securitySettings: {
+            ...((await prisma.user.findUnique({ where: { id: userId } }))?.securitySettings as any || {}),
+            privacyConsent: consent
+          }
         }
       });
 
@@ -90,11 +94,14 @@ export class PrivacyManager {
     try {
       const user = await securePrisma.user.findUnique({
         where: { id: userId },
-        select: { consentData: true }
+        select: { securitySettings: true }
       });
 
-      if (user?.consentData) {
-        return JSON.parse(user.consentData);
+      if (user?.securitySettings && typeof user.securitySettings === 'object') {
+        const settings = user.securitySettings as any;
+        if (settings.privacyConsent) {
+          return settings.privacyConsent;
+        }
       }
 
       return null;
@@ -108,19 +115,46 @@ export class PrivacyManager {
    */
   async exportUserData(userId: string): Promise<{ success: boolean; data?: any; error?: string }> {
     try {
-      const result = await securePrisma.exportUserData(userId);
+      // Export user data manually since exportUserData method doesn't exist
+      const user = await securePrisma.user.findUnique({
+        where: { id: userId },
+        include: {
+          downloads: true,
+          creditTransactions: true,
+          userSubscriptions: true
+        }
+      });
       
-      if (result.success) {
-        // Log data export request
-        securityLogger.logSecurityEvent({
-          type: 'DATA_EXPORT',
-          severity: 'MEDIUM',
-          user: userId,
-          details: { reason: 'GDPR_REQUEST' }
-        });
+      if (!user) {
+        return {
+          success: false,
+          error: 'User not found'
+        };
       }
 
-      return result;
+      // Log data export request
+      securityLogger.logSecurityEvent({
+        type: 'DATA_EXPORT',
+        severity: 'MEDIUM',
+        user: userId,
+        details: { reason: 'GDPR_REQUEST' }
+      });
+
+      return {
+        success: true,
+        data: {
+          user: {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            createdAt: user.createdAt,
+            lastLogin: user.lastLogin
+          },
+          downloads: user.downloads,
+          transactions: user.creditTransactions,
+          subscriptions: user.userSubscriptions
+        }
+      };
     } catch (error) {
       return {
         success: false,
@@ -139,7 +173,15 @@ export class PrivacyManager {
         await this.hardDeleteUser(userId);
       } else {
         // Soft delete - anonymize user data
-        await securePrisma.anonymizeUserData(userId);
+        await securePrisma.user.update({
+          where: { id: userId },
+          data: {
+            name: 'Anonymous User',
+            email: `anonymous_${userId}@deleted.com`,
+            phone: null,
+            status: 'INACTIVE'
+          }
+        });
       }
 
       // Log deletion request
@@ -185,7 +227,7 @@ export class PrivacyManager {
 
     // 4. Delete admin logs related to user
     await securePrisma.adminLog.deleteMany({
-      where: { userId }
+      where: { targetUserId: userId }
     });
 
     // 5. Finally delete user
@@ -214,7 +256,7 @@ export class PrivacyManager {
             name: true,
             email: true,
             createdAt: true,
-            lastLoginAt: true,
+            lastLogin: true,
             status: true
           }
         }),
@@ -240,7 +282,7 @@ export class PrivacyManager {
         transactions: transactionCount,
         totalStorageUsed: `${estimatedStorage.toFixed(1)} MB`,
         accountAge,
-        lastActivity: user.lastLoginAt
+        lastActivity: user.lastLogin
       };
 
     } catch (error) {
@@ -272,7 +314,7 @@ export class PrivacyManager {
       // Users inactive for anonymization
       securePrisma.user.findMany({
         where: {
-          lastLoginAt: { lt: inactivityThreshold },
+          lastLogin: { lt: inactivityThreshold },
           status: 'ACTIVE'
         },
         select: { id: true }
@@ -282,8 +324,8 @@ export class PrivacyManager {
       securePrisma.user.findMany({
         where: {
           OR: [
-            { status: 'DELETED', updatedAt: { lt: hardDeleteThreshold } },
-            { lastLoginAt: { lt: hardDeleteThreshold }, status: 'INACTIVE' }
+            { status: 'INACTIVE', updatedAt: { lt: hardDeleteThreshold } },
+            { lastLogin: { lt: hardDeleteThreshold }, status: 'INACTIVE' }
           ]
         },
         select: { id: true }
@@ -294,8 +336,7 @@ export class PrivacyManager {
         where: {
           createdAt: { 
             lt: new Date(now.getTime() - this.retentionPolicy.anonymizeAfterDays * 24 * 60 * 60 * 1000)
-          },
-          metadata: { not: { contains: 'anonymized' } }
+          }
         }
       }),
 
@@ -345,12 +386,16 @@ export class PrivacyManager {
       // Anonymize inactive users
       for (const userId of cleanup.usersToAnonymize) {
         try {
-          const result = await securePrisma.anonymizeUserData(userId);
-          if (result.success) {
-            cleaned.anonymizedUsers++;
-          } else {
-            errors.push(`Failed to anonymize user ${userId}`);
-          }
+          await securePrisma.user.update({
+            where: { id: userId },
+            data: {
+              name: 'Anonymous User',
+              email: `anonymous_${userId}@deleted.com`,
+              phone: null,
+              status: 'INACTIVE'
+            }
+          });
+          cleaned.anonymizedUsers++;
         } catch (error) {
           errors.push(`Error anonymizing user ${userId}: ${error}`);
         }
@@ -366,27 +411,39 @@ export class PrivacyManager {
         }
       }
 
-      // Anonymize old downloads
+      // Anonymize old downloads by clearing sensitive fields
       const anonymizeThreshold = new Date(
         Date.now() - this.retentionPolicy.anonymizeAfterDays * 24 * 60 * 60 * 1000
       );
 
       const downloadResult = await securePrisma.download.updateMany({
         where: {
-          createdAt: { lt: anonymizeThreshold },
-          metadata: { not: { contains: 'anonymized' } }
+          createdAt: { lt: anonymizeThreshold }
         },
         data: {
-          metadata: JSON.stringify({ anonymized: true, date: new Date() })
+          url: null,
+          thumbnail: null,
+          fileName: 'anonymized.file'
         }
       });
 
       cleaned.cleanedDownloads = downloadResult.count;
 
-      // Clean up old audit logs
-      const logResult = await securePrisma.cleanupOldData();
-      if (logResult.success) {
-        cleaned.cleanedLogs = 1; // Simplified count
+      // Clean up old audit logs (simplified approach)
+      try {
+        const logDeleteThreshold = new Date(
+          Date.now() - this.retentionPolicy.auditLogDays * 24 * 60 * 60 * 1000
+        );
+        
+        const deletedLogs = await securePrisma.adminLog.deleteMany({
+          where: {
+            createdAt: { lt: logDeleteThreshold }
+          }
+        });
+        
+        cleaned.cleanedLogs = deletedLogs.count;
+      } catch (error) {
+        errors.push(`Error cleaning logs: ${error}`);
       }
 
       // Log cleanup completion

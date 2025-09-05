@@ -212,31 +212,27 @@ export class AlertManager {
    */
   async createAlertFromEvent(event: SecurityEvent): Promise<Alert | null> {
     // Map security event types to alert types
-    const eventToAlertMap: Record<SecurityEventType, AlertType> = {
-      [SecurityEventType.LOGIN_FAILURE]: AlertType.SECURITY_INCIDENT,
-      [SecurityEventType.BRUTE_FORCE_DETECTED]: AlertType.SECURITY_INCIDENT,
-      [SecurityEventType.INJECTION_ATTEMPT]: AlertType.SECURITY_INCIDENT,
-      [SecurityEventType.XSS_ATTEMPT]: AlertType.SECURITY_INCIDENT,
-      [SecurityEventType.PRIVILEGE_ESCALATION]: AlertType.SECURITY_INCIDENT,
-      [SecurityEventType.DATA_EXPORT_REQUEST]: AlertType.COMPLIANCE_VIOLATION,
-      [SecurityEventType.GDPR_REQUEST]: AlertType.COMPLIANCE_VIOLATION,
-      [SecurityEventType.RATE_LIMIT_EXCEEDED]: AlertType.THRESHOLD_BREACH,
-      [SecurityEventType.RESOURCE_EXHAUSTION]: AlertType.PERFORMANCE_DEGRADATION,
-      [SecurityEventType.VULNERABILITY_DETECTED]: AlertType.SECURITY_INCIDENT,
-      [SecurityEventType.SECURITY_SCAN_DETECTED]: AlertType.SECURITY_INCIDENT,
-      [SecurityEventType.IP_BLOCKED]: AlertType.SECURITY_INCIDENT,
-      [SecurityEventType.ACCESS_DENIED]: AlertType.SECURITY_INCIDENT,
-      [SecurityEventType.UNAUTHORIZED_API_ACCESS]: AlertType.SECURITY_INCIDENT,
-      [SecurityEventType.CSP_VIOLATION]: AlertType.SECURITY_INCIDENT,
-      [SecurityEventType.FILE_UPLOAD_VIOLATION]: AlertType.SECURITY_INCIDENT,
-      [SecurityEventType.API_ABUSE]: AlertType.SECURITY_INCIDENT,
-      [SecurityEventType.SENSITIVE_DATA_ACCESS]: AlertType.COMPLIANCE_VIOLATION,
-      [SecurityEventType.SECURITY_CONFIG_CHANGE]: AlertType.SYSTEM_HEALTH,
-      [SecurityEventType.SUSPICIOUS_ACTIVITY]: AlertType.SECURITY_INCIDENT,
-      [SecurityEventType.LOGIN_ATTEMPT]: AlertType.SECURITY_INCIDENT,
+    const eventToAlertMap: Partial<Record<SecurityEventType, AlertType>> = {
       [SecurityEventType.LOGIN_SUCCESS]: AlertType.SECURITY_INCIDENT,
+      [SecurityEventType.LOGIN_FAILED]: AlertType.SECURITY_INCIDENT,
+      [SecurityEventType.LOGIN_BLOCKED]: AlertType.SECURITY_INCIDENT,
       [SecurityEventType.ACCOUNT_LOCKED]: AlertType.SECURITY_INCIDENT,
-      [SecurityEventType.PASSWORD_RESET]: AlertType.SECURITY_INCIDENT
+      [SecurityEventType.PASSWORD_CHANGED]: AlertType.SECURITY_INCIDENT,
+      [SecurityEventType.UNAUTHORIZED_ACCESS]: AlertType.SECURITY_INCIDENT,
+      [SecurityEventType.RATE_LIMIT_EXCEEDED]: AlertType.THRESHOLD_BREACH,
+      [SecurityEventType.RATE_LIMIT_BLOCKED]: AlertType.THRESHOLD_BREACH,
+      [SecurityEventType.SUSPICIOUS_ACTIVITY]: AlertType.SECURITY_INCIDENT,
+      [SecurityEventType.BRUTE_FORCE_DETECTED]: AlertType.SECURITY_INCIDENT,
+      [SecurityEventType.IP_BLOCKED]: AlertType.SECURITY_INCIDENT,
+      [SecurityEventType.CSRF_VIOLATION]: AlertType.SECURITY_INCIDENT,
+      [SecurityEventType.XSS_ATTEMPT]: AlertType.SECURITY_INCIDENT,
+      [SecurityEventType.SQL_INJECTION_ATTEMPT]: AlertType.SECURITY_INCIDENT,
+      [SecurityEventType.SENSITIVE_DATA_ACCESS]: AlertType.COMPLIANCE_VIOLATION,
+      [SecurityEventType.FILE_ACCESS_VIOLATION]: AlertType.SECURITY_INCIDENT,
+      [SecurityEventType.ADMIN_ACTION]: AlertType.SYSTEM_HEALTH,
+      [SecurityEventType.SESSION_HIJACK_ATTEMPT]: AlertType.SECURITY_INCIDENT,
+      [SecurityEventType.API_ABUSE]: AlertType.SECURITY_INCIDENT,
+      [SecurityEventType.MALICIOUS_REQUEST]: AlertType.SECURITY_INCIDENT
     };
     
     // Map security severity to alert severity
@@ -244,8 +240,7 @@ export class AlertManager {
       [SecuritySeverity.CRITICAL]: AlertSeverity.CRITICAL,
       [SecuritySeverity.HIGH]: AlertSeverity.HIGH,
       [SecuritySeverity.MEDIUM]: AlertSeverity.MEDIUM,
-      [SecuritySeverity.LOW]: AlertSeverity.LOW,
-      [SecuritySeverity.INFO]: AlertSeverity.INFO
+      [SecuritySeverity.LOW]: AlertSeverity.LOW
     };
     
     const alertType = eventToAlertMap[event.type];
@@ -609,18 +604,28 @@ export class AlertManager {
    * Generate alert title from security event
    */
   private generateAlertTitle(event: SecurityEvent): string {
-    const titleMap: Record<SecurityEventType, string> = {
-      [SecurityEventType.LOGIN_FAILURE]: 'Failed Login Attempt',
-      [SecurityEventType.BRUTE_FORCE_DETECTED]: 'Brute Force Attack Detected',
-      [SecurityEventType.INJECTION_ATTEMPT]: 'Code Injection Attempt',
-      [SecurityEventType.XSS_ATTEMPT]: 'Cross-Site Scripting Attack',
-      [SecurityEventType.PRIVILEGE_ESCALATION]: 'Privilege Escalation Attempt',
+    const titleMap: Partial<Record<SecurityEventType, string>> = {
+      [SecurityEventType.LOGIN_SUCCESS]: 'Successful Login',
+      [SecurityEventType.LOGIN_FAILED]: 'Failed Login Attempt',
+      [SecurityEventType.LOGIN_BLOCKED]: 'Login Blocked',
+      [SecurityEventType.ACCOUNT_LOCKED]: 'Account Locked',
+      [SecurityEventType.PASSWORD_CHANGED]: 'Password Changed',
+      [SecurityEventType.UNAUTHORIZED_ACCESS]: 'Unauthorized Access Attempt',
       [SecurityEventType.RATE_LIMIT_EXCEEDED]: 'Rate Limit Exceeded',
-      [SecurityEventType.RESOURCE_EXHAUSTION]: 'Resource Exhaustion',
-      [SecurityEventType.VULNERABILITY_DETECTED]: 'Security Vulnerability',
+      [SecurityEventType.RATE_LIMIT_BLOCKED]: 'Request Blocked by Rate Limit',
+      [SecurityEventType.SUSPICIOUS_ACTIVITY]: 'Suspicious Activity Detected',
+      [SecurityEventType.BRUTE_FORCE_DETECTED]: 'Brute Force Attack Detected',
       [SecurityEventType.IP_BLOCKED]: 'IP Address Blocked',
-      [SecurityEventType.SUSPICIOUS_ACTIVITY]: 'Suspicious Activity Detected'
-    } as any;
+      [SecurityEventType.CSRF_VIOLATION]: 'CSRF Token Violation',
+      [SecurityEventType.XSS_ATTEMPT]: 'Cross-Site Scripting Attempt',
+      [SecurityEventType.SQL_INJECTION_ATTEMPT]: 'SQL Injection Attempt',
+      [SecurityEventType.SENSITIVE_DATA_ACCESS]: 'Sensitive Data Access',
+      [SecurityEventType.FILE_ACCESS_VIOLATION]: 'File Access Violation',
+      [SecurityEventType.ADMIN_ACTION]: 'Administrative Action',
+      [SecurityEventType.SESSION_HIJACK_ATTEMPT]: 'Session Hijacking Attempt',
+      [SecurityEventType.API_ABUSE]: 'API Abuse Detected',
+      [SecurityEventType.MALICIOUS_REQUEST]: 'Malicious Request Detected'
+    };
     
     return titleMap[event.type] || `Security Event: ${event.type}`;
   }

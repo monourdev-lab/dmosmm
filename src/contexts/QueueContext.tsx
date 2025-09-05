@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useReducer, useEffect, useRef, useCallback, useMemo } from 'react';
 import { QueuePersistenceManager, useQueuePersistence } from '@/lib/queuePersistence';
+import { serviceWorkerManager } from '@/lib/serviceWorkerUtils';
 
 // Enhanced Queue Types
 export interface QueueItem {
@@ -509,47 +510,60 @@ const QueueContext = createContext<QueueContextValue | null>(null);
 export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [state, dispatch] = useReducer(queueReducer, initialState);
   const persistence = useQueuePersistence();
-  const workerRef = useRef<ServiceWorker | null>(null);
   const eventSourceRef = useRef<EventSource | null>(null);
 
   // Initialize service worker and persistence
   useEffect(() => {
     const initializeQueue = async () => {
       try {
-        // Register service worker
-        if ('serviceWorker' in navigator) {
-          const registration = await navigator.serviceWorker.register('/workers/backgroundDownloader.ts');
-          workerRef.current = registration.active;
-          
-          // Listen for service worker messages
-          navigator.serviceWorker.addEventListener('message', (event) => {
-            const { type, payload } = event.data;
-            switch (type) {
-              case 'PROGRESS_UPDATE':
-                dispatch({ type: 'UPDATE_PROGRESS', payload });
-                break;
-              case 'STATUS_UPDATE':
-                dispatch({ type: 'UPDATE_STATUS', payload });
-                break;
-              case 'DOWNLOAD_COMPLETE':
-                dispatch({ type: 'UPDATE_STATUS', payload: { id: payload.id, status: 'completed' } });
-                dispatch({ 
-                  type: 'ADD_NOTIFICATION', 
-                  payload: { 
-                    type: 'success', 
-                    title: 'تم التحميل', 
-                    message: `تم تحميل ${payload.filename} بنجاح`,
-                    itemId: payload.id,
-                    read: false
-                  }
-                });
-                break;
-              case 'DOWNLOAD_ERROR':
-                dispatch({ type: 'UPDATE_STATUS', payload: { id: payload.id, status: 'failed' } });
-                dispatch({ type: 'UPDATE_ITEM', payload: { id: payload.id, updates: { error: payload.error } } });
-                break;
-            }
+        // Initialize service worker
+        const swInitialized = await serviceWorkerManager.initialize();
+        
+        if (swInitialized) {
+          // Set up message handlers
+          serviceWorkerManager.onMessage('TASK_STARTED', (data) => {
+            dispatch({ type: 'UPDATE_STATUS', payload: { id: data.taskId, status: 'downloading' } });
           });
+          
+          serviceWorkerManager.onMessage('TASK_COMPLETED', (data) => {
+            dispatch({ type: 'UPDATE_STATUS', payload: { id: data.taskId, status: 'completed' } });
+            dispatch({ 
+              type: 'ADD_NOTIFICATION', 
+              payload: { 
+                type: 'success', 
+                title: 'تم التحميل', 
+                message: `تم تحميل الملف بنجاح`,
+                itemId: data.taskId,
+                read: false
+              }
+            });
+          });
+          
+          serviceWorkerManager.onMessage('TASK_FAILED', (data) => {
+            dispatch({ type: 'UPDATE_STATUS', payload: { id: data.taskId, status: 'failed' } });
+            dispatch({ type: 'UPDATE_ITEM', payload: { id: data.taskId, updates: { error: data.error } } });
+            dispatch({ 
+              type: 'ADD_NOTIFICATION', 
+              payload: { 
+                type: 'error', 
+                title: 'فشل التحميل', 
+                message: `فشل في تحميل الملف: ${data.error}`,
+                itemId: data.taskId,
+                read: false
+              }
+            });
+          });
+          
+          serviceWorkerManager.onMessage('STATUS_UPDATE', (data) => {
+            dispatch({ type: 'UPDATE_METRICS', payload: { 
+              totalItems: data.queues.reduce((sum, q) => sum + q.taskCount, 0),
+              completedItems: data.queues.reduce((sum, q) => sum + q.completedTasks, 0),
+              failedItems: data.queues.reduce((sum, q) => sum + q.failedTasks, 0)
+            }});
+          });
+          
+          // Request notification permission
+          await serviceWorkerManager.requestNotificationPermission();
         }
 
         // Restore persisted state - skip for now since we need userId and queueId
@@ -783,18 +797,33 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const startQueue = useCallback(() => {
     dispatch({ type: 'SET_PROCESSING', payload: true });
     // Send message to service worker to start processing
-    if (workerRef.current) {
-      workerRef.current.postMessage({
-        type: 'START_QUEUE',
-        payload: { items: activeItems, settings: state.settings }
+    if (serviceWorkerManager.isReady()) {
+      serviceWorkerManager.sendMessage('START_QUEUE', { queueId: 'main-queue' });
+      
+      // Add active items to the service worker queue
+      activeItems.forEach(item => {
+        serviceWorkerManager.sendMessage('ADD_TASK', {
+          queueId: 'main-queue',
+          task: {
+            id: item.id,
+            queueId: 'main-queue',
+            url: item.url,
+            provider: item.metadata?.title || 'unknown',
+            priority: item.priority,
+            status: 'pending',
+            progress: item.progress,
+            retryCount: item.retryCount,
+            maxRetries: item.maxRetries
+          }
+        });
       });
     }
-  }, [activeItems, state.settings]);
+  }, [activeItems]);
 
   const pauseQueue = useCallback(() => {
     dispatch({ type: 'SET_PROCESSING', payload: false });
-    if (workerRef.current) {
-      workerRef.current.postMessage({ type: 'PAUSE_QUEUE' });
+    if (serviceWorkerManager.isReady()) {
+      serviceWorkerManager.sendMessage('PAUSE_QUEUE', { queueId: 'main-queue' });
     }
   }, []);
 

@@ -91,6 +91,13 @@ export function assessThreatLevel(
     blockRequest = true;
   }
 
+  if (threatData.failedAttempts > 20) {
+    threats.push('Critical threat level - excessive failed attempts');
+    riskLevel = 'CRITICAL';
+    requiresCaptcha = true;
+    blockRequest = true;
+  }
+
   // 2. Check request frequency
   const now = new Date();
   const timeDiff = now.getTime() - threatData.lastAttempt.getTime();
@@ -144,6 +151,13 @@ export function assessThreatLevel(
     threats.push('Admin endpoint access');
     riskLevel = 'HIGH';
     requiresCaptcha = true;
+  }
+
+  // 7. Multiple high-risk conditions = CRITICAL
+  if (threats.length >= 3 && riskLevel === 'HIGH') {
+    threats.push('Multiple high-risk indicators detected');
+    riskLevel = 'CRITICAL';
+    blockRequest = true;
   }
 
   // Update threat tracking
@@ -345,7 +359,7 @@ export function cleanupThreatData(): void {
   const now = new Date();
   const maxAge = 24 * 60 * 60 * 1000; // 24 hours
 
-  for (const [identifier, data] of threatTracker.entries()) {
+  for (const [identifier, data] of Array.from(threatTracker.entries())) {
     const age = now.getTime() - data.lastAttempt.getTime();
     if (age > maxAge) {
       threatTracker.delete(identifier);

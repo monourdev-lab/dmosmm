@@ -199,7 +199,7 @@ export async function encryptUrl(
     const iv = crypto.randomBytes(URL_SECURITY_CONFIG.encryption.ivLength);
 
     // Encrypt the URL
-    const cipher = crypto.createCipherGCM(URL_SECURITY_CONFIG.encryption.algorithm, key, iv);
+    const cipher = crypto.createCipher('aes-256-gcm', key);
     let encrypted = cipher.update(sanitizedUrl, 'utf8', 'hex');
     encrypted += cipher.final('hex');
     const tag = cipher.getAuthTag();
@@ -370,7 +370,7 @@ export async function decryptUrl(
       const key = crypto.pbkdf2Sync(masterKey, salt, 100000, URL_SECURITY_CONFIG.encryption.keyLength, 'sha256');
 
       // Decrypt
-      const decipher = crypto.createDecipherGCM(URL_SECURITY_CONFIG.encryption.algorithm, key, iv);
+      const decipher = crypto.createDecipher('aes-256-gcm', key);
       decipher.setAuthTag(tag);
       
       let decrypted = decipher.update(encrypted, undefined, 'utf8');
