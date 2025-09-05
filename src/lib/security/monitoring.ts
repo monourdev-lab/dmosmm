@@ -197,7 +197,7 @@ export async function getSecurityDashboardData(timeframe: '24h' | '7d' | '30d' =
         securityScore,
         threatLevel: securityScore >= 80 ? 'low' : securityScore >= 60 ? 'medium' : 'high',
         blockedIPs: metrics.suspiciousIPs.length,
-        failedLoginAttempts: metrics.topEventTypes.find(e => e.type === 'LOGIN_FAILED')?.count || 0,
+        failedLoginAttempts: metrics.topEventTypes.find((e: any) => e.type === 'LOGIN_FAILED')?.count || 0,
         lastScan: new Date().toISOString()
       },
       recentActivity,
