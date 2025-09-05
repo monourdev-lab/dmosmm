@@ -72,15 +72,15 @@ export default function ModernProductPage() {
   const [selectedTab, setSelectedTab] = useState<'overview' | 'features' | 'reviews' | 'faq'>('overview');
 
   useEffect(() => {
-    if (params.productId) {
+    if (params?.productId) {
       fetchProduct();
     }
-  }, [params.productId]);
+  }, [params?.productId]);
 
   const fetchProduct = async () => {
     try {
       setLoading(true);
-      const response = await fetch(`/api/marketplace/products/${params.productId}`);
+      const response = await fetch(`/api/marketplace/products/${params?.productId}`);
       if (!response.ok) throw new Error('Product not found');
       const data = await response.json();
       setProduct(data.product);

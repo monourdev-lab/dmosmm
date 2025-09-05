@@ -44,7 +44,7 @@ interface Category {
 export default function EditProductPage() {
   const router = useRouter()
   const params = useParams()
-  const productId = params.productId as string
+  const productId = params?.productId as string
 
   const [product, setProduct] = useState<Product | null>(null)
   const [categories, setCategories] = useState<Category[]>([])

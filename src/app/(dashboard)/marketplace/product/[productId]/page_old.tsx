@@ -80,16 +80,16 @@ export default function ProductDetailPage() {
   const [wishlisted, setWishlisted] = useState(false);
 
   useEffect(() => {
-    if (params.productId) {
+    if (params?.productId) {
       fetchProduct();
     }
-  }, [params.productId]);
+  }, [params?.productId]);
 
   const fetchProduct = async () => {
     try {
       setLoading(true);
       const response = await fetch(
-        `/api/marketplace/products/${params.productId}`
+        `/api/marketplace/products/${params?.productId}`
       );
 
       if (!response.ok) {

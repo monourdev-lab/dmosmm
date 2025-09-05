@@ -17,7 +17,7 @@ interface Category {
 export default function EditCategoryPage() {
   const router = useRouter()
   const params = useParams()
-  const categoryId = params.categoryId as string
+  const categoryId = params?.categoryId as string
 
   const [category, setCategory] = useState<Category | null>(null)
   const [loading, setLoading] = useState(true)
