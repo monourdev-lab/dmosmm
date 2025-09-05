@@ -9,10 +9,20 @@ import crypto from 'crypto';
 
 const prisma = new PrismaClient();
 
-// Initialize OpenAI client
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
+// Initialize OpenAI client lazily to avoid build-time errors
+let openai: OpenAI | null = null;
+
+function getOpenAIClient(): OpenAI {
+  if (!openai) {
+    if (!process.env.OPENAI_API_KEY) {
+      throw new Error('OpenAI API key is not configured');
+    }
+    openai = new OpenAI({
+      apiKey: process.env.OPENAI_API_KEY,
+    });
+  }
+  return openai;
+}
 
 // Analysis request schema
 const analysisRequestSchema = z.object({
@@ -270,7 +280,8 @@ async function analyzeQuality(item: any): Promise<any> {
   }
 
   try {
-    const response = await openai.chat.completions.create({
+    const client = getOpenAIClient();
+    const response = await client.chat.completions.create({
       model: "gpt-4-vision-preview",
       messages: [
         {
@@ -356,7 +367,8 @@ async function generateTags(item: any): Promise<any> {
     
     Provide 15-20 relevant tags in JSON format: {"tags": ["tag1", "tag2", ...], "categories": {"design": ["tag1"], "industry": ["tag2"], "style": ["tag3"], "color": ["tag4"], "mood": ["tag5"]}}`;
 
-    const response = await openai.chat.completions.create({
+    const client = getOpenAIClient();
+    const response = await client.chat.completions.create({
       model: "gpt-4",
       messages: [{ role: "user", content: prompt }],
       max_tokens: 300
@@ -398,7 +410,8 @@ async function analyzeContentDetails(item: any): Promise<any> {
       ];
     }
 
-    const response = await openai.chat.completions.create({
+    const client = getOpenAIClient();
+    const response = await client.chat.completions.create({
       model: item.imageUrl ? "gpt-4-vision-preview" : "gpt-4",
       messages,
       max_tokens: 500
@@ -428,7 +441,8 @@ async function generateSEORecommendations(item: any): Promise<any> {
     
     Return JSON: {"title_suggestions": [], "description_suggestions": [], "keywords": [], "alt_text": "", "seo_score": number}`;
 
-    const response = await openai.chat.completions.create({
+    const client = getOpenAIClient();
+    const response = await client.chat.completions.create({
       model: "gpt-4",
       messages: [{ role: "user", content: prompt }],
       max_tokens: 400
@@ -485,7 +499,8 @@ async function generateImageHash(imageUrl: string): Promise<string> {
 
 async function generateTextEmbedding(text: string): Promise<number[]> {
   try {
-    const response = await openai.embeddings.create({
+    const client = getOpenAIClient();
+    const response = await client.embeddings.create({
       model: "text-embedding-ada-002",
       input: text
     });

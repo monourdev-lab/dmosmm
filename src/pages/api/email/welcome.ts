@@ -62,8 +62,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           await prisma.userActivity.create({
             data: {
               userId,
-              action: 'WELCOME_EMAIL_SENT',
-              details: {
+              activityType: 'API_ACCESS',
+              description: 'Welcome email sent',
+              metadata: {
                 email: userEmail,
                 template: 'welcome',
                 timestamp: new Date().toISOString()

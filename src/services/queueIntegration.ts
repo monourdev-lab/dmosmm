@@ -166,7 +166,7 @@ export class QueueIntegrationService {
       });
     }
 
-    return this.request(`/api/queue/items?${searchParams.toString()}`);
+    return this.request(`/api/queue/items?${searchParams.toString()}`) as Promise<PaginatedResponse<QueueItem>>;
   }
 
   async updateQueueItem(id: string, updates: Partial<QueueItem>): Promise<ApiResponse<QueueItem>> {
@@ -302,7 +302,7 @@ export class QueueIntegrationService {
     return this.request('/api/ai/analyze', {
       method: 'POST',
       body: JSON.stringify({ url }),
-    });
+    }) as Promise<AIAnalysisResponse>;
   }
 
   async batchAnalyze(urls: string[]): Promise<ApiResponse<AIAnalysisResponse[]>> {
@@ -313,7 +313,7 @@ export class QueueIntegrationService {
   }
 
   async getAnalysisResults(itemId: string): Promise<AIAnalysisResponse> {
-    return this.request(`/api/ai/analysis/${itemId}`);
+    return this.request(`/api/ai/analysis/${itemId}`) as Promise<AIAnalysisResponse>;
   }
 
   async provideFeedback(itemId: string, feedback: {
@@ -333,7 +333,7 @@ export class QueueIntegrationService {
     return this.request('/api/preview', {
       method: 'POST',
       body: JSON.stringify({ url }),
-    });
+    }) as Promise<DownloadPreviewResponse>;
   }
 
   async batchPreview(urls: string[]): Promise<ApiResponse<DownloadPreviewResponse[]>> {
@@ -358,7 +358,7 @@ export class QueueIntegrationService {
       });
     }
 
-    return this.request(`/api/notifications?${searchParams.toString()}`);
+    return this.request(`/api/notifications?${searchParams.toString()}`) as Promise<PaginatedResponse<any>>;
   }
 
   async markNotificationRead(notificationId: string): Promise<ApiResponse> {

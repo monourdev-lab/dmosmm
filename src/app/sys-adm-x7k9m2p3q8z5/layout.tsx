@@ -38,90 +38,90 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
   const { actualTheme, toggleTheme } = useTheme();
 
   // Skip layout for login page - moved after all hooks
-  const isLoginPage = pathname === '/admin/login';
+  const isLoginPage = pathname === '/sys-adm-x7k9m2p3q8z5/login';
 
   // Navigation items
   const navigationItems = [
     {
       name: 'لوحة التحكم',
-      href: '/admin/dashboard',
+      href: '/sys-adm-x7k9m2p3q8z5/dashboard',
       icon: LayoutDashboard,
     },
     {
       name: 'إدارة المستخدمين',
-      href: '/admin/users',
+      href: '/sys-adm-x7k9m2p3q8z5/users',
       icon: Users,
     },
     {
       name: 'مراقبة التحميلات',
-      href: '/admin/downloads',
+      href: '/sys-adm-x7k9m2p3q8z5/downloads',
       icon: Download,
     },
     {
       name: 'سجل الأنشطة',
-      href: '/admin/logs',
+      href: '/sys-adm-x7k9m2p3q8z5/logs',
       icon: Activity,
     },
     {
       name: 'إدارة الاعتمادات',
-      href: '/admin/credits',
+      href: '/sys-adm-x7k9m2p3q8z5/credits',
       icon: CreditCard,
     },
     {
       name: 'إدارة الإعلانات',
-      href: '/admin/announcements',
+      href: '/sys-adm-x7k9m2p3q8z5/announcements',
       icon: MessageSquare,
     },
     {
       name: 'إدارة الكوبونات',
-      href: '/admin/coupons',
+      href: '/sys-adm-x7k9m2p3q8z5/coupons',
       icon: Tag,
     },
     {
       name: 'إدارة السوق',
-      href: '/admin/marketplace',
+      href: '/sys-adm-x7k9m2p3q8z5/marketplace',
       icon: ShoppingBag,
       subItems: [
         {
           name: 'نظرة عامة',
-          href: '/admin/marketplace/overview',
+          href: '/sys-adm-x7k9m2p3q8z5/marketplace/overview',
         },
         {
           name: 'المنتجات والفئات',
-          href: '/admin/marketplace',
+          href: '/sys-adm-x7k9m2p3q8z5/marketplace',
         },
         {
           name: 'الطلبات',
-          href: '/admin/marketplace/orders',
+          href: '/sys-adm-x7k9m2p3q8z5/marketplace/orders',
         },
       ],
     },
     {
       name: 'الأمان والخصوصية',
-      href: '/admin/security',
+      href: '/sys-adm-x7k9m2p3q8z5/security',
       icon: Lock,
       subItems: [
         {
           name: 'مراقبة الأمان',
-          href: '/admin/security/monitoring',
+          href: '/sys-adm-x7k9m2p3q8z5/security/monitoring',
         },
         {
           name: 'سجل الأمان',
-          href: '/admin/security/audit',
+          href: '/sys-adm-x7k9m2p3q8z5/security/audit',
         },
         {
           name: 'إدارة الخصوصية',
-          href: '/admin/security/privacy',
+          href: '/sys-adm-x7k9m2p3q8z5/security/privacy',
         },
         {
           name: 'إعدادات الأمان',
-          href: '/admin/security/settings',
+          href: '/sys-adm-x7k9m2p3q8z5/security/settings',
         },
       ],
     },
     {
       name: 'إعدادات النظام',
-      href: '/admin/settings',
+      href: '/sys-adm-x7k9m2p3q8z5/settings',
       icon: Settings,
       adminOnly: true,
     },
@@ -166,7 +166,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
       const token = localStorage.getItem('adminToken');
       
       if (!token) {
-        router.push('/admin/login');
+        router.push('/sys-adm-x7k9m2p3q8z5/login');
         return;
       }
 
@@ -194,11 +194,11 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
           });
         } else {
           localStorage.removeItem('adminToken');
-          router.push('/admin/login');
+          router.push('/sys-adm-x7k9m2p3q8z5/login');
         }
       } catch (error) {
         localStorage.removeItem('adminToken');
-        router.push('/admin/login');
+        router.push('/sys-adm-x7k9m2p3q8z5/login');
       } finally {
         setIsLoading(false);
       }
@@ -209,7 +209,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
 
   const handleLogout = () => {
     localStorage.removeItem('adminToken');
-    router.push('/admin/login');
+    router.push('/sys-adm-x7k9m2p3q8z5/login');
   };
 
   // Return children directly for login page
@@ -451,7 +451,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                       <button
                         onClick={() => {
                           setIsProfileDropdownOpen(false);
-                          router.push('/admin/settings');
+                          router.push('/sys-adm-x7k9m2p3q8z5/settings');
                         }}
                         className="flex items-center gap-3 w-full px-3 py-2 text-sm rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-right"
                       >
@@ -463,7 +463,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                         <button
                           onClick={() => {
                             setIsProfileDropdownOpen(false);
-                            router.push('/admin/security');
+                            router.push('/sys-adm-x7k9m2p3q8z5/security');
                           }}
                           className="flex items-center gap-3 w-full px-3 py-2 text-sm rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-right"
                         >

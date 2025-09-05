@@ -1,0 +1,13 @@
+version: "2"
+authtoken: # Your auth token will be here
+tunnels:
+  dmosmm:
+    proto: http
+    addr: 3000
+    domain: killdeer-positive-blatantly.ngrok-free.app
+    request_header:
+      add:
+        - "ngrok-skip-browser-warning: true"
+    response_header:
+      add:
+        - "ngrok-skip-browser-warning: true"

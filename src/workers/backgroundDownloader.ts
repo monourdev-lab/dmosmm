@@ -33,7 +33,7 @@ interface QueueState {
 class BackgroundDownloadManager {
   private queues: Map<string, QueueState> = new Map();
   private activeTasks: Map<string, AbortController> = new Map();
-  private retryTimeouts: Map<string, number> = new Map();
+  private retryTimeouts: Map<string, NodeJS.Timeout> = new Map();
   private eventSource: EventSource | null = null;
   private reconnectAttempts = 0;
   private maxReconnectAttempts = 5;
@@ -211,7 +211,7 @@ class BackgroundDownloadManager {
         const delay = this.calculateRetryDelay(task.retryCount, queue.settings.retryDelay);
         
         // Schedule retry
-        const timeoutId = self.setTimeout(() => {
+        const timeoutId = setTimeout(() => {
           this.retryTimeouts.delete(taskId);
           this.processTask(queueId, taskId);
         }, delay * 1000);
@@ -318,7 +318,7 @@ class BackgroundDownloadManager {
     // Clear retry timeout if exists
     const timeoutId = this.retryTimeouts.get(taskId);
     if (timeoutId) {
-      self.clearTimeout(timeoutId);
+      clearTimeout(timeoutId);
       this.retryTimeouts.delete(taskId);
     }
 
@@ -432,21 +432,9 @@ class BackgroundDownloadManager {
         icon: notification.icon || '/icons/download-default.png',
         badge: '/icons/badge.png',
         data: notification.data,
-        actions: [
-          {
-            action: 'view',
-            title: 'عرض',
-            icon: '/icons/view.png'
-          },
-          {
-            action: 'dismiss',
-            title: 'إغلاق',
-            icon: '/icons/close.png'
-          }
-        ],
         requireInteraction: false,
         silent: false
-      });
+      } as any);
     } catch (error) {
       console.error('Failed to show notification:', error);
     }
@@ -571,10 +559,10 @@ class BackgroundDownloadManager {
           
           const delay = this.calculateRetryDelay(task.retryCount, queue.settings.retryDelay);
           
-          const timeoutId = self.setTimeout(() => {
+          const timeoutId = setTimeout(() => {
             this.retryTimeouts.delete(taskId);
             this.processTask(queue.id, taskId);
-          }, delay * 1000);
+          }, delay * 1000) as any;
           
           this.retryTimeouts.set(taskId, timeoutId);
         } else {
@@ -632,6 +620,37 @@ class BackgroundDownloadManager {
     setInterval(() => {
       this.sendStatus();
     }, 30000); // Every 30 seconds
+  }
+
+  private async handleDownloadNotification(data: any): Promise<void> {
+    try {
+      if (data.type === 'download_complete') {
+        // Handle successful download notification
+        await this.sendNotification({
+          title: 'تم التحميل بنجاح',
+          body: data.message || 'تم تحميل الملف بنجاح',
+          icon: '/icons/download-success.png',
+          data: data
+        });
+      } else if (data.type === 'download_failed') {
+        // Handle failed download notification
+        await this.sendNotification({
+          title: 'فشل التحميل',
+          body: data.message || 'فشل في تحميل الملف',
+          icon: '/icons/download-failed.png',
+          data: data
+        });
+      }
+
+      // Notify main thread about the notification
+      this.notifyMainThread('PUSH_NOTIFICATION_HANDLED', {
+        type: data.type,
+        taskId: data.taskId,
+        queueId: data.queueId
+      });
+    } catch (error) {
+      console.error('Error handling download notification:', error);
+    }
   }
 
   private async handleDownloadRequest(request: Request): Promise<Response> {

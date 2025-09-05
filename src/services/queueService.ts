@@ -63,8 +63,8 @@ export class QueueService {
 
         queueItems.push({
           url,
-          site: parsedUrl.site,
-          imageId: parsedUrl.id,
+          site: parsedUrl.site ?? undefined,
+          imageId: parsedUrl.id ?? undefined,
           priority: i, // Order matters for priority
           status: 'pending',
           retryCount: 0,
@@ -177,7 +177,8 @@ export class QueueService {
         const results = await Promise.allSettled(batchPromises);
 
         // Update statistics
-        results.forEach((result, index) => {
+        for (let index = 0; index < results.length; index++) {
+          const result = results[index];
           processed++;
           const item = batch[index];
           
@@ -198,7 +199,7 @@ export class QueueService {
               await this.scheduleRetry(item, queue.settings.retryDelay);
             }
           }
-        });
+        }
 
         // Update job progress
         const progress = Math.round((processed / items.length) * 100);
@@ -748,8 +749,8 @@ export class QueueService {
 
         queueItems.push({
           url,
-          site: parsedUrl.site,
-          imageId: parsedUrl.id,
+          site: parsedUrl.site ?? undefined,
+          imageId: parsedUrl.id ?? undefined,
           priority: currentSize + i,
           status: 'pending',
           retryCount: 0,

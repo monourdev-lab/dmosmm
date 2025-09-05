@@ -15,6 +15,15 @@ import {
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   
+  // Handle ngrok browser warning bypass
+  const hostname = request.nextUrl.hostname;
+  if (hostname.includes('ngrok-free.app') && 
+      !request.nextUrl.searchParams.has('ngrok-skip-browser-warning')) {
+    const url = request.nextUrl.clone();
+    url.searchParams.set('ngrok-skip-browser-warning', 'true');
+    return NextResponse.redirect(url);
+  }
+  
   // Debug logging for development
   if (process.env.NODE_ENV === 'development') {
     console.log(`🔍 Middleware called for: ${pathname}`);

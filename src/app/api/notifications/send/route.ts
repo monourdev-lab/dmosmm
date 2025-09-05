@@ -9,8 +9,18 @@ import { Resend } from 'resend';
 
 const prisma = new PrismaClient();
 
-// Initialize notification services
-const resend = new Resend(process.env.RESEND_API_KEY);
+// Initialize notification services lazily
+let resend: Resend | null = null;
+
+function getResendClient(): Resend {
+  if (!resend) {
+    if (!process.env.RESEND_API_KEY) {
+      throw new Error('Resend API key is not configured');
+    }
+    resend = new Resend(process.env.RESEND_API_KEY);
+  }
+  return resend;
+}
 
 // Notification request schema
 const notificationSchema = z.object({
@@ -498,7 +508,8 @@ async function sendEmail(notificationData: any): Promise<void> {
       };
     }
 
-    await resend.emails.send({
+    const client = getResendClient();
+    await client.emails.send({
       from: process.env.FROM_EMAIL || 'notifications@dmosmm.com',
       to: [recipient.email],
       subject: emailContent.subject,

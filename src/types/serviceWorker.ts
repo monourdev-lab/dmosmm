@@ -100,7 +100,7 @@ export interface NotificationOptions {
 // Service worker types for web workers context
 declare global {
   // Service worker global scope for worker context
-  interface ServiceWorkerGlobalScope extends DedicatedWorkerGlobalScope {
+  interface ServiceWorkerGlobalScope {
     clients: Clients;
     registration: ServiceWorkerRegistration;
     skipWaiting(): Promise<void>;

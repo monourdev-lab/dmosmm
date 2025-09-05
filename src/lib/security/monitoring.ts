@@ -365,7 +365,7 @@ export class SecurityEventMonitor {
     // Log to persistent storage
     await logSecurityEvent({
       eventType: event.type,
-      severity: event.severity,
+      severity: event.severity as 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL',
       userId: event.userId,
       ipAddress: event.ipAddress || 'unknown',
       userAgent: event.userAgent || 'unknown',
@@ -478,6 +478,9 @@ export class SecurityEventMonitor {
       [SecurityEventType.CSRF_VIOLATION]: 4,
       [SecurityEventType.XSS_ATTEMPT]: 8,
       [SecurityEventType.SQL_INJECTION_ATTEMPT]: 9,
+      [SecurityEventType.INJECTION_ATTEMPT]: 8,
+      [SecurityEventType.VULNERABILITY_DETECTED]: 7,
+      [SecurityEventType.INVALID_INPUT]: 3,
       [SecurityEventType.SENSITIVE_DATA_ACCESS]: 6,
       [SecurityEventType.FILE_ACCESS_VIOLATION]: 6,
       [SecurityEventType.ADMIN_ACTION]: 4,
@@ -493,7 +496,8 @@ export class SecurityEventMonitor {
       [SecuritySeverity.CRITICAL]: 2.0,
       [SecuritySeverity.HIGH]: 1.5,
       [SecuritySeverity.MEDIUM]: 1.0,
-      [SecuritySeverity.LOW]: 0.7
+      [SecuritySeverity.LOW]: 0.7,
+      [SecuritySeverity.INFO]: 0.5
     };
     
     score *= severityMultipliers[event.severity];

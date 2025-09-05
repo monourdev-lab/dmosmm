@@ -46,7 +46,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         } else {
           // Check if order belongs to authenticated user
           try {
-            const order = await prisma.order.findFirst({
+            const order = await prisma.marketplaceOrder.findFirst({
               where: {
                 id: orderId,
                 userId: userId || undefined
@@ -98,8 +98,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           await prisma.userActivity.create({
             data: {
               userId,
-              action: 'ORDER_CONFIRMATION_EMAIL_SENT',
-              details: {
+              activityType: 'API_ACCESS',
+              description: 'Order confirmation email sent',
+              metadata: {
                 orderId,
                 email: userEmail,
                 template: 'order_confirmation',
@@ -115,16 +116,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         }
       }
 
-      // Update order status to include email sent flag
+      // Update order notes to include email sent flag (MarketplaceOrder doesn't have metadata field)
       try {
-        await prisma.order.update({
+        const existingOrder = await prisma.marketplaceOrder.findUnique({ where: { id: orderId } });
+        const updatedNotes = existingOrder?.notes 
+          ? `${existingOrder.notes}\n[Email sent: ${new Date().toISOString()}]`
+          : `[Email sent: ${new Date().toISOString()}]`;
+        
+        await prisma.marketplaceOrder.update({
           where: { id: orderId },
           data: {
-            metadata: {
-              ...orderData.metadata,
-              confirmationEmailSent: true,
-              confirmationEmailSentAt: new Date().toISOString()
-            }
+            notes: updatedNotes
           }
         });
       } catch (updateError) {
