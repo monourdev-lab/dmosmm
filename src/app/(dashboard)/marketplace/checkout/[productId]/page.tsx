@@ -56,15 +56,15 @@ export default function CheckoutPage() {
   const [paymentStep, setPaymentStep] = useState<'payment' | 'processing' | 'success'>('payment');
 
   useEffect(() => {
-    if (params.productId) {
+    if (params?.productId) {
       fetchProduct();
     }
-  }, [params.productId]);
+  }, [params?.productId]);
 
   const fetchProduct = async () => {
     try {
       setLoading(true);
-      const response = await fetch(`/api/marketplace/products/${params.productId}`);
+      const response = await fetch(`/api/marketplace/products/${params?.productId}`);
       
       if (!response.ok) {
         throw new Error('Product not found');
