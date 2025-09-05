@@ -160,11 +160,11 @@ export class SecurityNotifications {
     // Send for specific medium severity events
     if (data.severity === 'MEDIUM') {
       const criticalMediumEvents = [
-        'BRUTE_FORCE_ATTACK',
-        'SUSPICIOUS_LOGIN',
-        'PRIVILEGE_ESCALATION',
-        'DATA_BREACH_ATTEMPT',
-        'UNAUTHORIZED_API_ACCESS'
+        'BRUTE_FORCE_DETECTED',
+        'SUSPICIOUS_ACTIVITY',
+        'SQL_INJECTION_ATTEMPT',
+        'XSS_ATTEMPT',
+        'API_ABUSE'
       ];
       return criticalMediumEvents.includes(data.type);
     }
@@ -176,18 +176,19 @@ export class SecurityNotifications {
    * Get alert type text in Arabic
    */
   private getAlertTypeText(type: SecurityEventType): string {
-    const typeMap: Record<SecurityEventType, string> = {
+    const typeMap: Partial<Record<SecurityEventType, string>> = {
       UNAUTHORIZED_ACCESS: 'محاولة دخول غير مصرح',
-      // BRUTE_FORCE_ATTACK: 'هجوم القوة الغاشمة', // Will be handled by general cases
-      SUSPICIOUS_LOGIN: 'تسجيل دخول مشبوه',
-      DATA_BREACH_ATTEMPT: 'محاولة اختراق البيانات',
+      BRUTE_FORCE_DETECTED: 'هجوم القوة الغاشمة',
+      SUSPICIOUS_ACTIVITY: 'نشاط مشبوه',
       MALICIOUS_REQUEST: 'طلب ضار',
       RATE_LIMIT_EXCEEDED: 'تجاوز حدود الطلبات',
       INJECTION_ATTEMPT: 'محاولة حقن',
       VULNERABILITY_DETECTED: 'اكتشاف ثغرة أمنية',
       INVALID_INPUT: 'إدخال غير صحيح',
-      PRIVILEGE_ESCALATION: 'رفع الصلاحيات',
-      UNAUTHORIZED_API_ACCESS: 'دخول غير مصرح لـ API'
+      SQL_INJECTION_ATTEMPT: 'محاولة حقن SQL',
+      XSS_ATTEMPT: 'محاولة XSS',
+      CSRF_VIOLATION: 'انتهاك CSRF',
+      API_ABUSE: 'إساءة استخدام API'
     };
 
     return typeMap[type] || type;
@@ -213,7 +214,7 @@ export class SecurityNotifications {
    */
   private isActionRequired(data: SecurityNotificationData): boolean {
     return data.severity === 'HIGH' || data.severity === 'CRITICAL' || 
-           ['BRUTE_FORCE_ATTACK', 'DATA_BREACH_ATTEMPT', 'PRIVILEGE_ESCALATION'].includes(data.type);
+           ['BRUTE_FORCE_DETECTED', 'SQL_INJECTION_ATTEMPT', 'XSS_ATTEMPT'].includes(data.type);
   }
 
   /**
