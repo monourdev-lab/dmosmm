@@ -90,10 +90,7 @@ const IP_REPUTATION_CONFIG = {
     'threatfox',
     'emerging_threats'
   ],
-  blockedCountries: [
-    // Add countries to block if needed
-    // Example: 'CN', 'RU', 'KP'
-  ],
+  blockedCountries: [] as string[], // Add countries to block if needed
   trustedCountries: [
     'US', 'CA', 'GB', 'DE', 'FR', 'AU', 'NL', 'SE', 'NO', 'DK',
     'SA', 'AE', 'QA', 'KW', 'BH', 'OM', 'JO', 'LB', 'EG', 'MA'
