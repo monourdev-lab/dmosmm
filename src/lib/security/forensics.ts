@@ -404,11 +404,12 @@ export class ForensicLogger {
    * Map severity to forensic priority
    */
   private mapSeverityToPriority(severity: SecuritySeverity): ForensicPriority {
-    const priorityMap = {
+    const priorityMap: Record<SecuritySeverity, ForensicPriority> = {
       [SecuritySeverity.CRITICAL]: ForensicPriority.CRITICAL,
       [SecuritySeverity.HIGH]: ForensicPriority.HIGH,
       [SecuritySeverity.MEDIUM]: ForensicPriority.MEDIUM,
-      [SecuritySeverity.LOW]: ForensicPriority.LOW
+      [SecuritySeverity.LOW]: ForensicPriority.LOW,
+      [SecuritySeverity.INFO]: ForensicPriority.LOW  // Map INFO to LOW
     };
     
     return priorityMap[severity] || ForensicPriority.LOW;
