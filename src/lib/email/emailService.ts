@@ -563,7 +563,7 @@ class EmailService {
    * Test email configuration
    */
   async testEmailConfig(): Promise<{ success: boolean; error?: string }> {
-    if (!this.isConfigured) {
+    if (!this.isConfigured || !this.transporter) {
       return {
         success: false,
         error: 'Email service not configured'
