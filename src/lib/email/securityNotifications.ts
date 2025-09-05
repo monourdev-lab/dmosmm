@@ -199,11 +199,11 @@ export class SecurityNotifications {
    */
   private getSeverityEmoji(severity: SecuritySeverity): string {
     const emojiMap: Record<SecuritySeverity, string> = {
-      INFO: 'ℹ️',
-      LOW: '🟡',
-      MEDIUM: '🟠',
-      HIGH: '🔴',
-      CRITICAL: '🚨'
+      [SecuritySeverity.INFO]: 'ℹ️',
+      [SecuritySeverity.LOW]: '🟡',
+      [SecuritySeverity.MEDIUM]: '🟠',
+      [SecuritySeverity.HIGH]: '🔴',
+      [SecuritySeverity.CRITICAL]: '🚨'
     };
 
     return emojiMap[severity] || '⚠️';
@@ -251,11 +251,11 @@ export class SecurityNotifications {
    */
   private groupEventsBySeverity(events: SecurityNotificationData[]): Record<SecuritySeverity, SecurityNotificationData[]> {
     const groups: Record<SecuritySeverity, SecurityNotificationData[]> = {
-      INFO: [],
-      LOW: [],
-      MEDIUM: [],
-      HIGH: [],
-      CRITICAL: []
+      [SecuritySeverity.INFO]: [],
+      [SecuritySeverity.LOW]: [],
+      [SecuritySeverity.MEDIUM]: [],
+      [SecuritySeverity.HIGH]: [],
+      [SecuritySeverity.CRITICAL]: []
     };
 
     events.forEach(event => {
@@ -269,7 +269,7 @@ export class SecurityNotifications {
    * Generate report summary
    */
   private generateReportSummary(groupedEvents: Record<SecuritySeverity, SecurityNotificationData[]>): { html: string; text: string } {
-    const severities: SecuritySeverity[] = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFO'];
+    const severities: SecuritySeverity[] = [SecuritySeverity.CRITICAL, SecuritySeverity.HIGH, SecuritySeverity.MEDIUM, SecuritySeverity.LOW, SecuritySeverity.INFO];
     let html = '';
     let text = '';
 
