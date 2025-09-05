@@ -324,7 +324,7 @@ class EmailService {
    * Send email using template
    */
   async sendEmail(options: EmailOptions): Promise<{ success: boolean; messageId?: string; error?: string }> {
-    if (!this.isConfigured) {
+    if (!this.isConfigured || !this.transporter) {
       console.warn('📧 Email service not configured - email not sent');
       return {
         success: false,
