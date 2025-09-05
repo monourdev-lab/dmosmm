@@ -20,9 +20,9 @@ function LoginContent() {
   
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get('callbackUrl') || '/';
-  const errorParam = searchParams.get('error');
-  const message = searchParams.get('message');
+  const callbackUrl = searchParams?.get('callbackUrl') || '/';
+  const errorParam = searchParams?.get('error');
+  const message = searchParams?.get('message');
 
   useEffect(() => {
     if (errorParam) {
