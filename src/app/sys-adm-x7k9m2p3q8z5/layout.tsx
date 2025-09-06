@@ -5,7 +5,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import { 
   LayoutDashboard, Users, Download, Activity, Settings, 
   LogOut, Menu, X, CreditCard, Shield, ShoppingBag, ChevronLeft, ChevronRight,
-  Lock, Eye, MessageSquare, Tag, ChevronDown, User, Sun, Moon
+  Lock, Eye, MessageSquare, Tag, ChevronDown, User, Sun, Moon, Globe
 } from 'lucide-react';
 import { useTheme } from '@/contexts/ThemeContext';
 
@@ -51,6 +51,11 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
       name: 'إدارة المستخدمين',
       href: '/sys-adm-x7k9m2p3q8z5/users',
       icon: Users,
+    },
+    {
+      name: 'صلاحيات المواقع',
+      href: '/sys-adm-x7k9m2p3q8z5/user-sites',
+      icon: Globe,
     },
     {
       name: 'مراقبة التحميلات',

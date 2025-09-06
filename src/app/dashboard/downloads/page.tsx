@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import DashboardLayout from '@/components/dashboard/DashboardLayout';
 import { useUserCredits } from '@/contexts/UserCreditsContext';
+import { useUserSitePermissions } from '@/contexts/UserSitePermissionsContext';
 import CaptchaWrapper from '@/components/security/CaptchaWrapper';
 import {
   Download,
@@ -45,6 +46,7 @@ import {
 import AdvancedUrlInput from '@/components/downloads/AdvancedUrlInput';
 import { parseStockUrlAdvanced, type ParsedUrl as AdvancedParsedUrl } from '@/lib/urlUtils';
 import { getProviderCreditCost } from '@/config/providerCredits';
+import SitePermissionsAnalytics from '@/components/analytics/SitePermissionsAnalytics';
 
 interface ParsedUrl {
   url: string;
@@ -112,9 +114,15 @@ export default function DownloadsPage() {
   } | null>(null);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [securityScore, setSecurityScore] = useState<number>(0);
-  const [supportedSites, setSupportedSites] = useState<any>({});
-  const [isLoadingSites, setIsLoadingSites] = useState(false);
-  const [sitesError, setSitesError] = useState<string | null>(null);
+  // Use the UserSitePermissions context instead of local state
+  const {
+    enabledSites,
+    loading: isLoadingSites,
+    error: sitesError,
+    refreshSites,
+    isRefreshing,
+    stats: siteStats
+  } = useUserSitePermissions();
   
   // Image modal state to replace innerHTML usage
   const [imageModalData, setImageModalData] = useState<{
@@ -131,55 +139,15 @@ export default function DownloadsPage() {
     if (!session) router.push('/login');
   }, [session, status, router]);
 
-  // Load supported sites on mount
-  useEffect(() => {
-    const loadUserData = async () => {
-      try {
-        // Load supported sites
-        console.log('🔄 Starting to load supported sites...');
-        setIsLoadingSites(true);
-        setSitesError(null);
-
-        const response = await fetch('/api/stock/sites');
-        const sitesResponse = response.ok ? await response.json() : null;
-        console.log(
-          '✅ Downloads page - getSupportedSites response:',
-          sitesResponse
-        );
-        console.log('📊 Downloads page - response type:', typeof sitesResponse);
-        console.log(
-          '🔑 Downloads page - response keys count:',
-          sitesResponse ? Object.keys(sitesResponse).length : 'null'
-        );
-
-        if (sitesResponse && typeof sitesResponse === 'object') {
-          // Filter out the notificationChannel if it exists
-          const { notificationChannel, ...sites } = sitesResponse;
-          console.log('🏠 Filtered sites:', Object.keys(sites).length, 'sites');
-          setSupportedSites(sites);
-          setSitesError(null);
-        } else {
-          console.warn('⚠️ Invalid sites response:', sitesResponse);
-          setSitesError('استجابة غير صحيحة من الخادم');
-        }
-      } catch (error) {
-        console.error('❌ Error loading supported sites:', error);
-        setSitesError(
-          error instanceof Error
-            ? error.message
-            : 'خطأ في تحميل المواقع المدعومة'
-        );
-        // Set empty object to show the empty state
-        setSupportedSites({});
-      } finally {
-        setIsLoadingSites(false);
-      }
+  // Transform enabled sites from context to the format expected by the UI
+  const supportedSites = enabledSites.reduce((acc: any, site: any) => {
+    acc[site.id] = {
+      active: site.status === 'online',
+      cost: site.cost || 1,
+      price: site.cost || 1
     };
-
-    if (session) {
-      loadUserData();
-    }
-  }, [session]);
+    return acc;
+  }, {});
 
   if (status === 'loading') {
     return (
@@ -638,6 +606,13 @@ export default function DownloadsPage() {
           </div>
         </div>
 
+        {/* Site Permissions Analytics */}
+        <SitePermissionsAnalytics 
+          compactView={true} 
+          showHeader={false} 
+          className="mb-6"
+        />
+
         {/* Supported Sites - Collapsible Design */}
         <div className="rounded-xl border border-accent-200 dark:border-gray-700 bg-gradient-to-br from-white to-gray-50 dark:from-gray-800 dark:to-gray-900 p-4 shadow-md transition-all duration-300">
           <div 
@@ -701,50 +676,7 @@ export default function DownloadsPage() {
                   </h4>
                   <p className="mb-4 text-sm text-red-600 dark:text-red-300">{sitesError}</p>
                   <button
-                    onClick={() => {
-                      if (session) {
-                        const loadUserData = async () => {
-                          try {
-                            console.log('🔄 Retrying to load supported sites...');
-                            setIsLoadingSites(true);
-                            setSitesError(null);
-
-                            const response = await fetch('/api/stock/sites');
-                            const sitesResponse = response.ok ? await response.json() : null;
-                            console.log(
-                              '✅ Downloads page - getSupportedSites response:',
-                              sitesResponse
-                            );
-
-                            if (
-                              sitesResponse &&
-                              typeof sitesResponse === 'object'
-                            ) {
-                              const { notificationChannel, ...sites } =
-                                sitesResponse;
-                              setSupportedSites(sites);
-                              setSitesError(null);
-                            } else {
-                              setSitesError('استجابة غير صحيحة من الخادم');
-                            }
-                          } catch (error) {
-                            console.error(
-                              '❌ Error retrying supported sites:',
-                              error
-                            );
-                            setSitesError(
-                              error instanceof Error
-                                ? error.message
-                                : 'خطأ في تحميل المواقع المدعومة'
-                            );
-                            setSupportedSites({});
-                          } finally {
-                            setIsLoadingSites(false);
-                          }
-                        };
-                        loadUserData();
-                      }
-                    }}
+                    onClick={refreshSites}
                     className="inline-flex items-center space-x-2 space-x-reverse rounded-lg bg-red-500 px-6 py-3 text-sm font-medium text-white transition-all duration-200 hover:bg-red-600 hover:shadow-lg"
                   >
                     <RefreshCw size={16} />

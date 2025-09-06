@@ -11,6 +11,7 @@ import {
   validateCSRFToken,
   getClientInfo 
 } from '@/lib/security/file-access';
+import { isSiteEnabledForUser } from '@/lib/userSitePermissions';
 
 export async function POST(request: NextRequest) {
   const { ip, userAgent } = getClientInfo(request);
@@ -186,6 +187,46 @@ export async function POST(request: NextRequest) {
         { success: false, message: 'Invalid security token' },
         { status: 403 }
       );
+    }
+
+    // Check if user has permission to access this site
+    try {
+      const siteEnabled = await isSiteEnabledForUser(user.id, source);
+      if (!siteEnabled) {
+        // Log security event for unauthorized site access attempt
+        securityLogger.logSecurityEvent({
+          type: 'UNAUTHORIZED_ACCESS',
+          severity: 'MEDIUM',
+          user: session.user.email,
+          ip: request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || 'unknown',
+          userAgent: request.headers.get('user-agent') || 'unknown',
+          details: { 
+            endpoint: '/api/redownload', 
+            site: source, 
+            reason: 'Site access disabled for user' 
+          }
+        });
+        
+        await logFileAccess({
+          userId: user.id,
+          imageId: imageId,
+          source: source,
+          action: 'REDOWNLOAD',
+          ipAddress: ip,
+          userAgent: userAgent,
+          success: false,
+          metadata: { reason: `Site access denied: ${source}` }
+        });
+        
+        return NextResponse.json(
+          { success: false, message: `ليس لديك صلاحية للوصول إلى موقع ${source}. يرجى التواصل مع المشرف لتفعيل الوصول.` },
+          { status: 403 }
+        );
+      }
+    } catch (error) {
+      console.error('Error checking site permission for redownload:', error);
+      // On error, allow access as fallback (to avoid breaking existing functionality)
+      console.warn('Site permission check failed for redownload, allowing access as fallback');
     }
 
     // Verify file ownership before allowing redownload

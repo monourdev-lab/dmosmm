@@ -84,6 +84,7 @@ model User {
   fileAccessLogs        FileAccessLog[]
   fileAccessRateLimits  FileAccessRateLimit[]
   csrfTokens            CsrfToken[]
+  userSitePermissions   UserSitePermission[]
 }
 
 model VerificationToken {
@@ -581,6 +582,31 @@ model Announcement {
   @@index([publishAt])
   @@index([expiresAt])
   @@map("announcements")
+}
+
+// User Site Access Control
+model UserSitePermission {
+  id        String               @id @default(cuid())
+  userId    String
+  siteId    String               // The site ID from supportedSites.ts
+  status    SitePermissionStatus @default(ENABLED)
+  createdAt DateTime             @default(now())
+  updatedAt DateTime             @updatedAt
+  createdBy String?              // Admin who set this permission
+  note      String?              // Optional note about why this permission was set
+  
+  user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, siteId]) // One permission per user per site
+  @@index([userId])
+  @@index([siteId])
+  @@index([status])
+  @@map("user_site_permissions")
+}
+
+enum SitePermissionStatus {
+  ENABLED
+  DISABLED
 }
 
 enum Role {

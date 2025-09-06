@@ -2,6 +2,7 @@
 
 import { UserCreditsProvider } from '@/contexts/UserCreditsContext'
 import { UserPlansProvider } from '@/contexts/UserPlansContext'
+import { UserSitePermissionsProvider } from '@/contexts/UserSitePermissionsContext'
 
 export default function DashboardLayout({
   children,
@@ -11,7 +12,9 @@ export default function DashboardLayout({
   return (
     <UserCreditsProvider>
       <UserPlansProvider>
-        {children}
+        <UserSitePermissionsProvider>
+          {children}
+        </UserSitePermissionsProvider>
       </UserPlansProvider>
     </UserCreditsProvider>
   )

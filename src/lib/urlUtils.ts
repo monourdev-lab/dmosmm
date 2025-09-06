@@ -171,6 +171,17 @@ const SITE_PATTERNS: URLPattern[] = [
       'https://www.123rf.com/clipart-vector/business-design_123456789_abstract-design.html',
       'https://www.123rf.com/stock-photo/nature-landscape_987654321_beautiful-nature.html'
     ]
+  },
+  {
+    pattern: 'elements.envato.com',
+    site: 'envato',
+    baseUrl: 'https://elements.envato.com',
+    idPattern: /-([A-Z0-9]{6,})(?:\/|\?|$)/,
+    examples: [
+      'https://elements.envato.com/islamic-arabic-style-white-and-golden-book-cover-9ABCDEF',
+      'https://elements.envato.com/business-template-design-HIJKLMN',
+      'https://elements.envato.com/premium-vector-islamic-ramadan-golden-crescent-moon-with-mosque-silhouette-and-ornamental-mandala-decoration-background-DRYLCR8'
+    ]
   }
 ];
 
@@ -676,6 +687,12 @@ export function suggestUrlPatterns(partialUrl: string): string[] {
     suggestions.push(
       'https://www.istockphoto.com/photo/',
       'https://www.istockphoto.com/vector/'
+    );
+  } else if (input.includes('envato') || input.includes('elements')) {
+    suggestions.push(
+      'https://elements.envato.com/graphics/',
+      'https://elements.envato.com/photos/',
+      'https://elements.envato.com/video/'
     );
   }
   

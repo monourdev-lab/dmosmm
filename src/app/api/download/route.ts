@@ -6,6 +6,7 @@ import { prisma } from '@/lib/prisma';
 import { getProviderCreditCost, getProviderInfo } from '@/config/providerCredits';
 import type { ApiResponse, DownloadRequest } from '@/types';
 import { checkRateLimit, validate, securityHeaders, securityLogger, rateLimitConfigs } from '@/lib/security';
+import { isSiteEnabledForUser } from '@/lib/userSitePermissions';
 
 // CORS headers for browser extension
 const corsHeaders = {
@@ -160,6 +161,51 @@ export async function POST(request: NextRequest) {
     // Log only in development
     if (process.env.NODE_ENV === 'development') {
       console.log('Download request:', { url, provider, imageId, selectedPlan });
+    }
+
+    // Check if user has permission to access this site
+    try {
+      // Get user ID from email
+      const user = await prisma.user.findUnique({
+        where: { email: userEmail },
+        select: { id: true }
+      });
+      
+      if (!user) {
+        return NextResponse.json({
+          success: false,
+          error: 'User not found',
+          message: 'المستخدم غير موجود'
+        } as ApiResponse<null>, { status: 404, headers: corsHeaders });
+      }
+      
+      // Check site permission
+      const siteEnabled = await isSiteEnabledForUser(user.id, provider);
+      if (!siteEnabled) {
+        // Log security event for unauthorized site access attempt
+        securityLogger.logSecurityEvent({
+          type: 'UNAUTHORIZED_ACCESS',
+          severity: 'MEDIUM',
+          user: userEmail,
+          ip: request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || 'unknown',
+          userAgent: request.headers.get('user-agent') || 'unknown',
+          details: { 
+            endpoint: '/api/download', 
+            site: provider, 
+            reason: 'Site access disabled for user' 
+          }
+        });
+        
+        return NextResponse.json({
+          success: false,
+          error: 'Site access denied',
+          message: `ليس لديك صلاحية للوصول إلى موقع ${provider}. يرجى التواصل مع المشرف لتفعيل الوصول.`
+        } as ApiResponse<null>, { status: 403, headers: corsHeaders });
+      }
+    } catch (error) {
+      console.error('Error checking site permission:', error);
+      // On error, allow access as fallback (to avoid breaking existing functionality)
+      console.warn('Site permission check failed, allowing access as fallback');
     }
 
     // Get credit cost for this provider
