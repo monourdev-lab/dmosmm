@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminMiddleware, isAdminAuthSuccess } from '@/app/middleware/admin';
 import { prisma } from '@/lib/prisma';
-import { supportedSites } from '@/data/supportedSites';
 
 export const dynamic = 'force-dynamic';
 
@@ -43,22 +42,43 @@ export async function GET(request: NextRequest) {
     // Create a map of site permissions
     const permissionMap = new Map(permissions.map(p => [p.siteId, p.status]));
 
-    // Combine supported sites with their permission status
-    const sitesWithPermissions = supportedSites.map(site => ({
-      id: site.id,
+    // Fetch sites from database with admin-defined ordering
+    const sitesFromDB = await prisma.siteManagement.findMany({
+      where: {
+        isActive: true // Only include active sites
+      },
+      orderBy: [
+        { sortOrder: 'asc' }, // Primary: admin-defined order
+        { name: 'asc' }       // Secondary: alphabetical by name
+      ],
+      select: {
+        siteId: true,
+        name: true,
+        domain: true,
+        category: true,
+        status: true,
+        isPremium: true,
+        description: true,
+        descriptionAr: true
+      }
+    });
+
+    // Transform database sites to match expected format and add permissions
+    const sitesWithPermissions = sitesFromDB.map(site => ({
+      id: site.siteId,
       name: site.name,
-      domain: site.domain,
-      category: site.category,
-      status: site.status,
-      premium: site.premium,
-      description: site.description,
-      permission: permissionMap.get(site.id) || 'ENABLED' // Default to enabled
+      domain: site.domain || '',
+      category: site.category.toLowerCase() as 'design' | 'filehost' | 'cloud' | 'torrent',
+      status: site.status.toLowerCase() as 'online' | 'offline' | 'maintenance' | 'limited',
+      premium: site.isPremium,
+      description: site.description || '',
+      permission: permissionMap.get(site.siteId) || 'ENABLED' // Default to enabled
     }));
 
     return NextResponse.json({
       user,
       sites: sitesWithPermissions,
-      totalSites: supportedSites.length,
+      totalSites: sitesFromDB.length,
       disabledSites: permissions.filter(p => p.status === 'DISABLED').length
     });
 
@@ -104,8 +124,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
-    // Verify site exists in supportedSites
-    const site = supportedSites.find(s => s.id === siteId);
+    // Verify site exists in database
+    const site = await prisma.siteManagement.findUnique({
+      where: { siteId },
+      select: {
+        siteId: true,
+        name: true,
+        domain: true
+      }
+    });
     if (!site) {
       return NextResponse.json({ error: 'Site not found' }, { status: 404 });
     }
@@ -139,7 +166,7 @@ export async function POST(request: NextRequest) {
         adminId: adminUser.id,
         targetUserId: userId,
         action: 'SITE_PERMISSION_UPDATE',
-        details: `${status === 'ENABLED' ? 'Enabled' : 'Disabled'} site ${site.name} (${site.domain}) for user ${user.email}${note ? `. Note: ${note}` : ''}`,
+        details: `${status === 'ENABLED' ? 'Enabled' : 'Disabled'} site ${site.name} (${site.domain || 'N/A'}) for user ${user.email}${note ? `. Note: ${note}` : ''}`,
         ipAddress: request.headers.get('x-forwarded-for') || 'unknown'
       }
     });
@@ -147,11 +174,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       message: 'Site permission updated successfully',
       permission,
-      site: {
-        id: site.id,
-        name: site.name,
-        domain: site.domain
-      }
+        site: {
+          id: site.siteId,
+          name: site.name,
+          domain: site.domain
+        }
     });
 
   } catch (error) {
@@ -198,8 +225,14 @@ export async function PUT(request: NextRequest) {
         continue; // Skip invalid statuses
       }
 
-      // Verify site exists
-      const site = supportedSites.find(s => s.id === siteId);
+      // Verify site exists in database
+      const site = await prisma.siteManagement.findUnique({
+        where: { siteId },
+        select: {
+          siteId: true,
+          name: true
+        }
+      });
       if (!site) {
         continue; // Skip invalid sites
       }

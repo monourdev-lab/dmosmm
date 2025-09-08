@@ -61,10 +61,15 @@ const SITE_PATTERNS: URLPattern[] = [
     pattern: 'stock.adobe.com',
     site: 'adobestock',
     baseUrl: 'https://stock.adobe.com',
-    idPattern: /(?:photo|image|video)\/[^\/]*?(\d+)/,
+    idPattern: /stock\.adobe\.com\/(?:[a-z]{2}\/)?(?:photo|image|video|images|illustrations|vectors)\/[^\/]*?\/?([0-9]+)(?:\/|\?|$)|stock\.adobe\.com\/.*?\/([0-9]+)(?:\/|\?|$)/,
     examples: [
-      'https://stock.adobe.com/photo/mountain-landscape-123456789',
-      'https://stock.adobe.com/image/business-meeting-987654321'
+      'https://stock.adobe.com/photo/mountain-landscape/123456789',
+      'https://stock.adobe.com/image/business-meeting/987654321',
+      'https://stock.adobe.com/uk/images/germany-map-icon-germany-country-icons-collection-german-map-isolated-signs-vector-elements/582495336',
+      'https://stock.adobe.com/fr/images/some-title/123456',
+      'https://stock.adobe.com/illustrations/abstract-design/789012',
+      'https://stock.adobe.com/vectors/business-icons/345678',
+      'https://stock.adobe.com/uk/images/grey-plane-map-of-the-world-on-white-background/499605625'
     ]
   },
   {

@@ -2,18 +2,65 @@
 
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
-import { supportedSites } from '@/data/supportedSites';
 import { CheckCircle, XCircle, AlertTriangle, Clock } from 'lucide-react';
+
+interface SiteData {
+  id: string;
+  name: string;
+  nameAr?: string;
+  domain: string;
+  category: string;
+  status: string;
+  premium: boolean;
+  description: string;
+  descriptionAr: string;
+  icon?: string;
+  features: string[];
+  downloadSpeed: string;
+  successRate: number;
+  creditsRequired: number;
+  sortOrder: number;
+}
 
 export default function SupportedSitesInfiniteSlider() {
   const [isClient, setIsClient] = useState(false);
+  const [sites, setSites] = useState<SiteData[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     setIsClient(true);
+    fetchSites();
   }, []);
 
-  // Filter sites that have icons
-  const sitesWithIcons = supportedSites.filter(site => site.icon && site.status === 'online');
+  const fetchSites = async () => {
+    try {
+      setLoading(true);
+      console.log('🔄 Fetching sites from database API...');
+      
+      const response = await fetch('/api/public/supported-sites?withIcons=true&status=online');
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      
+      const data = await response.json();
+      if (data.success && data.sites) {
+        setSites(data.sites);
+        console.log(`✅ Loaded ${data.sites.length} sites from database with admin ordering`);
+      } else {
+        throw new Error(data.error || 'Failed to fetch sites');
+      }
+    } catch (error: any) {
+      console.error('❌ Error fetching sites:', error);
+      setError(error.message);
+      // Keep sites empty to show loading state
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Filter sites that have icons (already filtered by API)
+  const sitesWithIcons = sites.filter(site => site.icon && site.status === 'online');
   
   // Double the array for seamless infinite scrolling
   const extendedSites = [...sitesWithIcons, ...sitesWithIcons, ...sitesWithIcons];
@@ -33,7 +80,7 @@ export default function SupportedSitesInfiniteSlider() {
     }
   };
 
-  if (!isClient) {
+  if (!isClient || loading) {
     return (
       <div className="py-16 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -42,14 +89,30 @@ export default function SupportedSitesInfiniteSlider() {
               المواقع المدعومة
             </h2>
             <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              نحن ندعم أكثر من {supportedSites.length} موقعاً عالمياً لتحميل الملفات التصميمية والاستضافة
+              {loading ? 'جاري تحميل المواقع...' : `نحن ندعم أكثر من ${sites.length} موقعاً عالمياً لتحميل الملفات التصميمية والاستضافة`}
             </p>
           </div>
-          <div className="animate-pulse flex space-x-4">
+          <div className="animate-pulse flex space-x-4 justify-center">
             {[...Array(8)].map((_, i) => (
               <div key={i} className="flex-shrink-0 w-32 h-20 bg-gray-200 rounded-lg"></div>
             ))}
           </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="py-16 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <div className="text-red-600 mb-4">خطأ في تحميل المواقع</div>
+          <button 
+            onClick={fetchSites}
+            className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+          >
+            إعادة المحاولة
+          </button>
         </div>
       </div>
     );
@@ -64,7 +127,7 @@ export default function SupportedSitesInfiniteSlider() {
             المواقع المدعومة
           </h2>
           <p className="text-xl text-gray-600 max-w-3xl mx-auto mb-8">
-            نحن ندعم أكثر من {supportedSites.length} موقعاً عالمياً لتحميل الملفات التصميمية والاستضافة
+            نحن ندعم أكثر من {sites.length} موقعاً عالمياً لتحميل الملفات التصميمية والاستضافة
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <div className="bg-blue-50 px-6 py-3 rounded-full border border-blue-200">
@@ -72,7 +135,7 @@ export default function SupportedSitesInfiniteSlider() {
               <span className="text-gray-600 mr-2">موقع مع أيقونات</span>
             </div>
             <div className="bg-green-50 px-6 py-3 rounded-full border border-green-200">
-              <span className="text-green-600 font-semibold">{supportedSites.filter(s => s.status === 'online').length}</span>
+              <span className="text-green-600 font-semibold">{sites.filter(s => s.status === 'online').length}</span>
               <span className="text-gray-600 mr-2">موقع متاح حالياً</span>
             </div>
           </div>
@@ -161,25 +224,25 @@ export default function SupportedSitesInfiniteSlider() {
         <div className="mt-12 grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
           <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-2xl p-6">
             <div className="text-3xl font-bold text-blue-600 mb-1">
-              {supportedSites.filter(s => s.category === 'design').length}
+              {sites.filter(s => s.category === 'design').length}
             </div>
             <div className="text-sm text-blue-700 font-medium">مواقع التصميم</div>
           </div>
           <div className="bg-gradient-to-br from-green-50 to-green-100 rounded-2xl p-6">
             <div className="text-3xl font-bold text-green-600 mb-1">
-              {supportedSites.filter(s => s.category === 'filehost').length}
+              {sites.filter(s => s.category === 'filehost').length}
             </div>
             <div className="text-sm text-green-700 font-medium">مواقع الملفات</div>
           </div>
           <div className="bg-gradient-to-br from-purple-50 to-purple-100 rounded-2xl p-6">
             <div className="text-3xl font-bold text-purple-600 mb-1">
-              {supportedSites.filter(s => s.category === 'cloud').length}
+              {sites.filter(s => s.category === 'cloud').length}
             </div>
             <div className="text-sm text-purple-700 font-medium">التخزين السحابي</div>
           </div>
           <div className="bg-gradient-to-br from-orange-50 to-orange-100 rounded-2xl p-6">
             <div className="text-3xl font-bold text-orange-600 mb-1">
-              {supportedSites.filter(s => s.premium).length}
+              {sites.filter(s => s.premium).length}
             </div>
             <div className="text-sm text-orange-700 font-medium">مواقع مدفوعة</div>
           </div>

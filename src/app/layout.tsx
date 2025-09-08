@@ -46,6 +46,7 @@ export const metadata: Metadata = {
 
 import SessionProvider from '@/components/providers/SessionProvider';
 import { ThemeProvider } from '@/contexts/ThemeContext';
+import PriceAlertsInitializer from '@/components/system/PriceAlertsInitializer';
 
 export default function RootLayout({
   children,
@@ -64,6 +65,7 @@ export default function RootLayout({
       <body className="font-arabic bg-white dark:bg-gray-900 text-accent-900 dark:text-gray-100 antialiased transition-colors duration-300">
         <ThemeProvider>
           <SessionProvider>
+            <PriceAlertsInitializer />
             <div className="min-h-screen flex flex-col">
               {children}
             </div>

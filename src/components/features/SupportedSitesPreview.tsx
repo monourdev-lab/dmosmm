@@ -1,9 +1,21 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import { Crown, Zap, Globe, CheckCircle, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 
-const popularSites = [
+interface SiteData {
+  id: string;
+  name: string;
+  domain: string;
+  category: string;
+  status: string;
+  premium: boolean;
+  description: string;
+  descriptionAr: string;
+}
+
+const staticCategories = [
   {
     name: 'Shutterstock',
     domain: 'shutterstock.com',
@@ -78,13 +90,83 @@ const popularSites = [
   },
 ];
 
-const categories = [
-  { name: 'مواقع التصميم', count: 18, icon: '🎨' },
-  { name: 'رفع الملفات', count: 8, icon: '📁' },
-  { name: 'التخزين السحابي', count: 6, icon: '☁️' },
-];
-
 export default function SupportedSitesPreview() {
+  const [sites, setSites] = useState<SiteData[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  
+  useEffect(() => {
+    fetchSites();
+  }, []);
+  
+  const fetchSites = async () => {
+    try {
+      setLoading(true);
+      console.log('🔄 Fetching sites for SupportedSitesPreview...');
+      
+      const response = await fetch('/api/public/supported-sites?status=online');
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      
+      const data = await response.json();
+      if (data.success && data.sites) {
+        setSites(data.sites);
+        console.log(`✅ Loaded ${data.sites.length} sites with admin ordering`);
+      } else {
+        throw new Error(data.error || 'Failed to fetch sites');
+      }
+    } catch (error: any) {
+      console.error('❌ Error fetching sites:', error);
+      setError(error.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+  
+  // Use first 8 sites from database (already ordered by admin)
+  const popularSites = sites.slice(0, 8);
+  
+  const categories = [
+    { name: 'مواقع التصميم', count: sites.filter(s => s.category === 'design').length, icon: '🎨' },
+    { name: 'رفع الملفات', count: sites.filter(s => s.category === 'filehost').length, icon: '📁' },
+    { name: 'التخزين السحابي', count: sites.filter(s => s.category === 'cloud').length, icon: '☁️' },
+  ];
+  if (loading) {
+    return (
+      <section className="py-16 md:py-24 bg-gradient-to-br from-gray-50 to-blue-50/20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <h2 className="text-3xl md:text-4xl font-bold text-accent-900 mb-6">
+            المواقع 
+            <span className="text-primary-600"> المدعومة</span>
+          </h2>
+          <p className="text-xl text-accent-600">جاري تحميل المواقع...</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-8">
+            {[...Array(8)].map((_, i) => (
+              <div key={i} className="bg-gray-200 animate-pulse rounded-2xl p-6 h-32"></div>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
+  
+  if (error) {
+    return (
+      <section className="py-16 md:py-24 bg-gradient-to-br from-gray-50 to-blue-50/20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <div className="text-red-600 mb-4">خطأ في تحميل المواقع</div>
+          <button 
+            onClick={fetchSites}
+            className="bg-primary-500 text-white px-4 py-2 rounded-lg hover:bg-primary-600 transition-colors"
+          >
+            إعادة المحاولة
+          </button>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="py-16 md:py-24 bg-gradient-to-br from-gray-50 to-blue-50/20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

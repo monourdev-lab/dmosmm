@@ -240,8 +240,7 @@ export async function POST(request: NextRequest) {
         },
         supportInfo: {
           email: process.env.SUPPORT_EMAIL || 'support@dmostore.com',
-          whatsapp: process.env.SUPPORT_WHATSAPP || '+966501234567',
-          telegram: process.env.SUPPORT_TELEGRAM || '@dmosupport'
+          whatsapp: process.env.SUPPORT_WHATSAPP || '+966501234567'
         },
         expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
         explorerUrls: {

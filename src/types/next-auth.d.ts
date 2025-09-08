@@ -25,10 +25,14 @@ declare module "next-auth" {
 declare module "next-auth/jwt" {
   interface JWT {
     id: string
+    userId: string
     name?: string | null
     email?: string | null
     phone?: string | null
     role?: string
     status?: string
+    maxAge?: number
+    adminCreatedAt?: number
+    expired?: boolean
   }
 }

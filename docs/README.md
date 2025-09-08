@@ -78,10 +78,10 @@ A comprehensive Next.js 14 application for stock image search, download, and mar
 - **Mock System**: Development testing
 
 ### Infrastructure
-- **Deployment**: Vercel-ready
+- **Deployment**: Self-hosted ready
 - **Process Management**: PM2
 - **Tunneling**: LocalTunnel for development
-- **Database**: PostgreSQL (local/cloud)
+- **Database**: PostgreSQL (self-hosted)
 
 ## 📦 Installation & Setup
 
@@ -226,22 +226,24 @@ The application uses Prisma with PostgreSQL featuring:
 
 ## 🚀 Deployment Options
 
-### Vercel (Recommended)
-1. Connect GitHub repository to Vercel
-2. Configure environment variables
-3. Deploy automatically
-
-### Railway
-1. Connect repository to Railway
-2. Add PostgreSQL database addon
-3. Configure environment variables
-4. Deploy
-
-### Self-Hosted
+### Self-Hosted (Recommended)
 1. Use PM2 process manager
 2. Configure reverse proxy (Nginx)
 3. Set up SSL certificates
 4. Configure database backups
+5. Full control over infrastructure
+
+### Docker Deployment
+1. Create Docker containers for app and database
+2. Use docker-compose for orchestration
+3. Easy scaling and management
+4. Portable across environments
+
+### VPS Deployment
+1. Rent VPS from provider of choice
+2. Install dependencies manually
+3. Configure firewall and security
+4. Set up monitoring and backups
 
 ## 🔐 Security Features
 
@@ -304,9 +306,10 @@ This project is licensed under the MIT License. See [LICENSE](LICENSE) file for 
 ## 🙏 Acknowledgments
 
 - Next.js team for the amazing framework
-- Vercel for hosting platform
 - Prisma for the excellent ORM
+- PostgreSQL community for the robust database
 - All stock photo providers for their APIs
+- Open source community for the amazing tools
 
 ---
 

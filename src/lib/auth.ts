@@ -88,19 +88,45 @@ export const authOptions: NextAuthOptions = {
     verifyRequest: '/auth/verify-request',
   },
   callbacks: {
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger }) {
+      // If this is a new sign in
       if (user) {
+        token.userId = user.id
         token.id = user.id
         token.name = user.name
         token.email = user.email
         token.phone = user.phone
         token.role = user.role
         token.status = user.status
+        
+        // Set creation time for admin token expiration
+        if (user.role === 'ADMIN' || user.role === 'SUPER_ADMIN') {
+          token.adminCreatedAt = Date.now()
+          token.maxAge = 8 * 60 * 60 // 8 hours for admins
+        }
       }
+      
+      // For admin users, check if token should expire
+      if (token.role === 'ADMIN' || token.role === 'SUPER_ADMIN') {
+        const adminCreatedAt = token.adminCreatedAt || token.iat * 1000
+        const maxAge = 8 * 60 * 60 * 1000 // 8 hours in milliseconds
+        const tokenAge = Date.now() - adminCreatedAt
+        
+        if (tokenAge > maxAge) {
+          // Instead of returning null, mark token as expired
+          token.expired = true
+        }
+      }
+      
       return token
     },
     async session({ session, token }) {
-      if (session.user) {
+      // If token is expired, don't return session data
+      if (token.expired) {
+        return null;
+      }
+      
+      if (session.user && token) {
         session.user.id = token.id as string
         session.user.name = token.name
         session.user.email = token.email
@@ -113,10 +139,40 @@ export const authOptions: NextAuthOptions = {
   },
   session: {
     strategy: 'jwt',
-    maxAge: 30 * 24 * 60 * 60, // 30 days
+    maxAge: 24 * 60 * 60, // 24 hours for regular users
+    updateAge: 2 * 60 * 60, // Update session every 2 hours
   },
   jwt: {
-    maxAge: 30 * 24 * 60 * 60, // 30 days
+    maxAge: 24 * 60 * 60, // 24 hours for regular users
+  },
+  cookies: {
+    sessionToken: {
+      name: 'dmosmm.session-token',
+      options: {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict',
+        path: '/',
+        maxAge: 24 * 60 * 60 // 24 hours
+      }
+    },
+    callbackUrl: {
+      name: 'dmosmm.callback-url',
+      options: {
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict',
+        path: '/'
+      }
+    },
+    csrfToken: {
+      name: 'dmosmm.csrf-token',
+      options: {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict',
+        path: '/'
+      }
+    }
   },
   debug: process.env.NODE_ENV === 'development',
 };

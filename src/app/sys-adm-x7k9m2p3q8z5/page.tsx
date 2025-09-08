@@ -7,8 +7,8 @@ export default function AdminRootPage() {
   const router = useRouter();
 
   useEffect(() => {
-    // Redirect to admin login
-    router.push('/admin/login');
+    // Redirect to modern admin login with 2FA support
+    router.push('/admin/login-sys?redirectTo=/sys-adm-x7k9m2p3q8z5/dashboard');
   }, [router]);
 
   return (

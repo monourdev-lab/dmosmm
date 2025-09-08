@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import { getUserEnabledSites } from '@/lib/userSitePermissions';
+import { prisma } from '@/lib/prisma';
 
-// GET - Get sites that are enabled for the current user
+const API_BASE_URL = process.env.MAIN_API_URL || 'https://nehtw.com/api';
+const API_KEY = process.env.MAIN_API_KEY;
+
+// GET - Get sites that are enabled for the current user from the PROVIDER API
 export async function GET(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
@@ -12,8 +15,59 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Get enabled sites for the current user
-    const enabledSites = await getUserEnabledSites(session.user.id);
+    console.log('🔒 User-Enabled-Sites: Fetching sites from database with admin ordering');
+    
+    // Get user's disabled sites to filter them out
+    const userDisabledSites = await prisma.userSitePermission.findMany({
+      where: {
+        userId: session.user.id,
+        status: 'DISABLED'
+      },
+      select: { siteId: true }
+    });
+    
+    const disabledSiteIds = new Set(userDisabledSites.map(p => p.siteId));
+    
+    // Fetch sites from database with admin-defined ordering
+    const sitesFromDB = await prisma.siteManagement.findMany({
+      where: {
+        isActive: true,
+        status: 'ONLINE' // Only show online sites
+      },
+      orderBy: [
+        { sortOrder: 'asc' }, // Primary: admin-defined order
+        { name: 'asc' }       // Secondary: alphabetical by name
+      ],
+      select: {
+        siteId: true,
+        name: true,
+        domain: true,
+        category: true,
+        status: true,
+        isPremium: true,
+        description: true,
+        descriptionAr: true,
+        creditsRequired: true
+      }
+    });
+    
+    // Transform database sites to expected format, filtering out disabled sites
+    const enabledSites = sitesFromDB
+      .filter(site => !disabledSiteIds.has(site.siteId))
+      .map(site => ({
+        id: site.siteId,
+        name: site.name,
+        domain: site.domain || '',
+        category: site.category.toLowerCase(),
+        status: site.status.toLowerCase(),
+        premium: site.isPremium,
+        description: site.description || '',
+        descriptionAr: site.descriptionAr || '',
+        enabled: true,
+        cost: site.creditsRequired || 1
+      }));
+    
+    console.log(`✅ User-Enabled-Sites: Loaded ${enabledSites.length} sites from database with admin ordering`);
     
     // Get filter parameters from query string
     const { searchParams } = new URL(request.url);

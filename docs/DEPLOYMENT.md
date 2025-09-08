@@ -4,27 +4,27 @@
 
 Your project has been successfully migrated from SQLite to PostgreSQL and is now **deployment-ready**.
 
-## 🎯 **Recommended Deployment Stack**
+## 🎯 **Deployment Options**
 
-### **Frontend + API: Vercel**
-- ✅ Perfect Next.js support
-- ✅ Global CDN
-- ✅ Automatic scaling
-- ✅ Free tier available
-- ✅ GitHub integration
+### **Self-Hosted Server (Recommended)**
+- ✅ Full control over infrastructure
+- ✅ No vendor lock-in
+- ✅ Custom domain and SSL
+- ✅ Cost-effective for production
+- ✅ Enhanced security control
 
-### **Database: Supabase**
-- ✅ PostgreSQL compatible
-- ✅ Free tier (500MB)
-- ✅ Built-in Auth (optional)
-- ✅ Real-time features
-- ✅ Auto-backups
+### **Database: PostgreSQL**
+- ✅ Self-hosted or managed PostgreSQL
+- ✅ Robust and scalable
+- ✅ Full data ownership
+- ✅ Advanced security features
+- ✅ Professional backup solutions
 
-### **File Storage: Supabase Storage**
-- ✅ Integrated with database
-- ✅ CDN included
-- ✅ Image optimization
-- ✅ Free tier (1GB)
+### **File Storage: Local or Object Storage**
+- ✅ Local server storage
+- ✅ S3-compatible object storage
+- ✅ Full control over files
+- ✅ Custom optimization
 
 ---
 
@@ -63,83 +63,108 @@ GOOGLE_CLIENT_SECRET=      # Google OAuth secret
 
 ---
 
-## 🚀 **Quick Deploy Steps**
+## 🚀 **Self-Hosted Deployment Steps**
 
-### **1. Setup Database (5 minutes)**
+### **1. Server Setup (Ubuntu/Debian)**
 ```bash
-# Option A: Supabase (Free)
-1. Go to supabase.com → Create project
-2. Copy DATABASE_URL from Settings → Database
-3. Done!
+# Update system
+sudo apt update && sudo apt upgrade -y
 
-# Option B: Neon (Free)  
-1. Go to neon.tech → Create database
-2. Copy connection string
-3. Done!
+# Install Node.js 18+
+curl -fsSL https://deb.nodesource.com/setup_18.x | sudo -E bash -
+sudo apt-get install -y nodejs
+
+# Install PostgreSQL
+sudo apt install postgresql postgresql-contrib -y
+sudo systemctl start postgresql
+sudo systemctl enable postgresql
+
+# Install Nginx
+sudo apt install nginx -y
+sudo systemctl start nginx
+sudo systemctl enable nginx
+
+# Install PM2 for process management
+sudo npm install -g pm2
 ```
 
-### **2. Deploy to Vercel (2 minutes)**
+### **2. Database Setup**
 ```bash
-# Push to GitHub
-git add .
-git commit -m "Ready for deployment"
-git push origin main
+# Create database and user
+sudo -u postgres psql
+CREATE DATABASE dmosmm;
+CREATE USER dmosmm_user WITH PASSWORD 'your_secure_password';
+GRANT ALL PRIVILEGES ON DATABASE dmosmm TO dmosmm_user;
+\q
 
-# Deploy
-1. Go to vercel.com → Import project
-2. Connect GitHub repo
-3. Add environment variables
-4. Deploy!
+# Your DATABASE_URL will be:
+# postgresql://dmosmm_user:your_secure_password@localhost:5432/dmosmm
 ```
 
-### **3. Add Environment Variables**
-In Vercel dashboard → Settings → Environment Variables:
-- `DATABASE_URL` - Your PostgreSQL connection
-- `NEXTAUTH_URL` - Your Vercel domain
-- `NEXTAUTH_SECRET` - Generate at [generate-secret.now.sh](https://generate-secret.now.sh/32)
-- Add payment keys (Stripe/PayPal)
-
-### **4. Initial Database Setup**
+### **3. Application Deployment**
 ```bash
-# Run once after deployment
+# Clone and setup application
+git clone <your-repo-url> /var/www/dmosmm
+cd /var/www/dmosmm
+npm install --production
+npm run build
+
+# Set up environment variables
+sudo nano .env.production
+# Add all required environment variables
+
+# Initialize database
 npm run db:push
 ```
 
----
+### **4. Process Management with PM2**
+```bash
+# Create PM2 ecosystem file
+nano ecosystem.config.js
 
-## 🛠️ **Alternative Deployments**
-
-### **Railway (Simple + Database Included)**
-1. Connect GitHub to Railway
-2. Add PostgreSQL plugin
-3. Deploy
-4. Cost: ~$5/month
-
-### **DigitalOcean App Platform**
-1. Connect GitHub
-2. Add managed PostgreSQL
-3. Deploy
-4. Cost: ~$12/month
-
-### **Self-Hosted (VPS)**
-1. Setup PostgreSQL on server
-2. Use PM2 or Docker
-3. Setup reverse proxy (Nginx)
-4. Cost: $6+/month
+# Start application
+pm2 start ecosystem.config.js
+pm2 save
+pm2 startup
+```
 
 ---
 
-## 📊 **Performance & Scaling**
+## 🛠️ **Alternative Deployment Options**
 
-### **Free Tier Limits:**
-- **Vercel**: 100GB bandwidth/month
-- **Supabase**: 500MB database, 2GB bandwidth
-- **Total**: ~10,000 visitors/month easily
+### **Docker Deployment**
+1. Create Dockerfile and docker-compose.yml
+2. Include PostgreSQL service
+3. Deploy with Docker Swarm or Kubernetes
+4. Cost: Server resources only
 
-### **Scaling Options:**
-- **Vercel Pro**: $20/month (unlimited bandwidth)
-- **Supabase Pro**: $25/month (8GB database)
-- **CDN**: Cloudflare (free)
+### **Manual VPS Setup**
+1. Rent VPS (DigitalOcean, Linode, etc.)
+2. Setup PostgreSQL, Node.js, Nginx
+3. Configure SSL with Let's Encrypt
+4. Cost: $5-20/month depending on resources
+
+### **Bare Metal Server**
+1. Install Ubuntu/Debian on dedicated hardware
+2. Full control over performance
+3. Setup monitoring and backups
+4. Cost: Hardware + electricity
+
+---
+
+## 📈 **Performance & Scaling**
+
+### **Self-Hosted Benefits:**
+- **Full control**: Optimize for your specific needs
+- **No limits**: Scale based on your hardware/budget
+- **Cost effective**: Pay only for resources you use
+- **Security**: Complete control over data and access
+
+### **Scaling Strategies:**
+- **Horizontal**: Add more server instances behind load balancer
+- **Vertical**: Upgrade CPU, RAM, and storage
+- **Database**: Use read replicas and connection pooling
+- **CDN**: Use Cloudflare or similar for static assets
 
 ---
 
@@ -149,15 +174,17 @@ npm run db:push
 - [x] ✅ Strong NEXTAUTH_SECRET (32+ characters)
 - [x] ✅ Database connection over SSL
 - [x] ✅ Environment variables not in code
-- [ ] 🔄 HTTPS domain (Vercel provides this)
+- [ ] 🔄 HTTPS domain with SSL certificate
 - [ ] 🔄 Payment webhooks configured
-- [ ] 🔄 CORS configured if needed
+- [ ] 🔄 CORS configured appropriately
+- [ ] 🔄 Firewall rules configured
 
 ### **Recommended:**
 - [ ] 📝 Add rate limiting
 - [ ] 📝 Add CSP headers
-- [ ] 📝 Setup monitoring (Vercel Analytics)
-- [ ] 📝 Error tracking (Sentry)
+- [ ] 📝 Setup monitoring and logging
+- [ ] 📝 Error tracking (Sentry or similar)
+- [ ] 📝 Regular security updates
 
 ---
 
@@ -193,10 +220,10 @@ npm run db:studio
 - User registrations
 
 ### **Analytics Setup:**
-1. **Vercel Analytics** (built-in)
+1. **Self-hosted analytics** (Plausible, Matomo)
 2. **Google Analytics** (optional)
-3. **PostHog** (user analytics)
-4. **Sentry** (error tracking)
+3. **Application monitoring** (Prometheus + Grafana)
+4. **Error tracking** (Sentry or similar)
 
 ---
 
@@ -208,8 +235,9 @@ Your DMOSMM project is **production-ready** with:
 - ✅ Payment processing (Stripe + PayPal)
 - ✅ Clean, maintainable code
 - ✅ Comprehensive documentation
+- ✅ Full control over your infrastructure
 
-**Total deployment time: ~10 minutes**
+**Total deployment time: ~30-60 minutes for full setup**
 
 **Questions?** Check `DATABASE_SETUP.md` for detailed instructions.
 
@@ -219,8 +247,9 @@ Your DMOSMM project is **production-ready** with:
 
 Common issues and solutions:
 - **Build fails**: Check all environment variables are set
-- **Database errors**: Verify DATABASE_URL format
+- **Database errors**: Verify DATABASE_URL format and connectivity
 - **Payment issues**: Test with sandbox keys first
-- **Slow loading**: Enable Vercel Analytics to debug
+- **SSL issues**: Check Let's Encrypt configuration
+- **Performance**: Monitor server resources and optimize
 
-**Support**: Create an issue or check the troubleshooting guides.
+**Support**: Check the troubleshooting guides and documentation.

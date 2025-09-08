@@ -85,6 +85,12 @@ model User {
   fileAccessRateLimits  FileAccessRateLimit[]
   csrfTokens            CsrfToken[]
   userSitePermissions   UserSitePermission[]
+  // Price Alerts System relations
+  priceAlerts              PriceAlert[]
+  notificationPreferences  UserNotificationPreference?
+  alertNotifications       AlertNotification[]
+  // Admin Two Factor Authentication
+  adminTwoFactor           AdminTwoFactor?
 }
 
 model VerificationToken {
@@ -584,6 +590,184 @@ model Announcement {
   @@map("announcements")
 }
 
+// Price Alerts System
+model SitePriceHistory {
+  id          String   @id @default(cuid())
+  siteId      String
+  siteName    String
+  price       Int      // Price in credits
+  recordedAt  DateTime @default(now())
+  isActive    Boolean  @default(true)
+  metadata    Json?
+
+  @@index([siteId, recordedAt(sort: Desc)])
+  @@index([siteName, recordedAt(sort: Desc)])
+  @@map("site_price_history")
+}
+
+model PriceAlert {
+  id               String              @id @default(cuid())
+  userId           String
+  siteId           String
+  siteName         String
+  targetPrice      Int                 // Alert when price drops to this or below
+  currentPrice     Int                 // Track current price when alert was created
+  alertType        PriceAlertType      @default(PRICE_DROP)
+  isActive         Boolean             @default(true)
+  isTriggered      Boolean             @default(false)
+  triggeredAt      DateTime?
+  notificationSent Boolean             @default(false)
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+  user             User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notifications    AlertNotification[]
+
+  @@index([userId, isActive])
+  @@index([siteId, isActive])
+  @@index([isActive, isTriggered])
+  @@map("price_alerts")
+}
+
+model UserNotificationPreference {
+  id               String   @id @default(cuid())
+  userId           String   @unique
+  emailAlerts      Boolean  @default(true)
+  inAppAlerts      Boolean  @default(true)
+  pushAlerts       Boolean  @default(false)
+  alertFrequency   AlertFrequency @default(IMMEDIATE)
+  quietHoursStart  Int?     // Hour (0-23) when quiet hours start
+  quietHoursEnd    Int?     // Hour (0-23) when quiet hours end
+  timezone         String   @default("UTC")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_notification_preferences")
+}
+
+model AlertNotification {
+  id           String               @id @default(cuid())
+  priceAlertId String
+  userId       String
+  type         NotificationType
+  status       NotificationStatus
+  sentAt       DateTime?
+  readAt       DateTime?
+  metadata     Json?
+  createdAt    DateTime             @default(now())
+  priceAlert   PriceAlert           @relation(fields: [priceAlertId], references: [id], onDelete: Cascade)
+  user         User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([priceAlertId])
+  @@index([userId, status])
+  @@map("alert_notifications")
+}
+
+// Site Pricing Management
+model SitePricing {
+  id              String   @id @default(cuid())
+  siteId          String   @unique // Links to supportedSites.ts
+  siteName        String
+  creditsRequired Float    // How many credits this site costs (supports decimals like 0.5)
+  isActive        Boolean  @default(true)
+  lastUpdated     DateTime @updatedAt
+  updatedBy       String?  // Admin who last updated
+  effectiveFrom   DateTime @default(now())
+  metadata        Json?    // Additional pricing info
+  createdAt       DateTime @default(now())
+
+  @@index([siteId])
+  @@index([isActive])
+  @@index([effectiveFrom])
+  @@map("site_pricing")
+}
+
+// Comprehensive Site Management
+model SiteManagement {
+  id                String           @id @default(cuid())
+  siteId            String           @unique // Internal site identifier
+  name              String           // Display name (editable)
+  nameAr            String?          // Arabic name
+  domain            String?          // Site domain
+  category          SiteCategory     @default(DESIGN)
+  subcategory       String?
+  description       String?
+  descriptionAr     String?
+  icon              String?          // Icon URL or path
+  iconType          IconType         @default(IMAGE)
+  status            SiteStatus       @default(ONLINE)
+  isActive          Boolean          @default(true)
+  isPremium         Boolean          @default(false)
+  isFeatured        Boolean          @default(false)
+  
+  // Pricing
+  creditsRequired   Float            @default(1.0)
+  originalPrice     Float?           // Original price for comparison
+  priceType         PriceType        @default(CREDITS)
+  
+  // Ranking and Display
+  sortOrder         Int              @default(0)
+  popularity        Int              @default(0)
+  quality           SiteQuality      @default(GOOD)
+  
+  // Features
+  features          String[]         @default([])
+  featuresAr        String[]         @default([])
+  tags              String[]         @default([])
+  supportedFormats  String[]         @default([])
+  
+  // Performance & Stats
+  downloadSpeed     DownloadSpeed    @default(FAST)
+  successRate       Float            @default(95.0)
+  avgResponseTime   Int?             // in milliseconds
+  lastChecked       DateTime?
+  
+  // SEO & Marketing
+  metaTitle         String?
+  metaDescription   String?
+  keywords          String[]         @default([])
+  
+  // Admin fields
+  createdBy         String?
+  lastUpdatedBy     String?
+  notes             String?          // Internal admin notes
+  
+  // Timestamps
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+  
+  // Relationships
+  analytics         SiteAnalytics[]
+  
+  @@index([siteId])
+  @@index([category])
+  @@index([status])
+  @@index([isActive])
+  @@index([sortOrder])
+  @@index([popularity])
+  @@index([isFeatured])
+  @@map("site_management")
+}
+
+// Site Analytics and Performance Tracking
+model SiteAnalytics {
+  id              String          @id @default(cuid())
+  siteId          String
+  date            DateTime        @default(now())
+  downloads       Int             @default(0)
+  successCount    Int             @default(0)
+  failureCount    Int             @default(0)
+  avgResponseTime Int?            // in milliseconds
+  creditsEarned   Float           @default(0)
+  popularityScore Int             @default(0)
+  
+  site            SiteManagement  @relation(fields: [siteId], references: [siteId])
+  
+  @@index([siteId, date])
+  @@index([date])
+  @@map("site_analytics")
+}
+
 // User Site Access Control
 model UserSitePermission {
   id        String               @id @default(cuid())
@@ -602,6 +786,26 @@ model UserSitePermission {
   @@index([siteId])
   @@index([status])
   @@map("user_site_permissions")
+}
+
+// Admin Two Factor Authentication
+model AdminTwoFactor {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  secret      String   // مشفر باستخدام التشفير المتقدم
+  enabled     Boolean  @default(false)
+  backupCodes String[] // مشفرة - رموز النسخ الاحتياطي
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  lastUsed    DateTime? // آخر مرة تم استخدام 2FA
+  failedAttempts Int   @default(0) // عدد المحاولات الفاشلة
+  lockedUntil DateTime? // قفل مؤقت بعد محاولات فاشلة متعددة
+  
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId])
+  @@index([enabled])
+  @@map("admin_two_factor")
 }
 
 enum SitePermissionStatus {
@@ -755,4 +959,82 @@ enum ErrorLevel {
   WARN
   ERROR
   FATAL
+}
+
+// Price Alerts System Enums
+enum PriceAlertType {
+  PRICE_DROP
+  PRICE_INCREASE
+  PRICE_EXACT
+}
+
+enum AlertFrequency {
+  IMMEDIATE
+  DAILY
+  WEEKLY
+}
+
+enum NotificationType {
+  EMAIL
+  IN_APP
+  PUSH
+}
+
+enum NotificationStatus {
+  SENT
+  FAILED
+  PENDING
+  DELIVERED
+  READ
+}
+
+// Site Management Enums
+enum SiteCategory {
+  DESIGN
+  FILEHOST
+  CLOUD
+  TORRENT
+  VIDEO
+  AUDIO
+  GRAPHICS
+  PHOTOGRAPHY
+  TEMPLATES
+  ICONS
+  FONTS
+  OTHER
+}
+
+enum SiteStatus {
+  ONLINE
+  OFFLINE
+  MAINTENANCE
+  DEPRECATED
+  TESTING
+}
+
+enum SiteQuality {
+  EXCELLENT
+  GOOD
+  FAIR
+  POOR
+}
+
+enum IconType {
+  IMAGE     // URL to image file
+  EMOJI     // Unicode emoji
+  SVG       // Inline SVG code
+}
+
+enum PriceType {
+  CREDITS
+  USD
+  FREE
+}
+
+enum DownloadSpeed {
+  VERY_FAST
+  FAST
+  MEDIUM
+  SLOW
+  VERY_SLOW
 }

@@ -206,12 +206,12 @@ const SitePermissionsAnalytics: React.FC<SitePermissionsAnalyticsProps> = ({
           </div>
         </div>
 
-        {/* Premium Sites */}
+        {/* Available Sites */}
         <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 p-4">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-medium text-purple-600 dark:text-purple-400">المواقع المدفوعة</p>
-              <p className="text-2xl font-bold text-purple-900 dark:text-purple-100">{enhancedStats.premiumCount}</p>
+              <p className="text-sm font-medium text-purple-600 dark:text-purple-400">المواقع المتاحة</p>
+              <p className="text-2xl font-bold text-purple-900 dark:text-purple-100">{enhancedStats.totalSites}</p>
             </div>
             <div className="rounded-full bg-purple-500 p-2">
               <Star className="h-5 w-5 text-white" />

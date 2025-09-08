@@ -117,9 +117,9 @@ function LoginContent() {
 
   if (isEmailSent) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-primary-50 py-12 px-4 sm:px-6 lg:px-8">
+      <div className="min-h-screen flex items-center justify-center bg-primary-50 dark:bg-gray-900 py-12 px-4 sm:px-6 lg:px-8">
         <div className="max-w-md w-full space-y-8">
-          <div className="bg-white rounded-2xl shadow-xl p-8 border border-accent-100">
+          <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-8 border border-accent-100 dark:border-gray-700">
             <div className="text-center">
               <div className="w-16 h-16 bg-primary-500 rounded-full mx-auto mb-6 flex items-center justify-center">
                 <Mail className="text-white" size={32} />
@@ -155,7 +155,7 @@ function LoginContent() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-primary-50 py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen flex items-center justify-center bg-primary-50 dark:bg-gray-900 py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full space-y-8">
         {/* Header */}
         <div className="text-center">
@@ -163,13 +163,13 @@ function LoginContent() {
             <div className="w-12 h-12 bg-primary-500 rounded-xl flex items-center justify-center">
               <span className="text-white font-bold text-lg">د</span>
             </div>
-            <span className="text-2xl font-bold text-accent-900">دكان مصمم</span>
+            <span className="text-2xl font-bold text-accent-900 dark:text-gray-100">دكان مصمم</span>
           </Link>
           
-          <h2 className="text-3xl font-bold text-accent-900 mb-2">
+          <h2 className="text-3xl font-bold text-accent-900 dark:text-gray-100 mb-2">
             {message === 'account-created' ? 'مرحباً بك!' : 'أهلاً بعودتك'}
           </h2>
-          <p className="text-accent-600">
+          <p className="text-accent-600 dark:text-gray-300">
             {message === 'account-created' 
               ? 'تم إنشاء حسابك بنجاح، يمكنك الآن تسجيل الدخول' 
               : 'سجل دخولك للوصول إلى حسابك'
@@ -179,18 +179,18 @@ function LoginContent() {
 
         {/* Success Message for New Account */}
         {message === 'account-created' && (
-          <div className="bg-green-50 border border-green-200 text-green-800 px-4 py-3 rounded-xl text-center text-sm">
+          <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 text-green-800 dark:text-green-400 px-4 py-3 rounded-xl text-center text-sm">
             🎉 تم إنشاء حسابك بنجاح! يمكنك الآن تسجيل الدخول
           </div>
         )}
 
         {/* Login Form */}
-        <div className="bg-white rounded-2xl shadow-xl p-8 border border-accent-100">
+        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-8 border border-accent-100 dark:border-gray-700">
 
           <form onSubmit={handlePasswordSignIn} className="space-y-6">
             {/* Email Input */}
             <div>
-              <label htmlFor="email" className="block text-sm font-medium text-accent-700 mb-2">
+              <label htmlFor="email" className="block text-sm font-medium text-accent-700 dark:text-gray-300 mb-2">
                 البريد الإلكتروني
               </label>
               <div className="relative">
@@ -201,18 +201,18 @@ function LoginContent() {
                   value={formData.email}
                   onChange={handleInputChange}
                   required
-                  className="w-full px-4 py-3 pr-12 border border-accent-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-right"
+                  className="w-full px-4 py-3 pr-12 border border-accent-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-right bg-white dark:bg-gray-700 text-accent-900 dark:text-gray-100 placeholder-accent-400 dark:placeholder-gray-400"
                   placeholder="your@example.com"
                   dir="ltr"
                 />
-                <Mail className="absolute right-4 top-1/2 transform -translate-y-1/2 text-accent-400" size={20} />
+                <Mail className="absolute right-4 top-1/2 transform -translate-y-1/2 text-accent-400 dark:text-gray-400" size={20} />
               </div>
             </div>
 
             {/* Password Input */}
             {true && (
               <div>
-                <label htmlFor="password" className="block text-sm font-medium text-accent-700 mb-2">
+                <label htmlFor="password" className="block text-sm font-medium text-accent-700 dark:text-gray-300 mb-2">
                   كلمة المرور
                 </label>
                 <div className="relative">
@@ -223,14 +223,14 @@ function LoginContent() {
                     value={formData.password}
                     onChange={handleInputChange}
                     required
-                    className="w-full px-4 py-3 pr-12 pl-12 border border-accent-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                    className="w-full px-4 py-3 pr-12 pl-12 border border-accent-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white dark:bg-gray-700 text-accent-900 dark:text-gray-100 placeholder-accent-400 dark:placeholder-gray-400"
                     placeholder="أدخل كلمة المرور"
                   />
-                  <Key className="absolute right-4 top-1/2 transform -translate-y-1/2 text-accent-400" size={20} />
+                  <Key className="absolute right-4 top-1/2 transform -translate-y-1/2 text-accent-400 dark:text-gray-400" size={20} />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute left-4 top-1/2 transform -translate-y-1/2 text-accent-400 hover:text-accent-600"
+                    className="absolute left-4 top-1/2 transform -translate-y-1/2 text-accent-400 dark:text-gray-400 hover:text-accent-600 dark:hover:text-gray-300"
                   >
                     {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                   </button>
@@ -240,14 +240,14 @@ function LoginContent() {
 
             {/* Forgot Password Link */}
             <div className="text-left">
-              <span className="text-sm text-accent-500">
+              <span className="text-sm text-accent-500 dark:text-gray-400">
                 نسيت كلمة المرور؟ اتصل بالدعم الفني
               </span>
             </div>
 
             {/* Error Message */}
             {error && (
-              <div className="text-red-600 text-sm bg-red-50 p-3 rounded-lg border border-red-200">
+              <div className="text-red-600 dark:text-red-400 text-sm bg-red-50 dark:bg-red-900/20 p-3 rounded-lg border border-red-200 dark:border-red-800">
                 {error}
               </div>
             )}
@@ -266,10 +266,10 @@ function LoginContent() {
           <div className="my-6">
             <div className="relative">
               <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-accent-300" />
+                <div className="w-full border-t border-accent-300 dark:border-gray-600" />
               </div>
               <div className="relative flex justify-center text-sm">
-                <span className="px-2 bg-white text-accent-500">أو</span>
+                <span className="px-2 bg-white dark:bg-gray-800 text-accent-500 dark:text-gray-400">أو</span>
               </div>
             </div>
           </div>
@@ -278,7 +278,7 @@ function LoginContent() {
           <button
             onClick={handleGoogleSignIn}
             disabled={isLoading}
-            className="w-full bg-white border border-accent-300 text-accent-700 py-3 px-4 rounded-xl font-semibold hover:bg-accent-50 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-3 space-x-reverse"
+            className="w-full bg-white dark:bg-gray-700 border border-accent-300 dark:border-gray-600 text-accent-700 dark:text-gray-300 py-3 px-4 rounded-xl font-semibold hover:bg-accent-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-3 space-x-reverse"
           >
             <svg className="w-5 h-5" viewBox="0 0 24 24">
               <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -290,9 +290,9 @@ function LoginContent() {
           </button>
 
           {/* Sign Up Link */}
-          <div className="mt-6 text-center text-sm text-accent-600">
+          <div className="mt-6 text-center text-sm text-accent-600 dark:text-gray-400">
             ليس لديك حساب؟{' '}
-            <Link href="/signup" className="font-medium text-primary-600 hover:text-primary-500">
+            <Link href="/signup" className="font-medium text-primary-600 dark:text-primary-400 hover:text-primary-500 dark:hover:text-primary-300">
               إنشاء حساب جديد
             </Link>
           </div>
@@ -306,7 +306,7 @@ function LoginContent() {
 export default function LoginPage() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen flex items-center justify-center bg-primary-50 py-12 px-4 sm:px-6 lg:px-8">
+      <div className="min-h-screen flex items-center justify-center bg-primary-50 dark:bg-gray-900 py-12 px-4 sm:px-6 lg:px-8">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500"></div>
       </div>
     }>

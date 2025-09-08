@@ -108,7 +108,6 @@ export default function SmartPreview({
   const [isFavorite, setIsFavorite] = useState(false);
   const [isBookmarked, setIsBookmarked] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [showFullPreview, setShowFullPreview] = useState(false);
   const previewRef = useRef<HTMLDivElement>(null);
 
   const getFileTypeIcon = (type?: string) => {
@@ -256,8 +255,7 @@ export default function SmartPreview({
             {/* Main Preview */}
             <div 
               ref={previewRef}
-              className="relative rounded-lg bg-gray-100 dark:bg-gray-700 overflow-hidden cursor-pointer group"
-              onClick={() => setShowFullPreview(true)}
+              className="relative rounded-lg bg-gray-100 dark:bg-gray-700 overflow-hidden"
             >
               {isLoading ? (
                 <div className="flex items-center justify-center h-64">
@@ -270,9 +268,6 @@ export default function SmartPreview({
                     alt={metadata?.title || 'Preview'}
                     className="w-full h-64 object-cover transition-transform group-hover:scale-105"
                   />
-                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
-                    <Eye className="h-8 w-8 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
-                  </div>
                 </>
               ) : (
                 <div className="flex items-center justify-center h-64">
@@ -676,33 +671,6 @@ export default function SmartPreview({
         )}
       </div>
 
-      {/* Full Preview Modal */}
-      {showFullPreview && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-          <div className="max-w-4xl max-h-full w-full bg-white dark:bg-gray-800 rounded-xl overflow-hidden">
-            <div className="flex items-center justify-between border-b border-gray-200 dark:border-gray-700 p-4">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-                {metadata?.title || 'معاينة الملف'}
-              </h3>
-              <button
-                onClick={() => setShowFullPreview(false)}
-                className="rounded-full p-2 text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-gray-600"
-              >
-                ×
-              </button>
-            </div>
-            <div className="p-4">
-              {thumbnail && (
-                <img
-                  src={thumbnail}
-                  alt={metadata?.title || 'Preview'}
-                  className="w-full h-auto max-h-96 object-contain rounded-lg"
-                />
-              )}
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

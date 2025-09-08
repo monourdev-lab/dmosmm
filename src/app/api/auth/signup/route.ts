@@ -176,7 +176,7 @@ export async function POST(request: NextRequest) {
         phone: validatedData.phone,
         password: hashedPassword,
         image: userAvatar, // Store the generated avatar
-        credits: 50, // Give new users 50 free credits
+        credits: 0, // No free credits for new users
       },
       select: {
         id: true,

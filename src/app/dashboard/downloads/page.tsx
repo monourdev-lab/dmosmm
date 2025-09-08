@@ -46,6 +46,7 @@ import {
 import AdvancedUrlInput from '@/components/downloads/AdvancedUrlInput';
 import { parseStockUrlAdvanced, type ParsedUrl as AdvancedParsedUrl } from '@/lib/urlUtils';
 import { getProviderCreditCost } from '@/config/providerCredits';
+import { usePricing } from '@/hooks/usePricing';
 import SitePermissionsAnalytics from '@/components/analytics/SitePermissionsAnalytics';
 
 interface ParsedUrl {
@@ -124,30 +125,96 @@ export default function DownloadsPage() {
     stats: siteStats
   } = useUserSitePermissions();
   
-  // Image modal state to replace innerHTML usage
-  const [imageModalData, setImageModalData] = useState<{
-    isOpen: boolean;
-    imageUrl: string;
-    title: string;
-  }>({ isOpen: false, imageUrl: '', title: '' });
   
   // Collapsible sites state
   const [sitesExpanded, setSitesExpanded] = useState(false);
+  
+  // State for actual provider sites count
+  const [providerSitesCount, setProviderSitesCount] = useState<number | null>(null);
+  const [isLoadingProviderCount, setIsLoadingProviderCount] = useState(false);
+
+  // State to hold actual provider sites data
+  const [providerSites, setProviderSites] = useState<any>({});
+  
+  // Use the pricing hook for real-time database pricing
+  const { 
+    pricing, 
+    loading: pricingLoading, 
+    error: pricingError, 
+    refreshPricing, 
+    getSiteCredits 
+  } = usePricing();
+  
+  // Use ONLY the curated supportedSites.ts file - ignore external API to prevent upload sites
+  const fetchProviderSitesData = async () => {
+    if (!session?.user) return;
+    
+    setIsLoadingProviderCount(true);
+    try {
+      console.log('🔒 Downloads Dashboard: Using ONLY curated supportedSites.ts (40 legitimate design sites)');
+      
+      // Import and use ONLY the curated supportedSites.ts - no external API calls
+      const { supportedSites } = await import('@/data/supportedSites');
+      const sitesData: any = {};
+      
+      supportedSites.filter(site => site.status === 'online').forEach((site) => {
+        sitesData[site.id] = {
+          active: true,
+          cost: getSiteCredits(site.id) || 1, // Use database pricing if available
+          domain: site.domain,
+          name: site.name
+        };
+      });
+      
+      setProviderSites(sitesData);
+      setProviderSitesCount(Object.keys(sitesData).length);
+      
+      console.log(`✅ Downloads Dashboard: Loaded ${Object.keys(sitesData).length} legitimate design sites only`);
+      
+    } catch (error) {
+      console.error('Error loading curated sites:', error);
+      
+      // Even on error, use supportedSites as fallback (never external API)
+      try {
+        const { supportedSites } = await import('@/data/supportedSites');
+        const sitesData: any = {};
+        
+        supportedSites.filter(site => site.status === 'online').forEach((site) => {
+          sitesData[site.id] = {
+            active: true,
+            cost: 1, // Default cost
+            domain: site.domain,
+            name: site.name
+          };
+        });
+        
+        setProviderSites(sitesData);
+        setProviderSitesCount(Object.keys(sitesData).length);
+        
+      } catch (fallbackError) {
+        console.error('Failed to load supportedSites fallback:', fallbackError);
+        setProviderSites({});
+        setProviderSitesCount(0);
+      }
+    } finally {
+      setIsLoadingProviderCount(false);
+    }
+  };
 
   useEffect(() => {
     if (status === 'loading') return;
     if (!session) router.push('/login');
   }, [session, status, router]);
 
-  // Transform enabled sites from context to the format expected by the UI
-  const supportedSites = enabledSites.reduce((acc: any, site: any) => {
-    acc[site.id] = {
-      active: site.status === 'online',
-      cost: site.cost || 1,
-      price: site.cost || 1
-    };
-    return acc;
-  }, {});
+  // Fetch provider sites data when component mounts
+  useEffect(() => {
+    if (session?.user) {
+      fetchProviderSitesData();
+    }
+  }, [session?.user]);
+
+  // Use actual provider sites data instead of hardcoded data
+  const supportedSites = providerSites || {};
 
   if (status === 'loading') {
     return (
@@ -263,10 +330,12 @@ export default function DownloadsPage() {
     return colorMap[lowerName] || 'bg-accent-500';
   };
 
-  // Helper function to get user-facing cost (not the internal API cost)
+  // Helper function to get user-facing cost using database pricing
   const getUserFacingCost = (provider: string | null): number => {
     if (!provider) return 1; // Default cost
-    return getProviderCreditCost(provider);
+    
+    // Use database pricing first, fallback to static config if needed
+    return getSiteCredits(provider);
   };
 
   // Enhanced URL parsing with advanced features
@@ -640,10 +709,10 @@ export default function DownloadsPage() {
                     جاري التحميل...
                   </span>
                 ) : (
-                  <span className="flex items-center">
-                    <Star className="ml-1" size={14} />
-                    {Object.keys(supportedSites).length || 0} موقع متاح
-                  </span>
+                      <span className="flex items-center">
+                        <Star className="ml-1" size={14} />
+                        {Object.keys(supportedSites).length || 0} من {providerSitesCount || Object.keys(supportedSites).length} متاح
+                      </span>
                 )}
               </span>
               <button className="rounded-full p-2 hover:bg-primary-100 dark:hover:bg-primary-900 transition-colors">
@@ -685,17 +754,6 @@ export default function DownloadsPage() {
                 </div>
               ) : Object.keys(supportedSites).length > 0 ? (
                 <div className="space-y-6">
-                  {/* Debug information */}
-                  <div className="mb-4 rounded-lg bg-blue-50 dark:bg-blue-900/20 p-3">
-                    <div className="text-sm text-blue-700 dark:text-blue-300">
-                      <strong>تشخيص النظام:</strong> تم تحميل {Object.keys(supportedSites).length} موقع من الخادم الرئيسي
-                      {supportedSites.freepik && (
-                        <span className="mr-2 inline-flex items-center rounded-full bg-green-100 dark:bg-green-900 px-2 py-1 text-xs font-medium text-green-800 dark:text-green-200">
-                          ✓ Freepik متاح ({supportedSites.freepik.price} كريديت)
-                        </span>
-                      )}
-                    </div>
-                  </div>
                   
                   {/* Enhanced horizontal scroll with better controls */}
                   <div className="relative">
@@ -1239,16 +1297,15 @@ export default function DownloadsPage() {
                           {urlData.info?.image && (
                             <button
                               onClick={() => {
-                                setImageModalData({
-                                  isOpen: true,
-                                  imageUrl: urlData.info?.image || '',
-                                  title: urlData.info?.title || 'معاينة الصورة'
-                                });
+                                // Open image in new tab instead of modal
+                                if (urlData.info?.image) {
+                                  window.open(urlData.info.image, '_blank', 'noopener,noreferrer');
+                                }
                               }}
                               className="rounded-lg bg-accent-100 dark:bg-gray-700 p-2 text-accent-600 dark:text-gray-400 hover:bg-accent-200 dark:hover:bg-gray-600 transition-colors duration-200"
-                              title="عرض بحجم كامل"
+                              title="فتح الصورة في تبويب جديد"
                             >
-                              <Maximize2 size={14} />
+                              <ExternalLink size={14} />
                             </button>
                           )}
                           
@@ -1423,11 +1480,10 @@ export default function DownloadsPage() {
                               alt={urlData.info.title}
                               className="h-full w-full object-cover cursor-pointer"
                               onClick={() => {
-                                setImageModalData({
-                                  isOpen: true,
-                                  imageUrl: urlData.info?.image || '',
-                                  title: urlData.info?.title || 'معاينة الصورة'
-                                });
+                                // Open image in new tab instead of modal
+                                if (urlData.info?.image) {
+                                  window.open(urlData.info.image, '_blank', 'noopener,noreferrer');
+                                }
                               }}
                             />
                           ) : (
@@ -1556,25 +1612,6 @@ export default function DownloadsPage() {
           </div>
         )}
 
-        {/* Secure Image Modal - Replaces innerHTML usage */}
-        {imageModalData.isOpen && (
-          <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/90 p-4">
-            <div className="relative max-w-4xl max-h-[90vh] overflow-hidden rounded-xl">
-              <img 
-                src={imageModalData.imageUrl} 
-                alt={imageModalData.title} 
-                className="w-full h-full object-contain" 
-              />
-              <button 
-                onClick={() => setImageModalData({ isOpen: false, imageUrl: '', title: '' })}
-                className="absolute top-4 right-4 rounded-full bg-black/70 p-2 text-white hover:bg-black/90 transition-colors"
-                aria-label="إغلاق الصورة"
-              >
-                <X size={20} />
-              </button>
-            </div>
-          </div>
-        )}
       </div>
     </DashboardLayout>
   );

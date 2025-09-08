@@ -109,7 +109,6 @@ BCH_WALLET_ADDRESS=your_bch_address
 ```bash
 SUPPORT_EMAIL=support@yourstore.com
 SUPPORT_WHATSAPP=+966501234567
-SUPPORT_TELEGRAM=@yoursupport
 ```
 
 ### 2. Database Schema Updates

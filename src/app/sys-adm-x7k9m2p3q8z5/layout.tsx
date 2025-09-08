@@ -5,7 +5,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import { 
   LayoutDashboard, Users, Download, Activity, Settings, 
   LogOut, Menu, X, CreditCard, Shield, ShoppingBag, ChevronLeft, ChevronRight,
-  Lock, Eye, MessageSquare, Tag, ChevronDown, User, Sun, Moon, Globe
+  Lock, Eye, MessageSquare, Tag, ChevronDown, User, Sun, Moon, Globe, DollarSign
 } from 'lucide-react';
 import { useTheme } from '@/contexts/ThemeContext';
 
@@ -71,6 +71,11 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
       name: 'إدارة الاعتمادات',
       href: '/sys-adm-x7k9m2p3q8z5/credits',
       icon: CreditCard,
+    },
+    {
+      name: 'إدارة المواقع المدعومة',
+      href: '/sys-adm-x7k9m2p3q8z5/supported-sites',
+      icon: DollarSign,
     },
     {
       name: 'إدارة الإعلانات',

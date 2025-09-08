@@ -48,7 +48,7 @@ export const securityConfig = {
     'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
     'Content-Security-Policy': `
       default-src 'self';
-      script-src 'self' 'unsafe-inline' 'unsafe-eval' https://vercel.live;
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
       style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
       img-src 'self' data: blob: https: http:;
       font-src 'self' https://fonts.gstatic.com;
@@ -405,7 +405,7 @@ export const securityLogger = {
 // Content Security Policy
 export const cspDirectives = {
   'default-src': ["'self'"],
-  'script-src': ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://vercel.live"],
+  'script-src': ["'self'", "'unsafe-inline'", "'unsafe-eval'"],
   'style-src': ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
   'img-src': ["'self'", "data:", "blob:", "https:", "http:"],
   'font-src': ["'self'", "https://fonts.gstatic.com"],

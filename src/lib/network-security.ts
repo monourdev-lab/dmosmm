@@ -16,7 +16,7 @@ export const NetworkSecurityHeaders = {
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com",
     "font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:",
     "img-src 'self' data: https: blob: https://www.google-analytics.com https://www.googletagmanager.com",
-    "connect-src 'self' https://api.stripe.com https://www.google-analytics.com https://vitals.vercel-insights.com https://www.recaptcha.net",
+    "connect-src 'self' https://api.stripe.com https://www.google-analytics.com https://www.recaptcha.net",
     "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://www.recaptcha.net https://recaptcha.net",
     "object-src 'none'",
     "base-uri 'self'",

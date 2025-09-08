@@ -128,7 +128,7 @@ export default function SignUpPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-primary-50 py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen flex items-center justify-center bg-primary-50 dark:bg-gray-900 py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full space-y-8">
         {/* Header */}
         <div className="text-center">
@@ -136,23 +136,23 @@ export default function SignUpPage() {
             <div className="w-12 h-12 bg-primary-500 rounded-xl flex items-center justify-center">
               <span className="text-white font-bold text-lg">د</span>
             </div>
-            <span className="text-2xl font-bold text-accent-900">دكان مصمم</span>
+            <span className="text-2xl font-bold text-accent-900 dark:text-gray-100">دكان مصمم</span>
           </Link>
           
-          <h2 className="text-3xl font-bold text-accent-900 mb-2">
+          <h2 className="text-3xl font-bold text-accent-900 dark:text-gray-100 mb-2">
             إنشاء حساب جديد
           </h2>
-          <p className="text-accent-600">
+          <p className="text-accent-600 dark:text-gray-300">
             انضم إلى أفضل منصة عربية للملفات التصميمية
           </p>
         </div>
 
         {/* Sign Up Form */}
-        <div className="bg-white rounded-2xl shadow-xl p-8 border border-accent-100">
+        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-8 border border-accent-100 dark:border-gray-700">
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Name Input */}
             <div>
-              <label htmlFor="name" className="block text-sm font-medium text-accent-700 mb-2">
+              <label htmlFor="name" className="block text-sm font-medium text-accent-700 dark:text-gray-300 mb-2">
                 الاسم الكامل
               </label>
               <div className="relative">
@@ -163,16 +163,16 @@ export default function SignUpPage() {
                   value={formData.name}
                   onChange={handleInputChange}
                   required
-                  className="w-full px-4 py-3 pr-12 border border-accent-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-right"
+                  className="w-full px-4 py-3 pr-12 border border-accent-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-right bg-white dark:bg-gray-700 text-accent-900 dark:text-gray-100 placeholder-accent-400 dark:placeholder-gray-400"
                   placeholder="أدخل اسمك الكامل"
                 />
-                <User className="absolute right-4 top-1/2 transform -translate-y-1/2 text-accent-400" size={20} />
+                <User className="absolute right-4 top-1/2 transform -translate-y-1/2 text-accent-400 dark:text-gray-400" size={20} />
               </div>
             </div>
 
             {/* Email Input */}
             <div>
-              <label htmlFor="email" className="block text-sm font-medium text-accent-700 mb-2">
+              <label htmlFor="email" className="block text-sm font-medium text-accent-700 dark:text-gray-300 mb-2">
                 البريد الإلكتروني
               </label>
               <div className="relative">
@@ -183,17 +183,17 @@ export default function SignUpPage() {
                   value={formData.email}
                   onChange={handleInputChange}
                   required
-                  className="w-full px-4 py-3 pr-12 border border-accent-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-right"
+                  className="w-full px-4 py-3 pr-12 border border-accent-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-right bg-white dark:bg-gray-700 text-accent-900 dark:text-gray-100 placeholder-accent-400 dark:placeholder-gray-400"
                   placeholder="your@example.com"
                   dir="ltr"
                 />
-                <Mail className="absolute right-4 top-1/2 transform -translate-y-1/2 text-accent-400" size={20} />
+                <Mail className="absolute right-4 top-1/2 transform -translate-y-1/2 text-accent-400 dark:text-gray-400" size={20} />
               </div>
             </div>
 
             {/* Phone Input (Optional) */}
             <div>
-              <label htmlFor="phone" className="block text-sm font-medium text-accent-700 mb-2">
+              <label htmlFor="phone" className="block text-sm font-medium text-accent-700 dark:text-gray-300 mb-2">
                 رقم الهاتف (اختياري)
               </label>
               <div className="relative">
@@ -203,17 +203,17 @@ export default function SignUpPage() {
                   type="tel"
                   value={formData.phone}
                   onChange={handleInputChange}
-                  className="w-full px-4 py-3 pr-12 border border-accent-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-right"
+                  className="w-full px-4 py-3 pr-12 border border-accent-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-right bg-white dark:bg-gray-700 text-accent-900 dark:text-gray-100 placeholder-accent-400 dark:placeholder-gray-400"
                   placeholder="+966 50 123 4567"
                   dir="ltr"
                 />
-                <Phone className="absolute right-4 top-1/2 transform -translate-y-1/2 text-accent-400" size={20} />
+                <Phone className="absolute right-4 top-1/2 transform -translate-y-1/2 text-accent-400 dark:text-gray-400" size={20} />
               </div>
             </div>
 
             {/* Password Input */}
             <div>
-              <label htmlFor="password" className="block text-sm font-medium text-accent-700 mb-2">
+              <label htmlFor="password" className="block text-sm font-medium text-accent-700 dark:text-gray-300 mb-2">
                 كلمة المرور
               </label>
               <div className="relative">
@@ -224,14 +224,14 @@ export default function SignUpPage() {
                   value={formData.password}
                   onChange={handleInputChange}
                   required
-                  className="w-full px-4 py-3 pr-12 pl-12 border border-accent-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                  className="w-full px-4 py-3 pr-12 pl-12 border border-accent-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white dark:bg-gray-700 text-accent-900 dark:text-gray-100 placeholder-accent-400 dark:placeholder-gray-400"
                   placeholder="أدخل كلمة المرور (8 أحرف على الأقل)"
                 />
-                <Key className="absolute right-4 top-1/2 transform -translate-y-1/2 text-accent-400" size={20} />
+                <Key className="absolute right-4 top-1/2 transform -translate-y-1/2 text-accent-400 dark:text-gray-400" size={20} />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute left-4 top-1/2 transform -translate-y-1/2 text-accent-400 hover:text-accent-600"
+                  className="absolute left-4 top-1/2 transform -translate-y-1/2 text-accent-400 dark:text-gray-400 hover:text-accent-600 dark:hover:text-gray-300"
                 >
                   {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                 </button>
@@ -240,7 +240,7 @@ export default function SignUpPage() {
 
             {/* Confirm Password Input */}
             <div>
-              <label htmlFor="confirmPassword" className="block text-sm font-medium text-accent-700 mb-2">
+              <label htmlFor="confirmPassword" className="block text-sm font-medium text-accent-700 dark:text-gray-300 mb-2">
                 تأكيد كلمة المرور
               </label>
               <div className="relative">
@@ -251,14 +251,14 @@ export default function SignUpPage() {
                   value={formData.confirmPassword}
                   onChange={handleInputChange}
                   required
-                  className="w-full px-4 py-3 pr-12 pl-12 border border-accent-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                  className="w-full px-4 py-3 pr-12 pl-12 border border-accent-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white dark:bg-gray-700 text-accent-900 dark:text-gray-100 placeholder-accent-400 dark:placeholder-gray-400"
                   placeholder="أعد إدخال كلمة المرور"
                 />
-                <Key className="absolute right-4 top-1/2 transform -translate-y-1/2 text-accent-400" size={20} />
+                <Key className="absolute right-4 top-1/2 transform -translate-y-1/2 text-accent-400 dark:text-gray-400" size={20} />
                 <button
                   type="button"
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  className="absolute left-4 top-1/2 transform -translate-y-1/2 text-accent-400 hover:text-accent-600"
+                  className="absolute left-4 top-1/2 transform -translate-y-1/2 text-accent-400 dark:text-gray-400 hover:text-accent-600 dark:hover:text-gray-300"
                 >
                   {showConfirmPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                 </button>
@@ -267,19 +267,19 @@ export default function SignUpPage() {
 
             {/* Error Message */}
             {error && (
-              <div className="text-red-600 text-sm bg-red-50 p-3 rounded-lg border border-red-200">
+              <div className="text-red-600 dark:text-red-400 text-sm bg-red-50 dark:bg-red-900/20 p-3 rounded-lg border border-red-200 dark:border-red-800">
                 {error}
               </div>
             )}
 
             {/* Terms and Privacy */}
-            <div className="text-sm text-accent-600 text-center">
+            <div className="text-sm text-accent-600 dark:text-gray-400 text-center">
               بإنشاء حساب، أنت توافق على{' '}
-              <Link href="/terms" className="text-primary-600 hover:text-primary-700 font-medium">
+              <Link href="/terms" className="text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 font-medium">
                 شروط الاستخدام
               </Link>
               {' '}و{' '}
-              <Link href="/privacy" className="text-primary-600 hover:text-primary-700 font-medium">
+              <Link href="/privacy" className="text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 font-medium">
                 سياسة الخصوصية
               </Link>
             </div>
@@ -295,9 +295,9 @@ export default function SignUpPage() {
           </form>
 
           {/* Sign In Link */}
-          <div className="mt-6 text-center text-sm text-accent-600">
+          <div className="mt-6 text-center text-sm text-accent-600 dark:text-gray-400">
             لديك حساب بالفعل؟{' '}
-            <Link href="/login" className="font-medium text-primary-600 hover:text-primary-500">
+            <Link href="/login" className="font-medium text-primary-600 dark:text-primary-400 hover:text-primary-500 dark:hover:text-primary-300">
               تسجيل الدخول
             </Link>
           </div>

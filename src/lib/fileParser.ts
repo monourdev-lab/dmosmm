@@ -306,20 +306,93 @@ async function parseIstockUrl(url: string): Promise<ParsedFileData> {
 
 // Adobe Stock parser
 async function parseAdobeStockUrl(url: string): Promise<ParsedFileData> {
-  const idMatch = url.match(/\/(\d+)/);
-  const id = idMatch?.[1];
-
-  return {
-    title: `ملف Adobe Stock ${id ? `#${id}` : ''}`,
-    description: 'ملف احترافي من Adobe Stock',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1551434678-e076c223a692?w=400&h=300&fit=crop',
-    fileType: 'image',
-    fileSize: '3.1 MB',
-    dimensions: '5000 × 3333 px',
-    provider: 'Adobe Stock',
-    tags: ['adobe', 'احترافي', 'متكامل'],
-    isAvailable: true,
-  };
+  try {
+    // Enhanced Adobe Stock URL parsing with comprehensive pattern matching
+    // Patterns we support:
+    // https://stock.adobe.com/images/beautiful-landscape/123456789
+    // https://stock.adobe.com/uk/images/grey-plane-map-of-the-world-on-white-background/499605625
+    // https://stock.adobe.com/fr/images/some-title/123456
+    // https://stock.adobe.com/photo/mountain-landscape/123456789
+    // https://stock.adobe.com/vectors/business-icons/345678
+    
+    const idMatch = url.match(/stock\.adobe\.com\/(?:[a-z]{2}\/)?(?:photo|image|video|images|illustrations|vectors)\/[^\/]*?\/?([0-9]+)(?:\/|\?|$)/) ||
+                   url.match(/stock\.adobe\.com\/.*?\/([0-9]{6,})/) ||
+                   url.match(/\/(\d{6,})/);
+    const id = idMatch?.[1];
+    
+    // Extract title from URL path
+    const titleMatch = url.match(/\/(?:photo|image|video|images|illustrations|vectors)\/([^\/]+?)\/(\d+)/);
+    const urlTitle = titleMatch?.[1]?.replace(/-/g, ' ');
+    
+    // Determine file type based on URL path
+    let fileType: ParsedFileData['fileType'] = 'image';
+    let fileTypeName = 'صورة';
+    
+    if (url.includes('/vector') || url.includes('/illustrations')) {
+      fileType = 'vector';
+      fileTypeName = 'فيكتور';
+    } else if (url.includes('/video')) {
+      fileType = 'video';
+      fileTypeName = 'فيديو';
+    } else if (url.includes('/photo') || url.includes('/images')) {
+      fileType = 'image';
+      fileTypeName = 'صورة';
+    }
+    
+    // Enhanced title generation
+    const title = urlTitle 
+      ? `${urlTitle.charAt(0).toUpperCase() + urlTitle.slice(1)} - Adobe Stock`
+      : `${fileTypeName} Adobe Stock ${id ? `#${id}` : ''}`;
+    
+    const description = urlTitle
+      ? `${fileTypeName} احترافي من Adobe Stock - ${urlTitle}`
+      : `${fileTypeName} عالي الجودة من Adobe Stock مناسب للاستخدام التجاري`;
+    
+    // Generate better thumbnail URL based on ID
+    let thumbnailUrl = 'https://images.unsplash.com/photo-1551434678-e076c223a692?w=400&h=300&fit=crop';
+    if (id && id.length >= 6) {
+      // Try Adobe Stock thumbnail format
+      thumbnailUrl = `https://t4.ftcdn.net/jpg/00/${id.substring(0, 2)}/${id.substring(2, 4)}/${id}_240_F_${id}_placeholder.jpg`;
+    }
+    
+    // Generate contextual tags
+    const defaultTags = ['adobe stock', 'احترافي', 'تجاري'];
+    if (urlTitle) {
+      const titleWords = urlTitle.split(' ').slice(0, 2);
+      defaultTags.unshift(...titleWords);
+    }
+    defaultTags.push(fileTypeName);
+    
+    return {
+      title,
+      description,
+      thumbnailUrl,
+      fileType,
+      fileSize: fileType === 'vector' ? '2.8 MB' : fileType === 'image' ? '3.1 MB' : '25.5 MB',
+      dimensions: fileType === 'vector' ? 'قابل للتحجيم' : fileType === 'image' ? '5000 × 3333 px' : '1920 × 1080 px',
+      provider: 'Adobe Stock',
+      tags: defaultTags.slice(0, 4), // Limit to 4 tags
+      isAvailable: true,
+    };
+  } catch (error) {
+    console.error('Error parsing Adobe Stock URL:', error);
+    
+    // Fallback to basic parsing
+    const idMatch = url.match(/\/(\d+)/);
+    const id = idMatch?.[1];
+    
+    return {
+      title: `ملف Adobe Stock ${id ? `#${id}` : ''}`,
+      description: 'ملف احترافي من Adobe Stock',
+      thumbnailUrl: 'https://images.unsplash.com/photo-1551434678-e076c223a692?w=400&h=300&fit=crop',
+      fileType: 'image',
+      fileSize: '3.1 MB',
+      dimensions: '5000 × 3333 px',
+      provider: 'Adobe Stock',
+      tags: ['adobe', 'احترافي', 'متكامل'],
+      isAvailable: true,
+    };
+  }
 }
 
 // Vecteezy parser

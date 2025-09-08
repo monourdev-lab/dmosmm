@@ -43,18 +43,20 @@ export const parseStockUrl = (url: string): { site: string | null; id: string | 
       return { site: 'shutterstock', id };
     }
     
-    // Adobe Stock patterns
+    // Adobe Stock patterns - comprehensive matching including country codes
     if (hostname.includes('adobestock.com') || hostname.includes('stock.adobe.com')) {
       // Common patterns:
       // https://stock.adobe.com/images/beautiful-landscape/123456789
-      // https://stock.adobe.com/123456789
-      // https://stock.adobe.com/images/test-image/456789123
-      const match = url.match(/stock\.adobe\.com\/.*?\/([0-9]{6,})/) ||
+      // https://stock.adobe.com/uk/images/grey-plane-map-of-the-world-on-white-background/499605625
+      // https://stock.adobe.com/fr/images/some-title/123456
+      // https://stock.adobe.com/photo/mountain-landscape/123456789
+      const match = url.match(/stock\.adobe\.com\/(?:[a-z]{2}\/)?(?:photo|image|video|images|illustrations|vectors)\/[^\/]*?\/?([0-9]+)(?:\/|\?|$)/) ||
+                   url.match(/stock\.adobe\.com\/.*?\/([0-9]{6,})/) ||
                    url.match(/stock\.adobe\.com\/([0-9]{6,})/) ||
                    url.match(/adobestock\.com\/.*?([0-9]{6,})/) ||
                    url.match(/([0-9]{6,})/);
       const id = match ? match[1] : null;
-      logger.debug('Adobe Stock ID extracted', { id });
+      logger.debug('Adobe Stock ID extracted', { id, pattern: 'enhanced' });
       return { site: 'adobestock', id };
     }
     

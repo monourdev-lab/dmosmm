@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Eye, EyeOff, Shield, AlertCircle } from 'lucide-react';
 import { useTheme } from '@/contexts/ThemeContext';
+import { adminLogin, debugAdminToken } from '@/lib/adminAuth';
 
 export default function AdminLoginPage() {
   const [formData, setFormData] = useState({
@@ -154,6 +155,16 @@ export default function AdminLoginPage() {
             <p className="text-sm text-gray-500 dark:text-gray-400 transition-colors duration-300">
               للوصول المخول فقط • نظام إدارة الموقع
             </p>
+            {/* Debug button for development */}
+            {process.env.NODE_ENV === 'development' && (
+              <button
+                type="button"
+                onClick={debugAdminToken}
+                className="mt-4 text-xs text-gray-400 hover:text-gray-600 underline"
+              >
+                Debug Token
+              </button>
+            )}
           </div>
         </div>
       </div>

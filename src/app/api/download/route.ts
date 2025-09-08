@@ -209,7 +209,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Get credit cost for this provider
-    const creditCost = getProviderCreditCost(provider);
+    const creditCost = await getProviderCreditCost(provider);
     const providerInfo = getProviderInfo(provider);
 
     // Check user credits/subscription with plan-specific logic
