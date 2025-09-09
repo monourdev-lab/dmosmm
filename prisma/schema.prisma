@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "sqlite"
   url      = env("DATABASE_URL")
 }
 
@@ -342,8 +342,8 @@ model Coupon {
   isActive             Boolean            @default(true)
   startDate            DateTime           @default(now())
   endDate              DateTime?
-  applicableProducts   String[]           @default([])
-  applicableCategories String[]           @default([])
+  applicableProducts   Json               @default("[]")
+  applicableCategories Json               @default("[]")
   createdBy            String?
   createdAt            DateTime           @default(now())
   updatedAt            DateTime           @updatedAt
@@ -711,10 +711,10 @@ model SiteManagement {
   quality           SiteQuality      @default(GOOD)
   
   // Features
-  features          String[]         @default([])
-  featuresAr        String[]         @default([])
-  tags              String[]         @default([])
-  supportedFormats  String[]         @default([])
+  features          Json             @default("[]")
+  featuresAr        Json             @default("[]")
+  tags              Json             @default("[]")
+  supportedFormats  Json             @default("[]")
   
   // Performance & Stats
   downloadSpeed     DownloadSpeed    @default(FAST)
@@ -725,7 +725,7 @@ model SiteManagement {
   // SEO & Marketing
   metaTitle         String?
   metaDescription   String?
-  keywords          String[]         @default([])
+  keywords          Json             @default("[]")
   
   // Admin fields
   createdBy         String?
@@ -794,7 +794,7 @@ model AdminTwoFactor {
   userId      String   @unique
   secret      String   // مشفر باستخدام التشفير المتقدم
   enabled     Boolean  @default(false)
-  backupCodes String[] // مشفرة - رموز النسخ الاحتياطي
+  backupCodes Json     // مشفرة - رموز النسخ الاحتياطي
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   lastUsed    DateTime? // آخر مرة تم استخدام 2FA

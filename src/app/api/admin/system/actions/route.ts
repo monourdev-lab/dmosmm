@@ -40,14 +40,68 @@ export async function POST(request: NextRequest) {
         break;
 
       case 'backup_database':
-        // In a real app, this would trigger a database backup process
-        const backupId = `backup_${Date.now()}`;
-        actionDetails = `Database backup initiated: ${backupId}`;
-        result = {
-          backupId,
-          message: actionDetails,
-          status: 'initiated'
-        };
+        try {
+          const backupId = `backup_${Date.now()}`;
+          const backupFileName = `${backupId}.db`;
+          const backupDir = path.join(process.cwd(), 'backups');
+          const backupPath = path.join(backupDir, backupFileName);
+          
+          // Ensure backup directory exists
+          try {
+            await fs.access(backupDir);
+          } catch {
+            await fs.mkdir(backupDir, { recursive: true });
+          }
+          
+          // Since we're using SQLite, we can copy the database file
+          const dbPath = path.join(process.cwd(), 'prisma/dev.db');
+          
+          try {
+            // Check if database file exists
+            await fs.access(dbPath);
+            
+            // Copy the database file to create backup
+            await fs.copyFile(dbPath, backupPath);
+            
+            // Get file size for display
+            const stats = await fs.stat(backupPath);
+            const fileSizeInMB = (stats.size / (1024 * 1024)).toFixed(2);
+            
+            actionDetails = `Database backup created: ${backupId}`;
+            result = {
+              success: true,
+              backupId,
+              fileName: backupFileName,
+              message: `تم إنشاء النسخة الاحتياطية بنجاح`,
+              size: `${fileSizeInMB} MB`,
+              location: `/backups/${backupFileName}`,
+              downloadUrl: `/api/admin/backup/download/${backupId}`,
+              createdAt: new Date().toISOString(),
+              status: 'completed'
+            };
+            
+          } catch (dbError) {
+            console.error('Database backup error:', dbError);
+            actionDetails = `Database backup failed: ${dbError.message}`;
+            result = {
+              success: false,
+              backupId,
+              message: 'فشل في إنشاء النسخة الاحتياطية - لم يتم العثور على قاعدة البيانات',
+              error: dbError.message,
+              status: 'failed'
+            };
+          }
+          
+        } catch (error) {
+          console.error('Backup process error:', error);
+          actionDetails = `Backup process failed: ${error.message}`;
+          result = {
+            success: false,
+            message: 'فشل في عملية النسخ الاحتياطي',
+            error: error.message,
+            status: 'failed'
+          };
+        }
         break;
 
       case 'restart_services':

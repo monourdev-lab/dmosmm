@@ -35,34 +35,38 @@ export function UserCreditsProvider({ children }: { children: React.ReactNode })
       setLoading(true)
       setError(null)
       
-      // SINGLE SOURCE OF TRUTH: Use dashboard stats API which gets user.credits directly
+      // Use the unified credits API for consistent data
       const timestamp = Date.now();
-      const statsResponse = await fetch(`/api/dashboard/stats?t=${timestamp}`)
+      const response = await fetch(`/api/user/credits?t=${timestamp}`)
       
-      if (statsResponse.ok) {
-        const statsData = await statsResponse.json()
-        if (statsData.success && statsData.stats) {
-          // Use the user.credits value directly - this is the single source of truth
-          const totalCredits = statsData.stats.currentCredits || 0
-          
-          // Set all values to the same total - no separate pools, one unified credit system
-          setCredits(totalCredits)
-          setCreditPlanCredits(totalCredits)  // For backward compatibility
-          setMonthlyPlanCredits(0)           // No separate monthly credits
-        } else {
-          throw new Error('Invalid stats response format')
-        }
-      } else {
-        throw new Error('Failed to fetch dashboard stats')
+      if (!response.ok) {
+        throw new Error('Failed to fetch credits')
       }
+      
+      const data = await response.json()
+      
+      if (!data.success) {
+        throw new Error(data.error || 'Unknown error')
+      }
+      
+      const creditsData = data.data
+      
+      // Set main credits (manual credits are the primary display)
+      setCredits(creditsData.totalCredits || 0)
+      
+      // For backward compatibility, set credit plan credits
+      setCreditPlanCredits(creditsData.subscriptionCredits || 0)
+      
+      // Monthly credits should be 0 since we cancelled the monthly subscription
+      setMonthlyPlanCredits(creditsData.monthlyCredits || 0)
       
     } catch (error) {
       console.error('Error fetching user credits:', error)
       setError(error instanceof Error ? error.message : 'Unknown error')
-      // Set fallback values in case of error
-      setCredits(109) // 9 + 100
-      setCreditPlanCredits(9)
-      setMonthlyPlanCredits(100)
+      // In case of error, don't show fallback values that might be wrong
+      setCredits(0)
+      setCreditPlanCredits(0)
+      setMonthlyPlanCredits(0)
     } finally {
       setLoading(false)
     }

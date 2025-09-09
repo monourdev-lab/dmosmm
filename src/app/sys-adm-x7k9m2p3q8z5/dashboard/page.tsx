@@ -9,7 +9,8 @@ import {
   Cpu, MemoryStick, Globe, Settings, MessageSquare,
   Shield, Power, Trash2, Volume2, BarChart3,
   LineChart, PieChart, Calendar, Hash, Sparkles,
-  ExternalLink, Eye, UserPlus, LogOut, CreditCard as CreditCardIcon
+  ExternalLink, Eye, UserPlus, LogOut, CreditCard as CreditCardIcon,
+  Upload
 } from 'lucide-react';
 
 interface DashboardStats {
@@ -462,9 +463,21 @@ export default function AdminDashboardPage() {
           
           const result4 = await response4.json();
           if (result4.success) {
-            alert(`تم إنشاء نسخة احتياطية بنجاح: ${result4.data.message}`);
+            // Show success message with download option
+            const downloadNow = confirm(`✅ تم إنشاء النسخة الاحتياطية بنجاح!\n\n📄 الملف: ${result4.data.fileName}\n📊 الحجم: ${result4.data.size}\n⏰ التاريخ: ${new Date(result4.data.createdAt).toLocaleString('ar-SA')}\n\n📥 هل تريد تنزيل النسخة الاحتياطية الآن؟`);
+            
+            if (downloadNow && result4.data.backupId) {
+              // Trigger download
+              const downloadUrl = `/api/admin/backup/download/${result4.data.backupId}`;
+              const downloadLink = document.createElement('a');
+              downloadLink.href = downloadUrl;
+              downloadLink.style.display = 'none';
+              document.body.appendChild(downloadLink);
+              downloadLink.click();
+              document.body.removeChild(downloadLink);
+            }
           } else {
-            alert(`فشل في إنشاء النسخة الاحتياطية: ${result4.error}`);
+            alert(`❌ فشل في إنشاء النسخة الاحتياطية: ${result4.error}`);
           }
           break;
       }
@@ -856,7 +869,7 @@ export default function AdminDashboardPage() {
           <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">إجراءات سريعة</h3>
           <Zap className="w-5 h-5 text-yellow-500" />
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
           <button
             onClick={() => handleQuickAction('toggle_maintenance')}
             disabled={isPerformingAction === 'toggle_maintenance'}
@@ -904,6 +917,14 @@ export default function AdminDashboardPage() {
               <div className="w-4 h-4 border-2 border-purple-500 border-t-transparent rounded-full animate-spin mt-1"></div>
             )}
           </button>
+          
+          <a
+            href="/sys-adm-x7k9m2p3q8z5/backup/restore"
+            className="flex flex-col items-center justify-center p-4 border-2 border-dashed border-gray-300 dark:border-gray-500 rounded-lg hover:border-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors"
+          >
+            <Upload className="w-8 h-8 text-indigo-500 mb-2" />
+            <span className="text-sm font-medium text-gray-700 dark:text-gray-300">استعادة نسخة</span>
+          </a>
         </div>
       </div>
 

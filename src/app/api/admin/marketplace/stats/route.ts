@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Verify JWT token
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'fallback-secret') as any
+const decoded = jwt.verify(token, process.env.JWT_SECRET as string) as any
     
     if (!decoded.userId || (decoded.role !== 'ADMIN' && decoded.role !== 'SUPER_ADMIN')) {
       return NextResponse.json({ error: 'Access denied' }, { status: 403 })

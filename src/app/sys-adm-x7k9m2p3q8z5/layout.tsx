@@ -5,7 +5,8 @@ import { useRouter, usePathname } from 'next/navigation';
 import { 
   LayoutDashboard, Users, Download, Activity, Settings, 
   LogOut, Menu, X, CreditCard, Shield, ShoppingBag, ChevronLeft, ChevronRight,
-  Lock, Eye, MessageSquare, Tag, ChevronDown, User, Sun, Moon, Globe, DollarSign
+  Lock, Eye, MessageSquare, Tag, ChevronDown, User, Sun, Moon, Globe, DollarSign,
+  Database
 } from 'lucide-react';
 import { useTheme } from '@/contexts/ThemeContext';
 
@@ -33,6 +34,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
   const [adminUser, setAdminUser] = useState<AdminUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
+  const [expandedMenus, setExpandedMenus] = useState<string[]>([]);
   const router = useRouter();
   const pathname = usePathname();
   const { actualTheme, toggleTheme } = useTheme();
@@ -107,6 +109,37 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
       ],
     },
     {
+      name: 'إدارة قاعدة البيانات',
+      href: '/sys-adm-x7k9m2p3q8z5/database',
+      icon: Database,
+      subItems: [
+        {
+          name: 'نظرة عامة',
+          href: '/sys-adm-x7k9m2p3q8z5/database',
+        },
+        {
+          name: 'الجداول',
+          href: '/sys-adm-x7k9m2p3q8z5/database/tables',
+        },
+        {
+          name: 'النسخ الاحتياطي',
+          href: '/sys-adm-x7k9m2p3q8z5/database/backup',
+        },
+        {
+          name: 'الاستعادة',
+          href: '/sys-adm-x7k9m2p3q8z5/database/restore',
+        },
+        {
+          name: 'مراقبة الأداء',
+          href: '/sys-adm-x7k9m2p3q8z5/database/performance',
+        },
+        {
+          name: 'سجل العمليات',
+          href: '/sys-adm-x7k9m2p3q8z5/database/logs',
+        },
+      ],
+    },
+    {
       name: 'الأمان والخصوصية',
       href: '/sys-adm-x7k9m2p3q8z5/security',
       icon: Lock,
@@ -148,6 +181,14 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
     setIsCollapsed(!isCollapsed);
   };
 
+  const toggleMenu = (menuHref: string) => {
+    setExpandedMenus(prev => 
+      prev.includes(menuHref) 
+        ? prev.filter(href => href !== menuHref)
+        : [...prev, menuHref]
+    );
+  };
+
   // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -164,6 +205,17 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
       document.removeEventListener('mousedown', handleClickOutside);
     };
   }, [isProfileDropdownOpen]);
+
+  // Auto-expand menu based on current path
+  useEffect(() => {
+    const currentMenu = navigationItems.find(item => 
+      item.subItems && item.subItems.some(sub => pathname === sub.href)
+    );
+    
+    if (currentMenu && !expandedMenus.includes(currentMenu.href)) {
+      setExpandedMenus(prev => [...prev, currentMenu.href]);
+    }
+  }, [pathname]);
 
   useEffect(() => {
     // Skip auth check for login page
@@ -192,6 +244,21 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
         // Check if token is expired
         if (payload.exp && payload.exp < Date.now() / 1000) {
           throw new Error('Token expired');
+        }
+        
+        // Validate token with server by making a test API call
+        try {
+          const testResponse = await fetch('/api/admin/dashboard?t=' + Date.now(), {
+            method: 'HEAD', // Just check headers, don't need response body
+            headers: { 'Authorization': `Bearer ${token}` }
+          });
+          
+          if (!testResponse.ok) {
+            throw new Error('Token validation failed');
+          }
+        } catch (apiError) {
+          console.log('Token validation failed:', apiError);
+          throw new Error('Token validation failed');
         }
         
         // Verify user has admin role
@@ -299,15 +366,22 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                 return null;
               }
 
-              const isActive = pathname === item.href;
+              const isActive = pathname === item.href || (item.subItems && item.subItems.some(sub => pathname === sub.href));
+              const isExpanded = expandedMenus.includes(item.href);
+              const hasSubItems = item.subItems && item.subItems.length > 0;
               const Icon = item.icon;
 
               return (
                 <li key={item.href}>
+                  {/* Main menu item */}
                   <button
                     onClick={() => {
-                      router.push(item.href);
-                      setSidebarOpen(false);
+                      if (hasSubItems && !isCollapsed) {
+                        toggleMenu(item.href);
+                      } else {
+                        router.push(item.href);
+                        setSidebarOpen(false);
+                      }
                     }}
                     className={`group w-full flex items-center rounded-lg text-sm font-medium transition-all duration-200 text-right relative ${
                       isCollapsed ? 'px-2 py-3 justify-center' : 'px-3 py-2 gap-3'
@@ -319,7 +393,16 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                     title={isCollapsed ? item.name : ''}
                   >
                     <Icon className={`w-5 h-5 ${isCollapsed ? '' : 'flex-shrink-0'}`} />
-                    {!isCollapsed && <span>{item.name}</span>}
+                    {!isCollapsed && (
+                      <>
+                        <span className="flex-1">{item.name}</span>
+                        {hasSubItems && (
+                          <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${
+                            isExpanded ? 'rotate-180' : ''
+                          }`} />
+                        )}
+                      </>
+                    )}
                     
                     {/* Tooltip for collapsed state */}
                     {isCollapsed && (
@@ -329,6 +412,33 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                       </div>
                     )}
                   </button>
+                  
+                  {/* Submenu items */}
+                  {hasSubItems && !isCollapsed && isExpanded && (
+                    <ul className="mt-2 mr-8 space-y-1">
+                      {item.subItems.map((subItem) => {
+                        const isSubActive = pathname === subItem.href;
+                        return (
+                          <li key={subItem.href}>
+                            <button
+                              onClick={() => {
+                                router.push(subItem.href);
+                                setSidebarOpen(false);
+                              }}
+                              className={`group w-full flex items-center rounded-lg text-sm font-medium transition-all duration-200 text-right px-3 py-2 ${
+                                isSubActive 
+                                  ? 'bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300' 
+                                  : 'text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 hover:text-gray-700 dark:hover:text-gray-200'
+                              }`}
+                            >
+                              <div className="w-2 h-2 rounded-full bg-current opacity-60 ml-3"></div>
+                              <span>{subItem.name}</span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
                 </li>
               );
             })}

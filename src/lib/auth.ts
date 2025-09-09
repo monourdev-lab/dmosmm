@@ -2,6 +2,8 @@ import { NextAuthOptions } from 'next-auth';
 import GoogleProvider from 'next-auth/providers/google';
 import CredentialsProvider from 'next-auth/providers/credentials';
 import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
+import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
 
 export const authOptions: NextAuthOptions = {
@@ -176,3 +178,72 @@ export const authOptions: NextAuthOptions = {
   },
   debug: process.env.NODE_ENV === 'development',
 };
+
+// Admin token verification function
+export async function verifyAdminToken(request: NextRequest): Promise<{
+  success: boolean;
+  user?: any;
+  error?: string;
+}> {
+  try {
+    const authHeader = request.headers.get('Authorization');
+    
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return { success: false, error: 'No authorization token provided' };
+    }
+    
+    const token = authHeader.substring(7); // Remove 'Bearer ' prefix
+    
+    if (!token) {
+      return { success: false, error: 'Invalid token format' };
+    }
+    
+    // For JWT tokens, verify using JWT secret
+    const jwtSecret = process.env.NEXTAUTH_SECRET || process.env.JWT_SECRET;
+    if (!jwtSecret) {
+      console.error('No JWT secret found in environment');
+      return { success: false, error: 'Server configuration error' };
+    }
+    
+    let decoded;
+    try {
+      decoded = jwt.verify(token, jwtSecret) as any;
+    } catch (jwtError) {
+      console.error('JWT verification failed:', jwtError);
+      return { success: false, error: 'Invalid or expired token' };
+    }
+    
+    // Check if user exists and is active
+    const user = await prisma.user.findUnique({
+      where: { id: decoded.userId || decoded.id },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        status: true,
+      }
+    });
+    
+    if (!user) {
+      return { success: false, error: 'User not found' };
+    }
+    
+    if (user.status !== 'ACTIVE') {
+      return { success: false, error: 'User account is not active' };
+    }
+    
+    if (user.role !== 'ADMIN' && user.role !== 'SUPER_ADMIN') {
+      return { success: false, error: 'Access denied: Admin privileges required' };
+    }
+    
+    return { success: true, user };
+    
+  } catch (error) {
+    console.error('Admin token verification error:', error);
+    return { 
+      success: false, 
+      error: error instanceof Error ? error.message : 'Token verification failed' 
+    };
+  }
+}

@@ -13,6 +13,7 @@ interface SiteData {
   premium: boolean;
   description: string;
   descriptionAr: string;
+  logo?: string;
 }
 
 const staticCategories = [
@@ -89,6 +90,26 @@ const staticCategories = [
     logo: '🎨'
   },
 ];
+
+// Function to get logo emoji based on site name/domain
+const getSiteLogo = (siteName: string, domain: string): string => {
+  const logoMap: Record<string, string> = {
+    'shutterstock.com': '🎨',
+    'freepik.com': '🎯', 
+    'gettyimages.com': '📸',
+    'stock.adobe.com': '🎪',
+    'pexels.com': '📷',
+    'unsplash.com': '🌅',
+    'vecteezy.com': '📐',
+    'elements.envato.com': '🎨',
+    'pixabay.com': '🖼️',
+    'depositphotos.com': '📊',
+    'bigstockphoto.com': '🏞️',
+    '123rf.com': '🎨'
+  };
+  
+  return logoMap[domain.toLowerCase()] || logoMap[siteName.toLowerCase()] || '🌐';
+};
 
 export default function SupportedSitesPreview() {
   const [sites, setSites] = useState<SiteData[]>([]);
@@ -201,7 +222,7 @@ export default function SupportedSitesPreview() {
             >
               {/* Site Header */}
               <div className="flex items-center justify-between mb-4">
-                <div className="text-3xl">{site.logo}</div>
+                <div className="text-3xl">{site.logo || getSiteLogo(site.name, site.domain)}</div>
                 <div className="flex items-center gap-1">
                   {site.premium && <Crown className="w-4 h-4 text-primary-500" />}
                   <CheckCircle className="w-4 h-4 text-green-500" />

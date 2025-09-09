@@ -107,7 +107,8 @@ export async function POST(request: NextRequest) {
     }
 
     // Generate JWT token
-    if (!process.env.JWT_SECRET) {
+    const jwtSecret = process.env.NEXTAUTH_SECRET || process.env.JWT_SECRET;
+    if (!jwtSecret) {
       return NextResponse.json(
         { error: 'JWT secret not configured' },
         { status: 500 }
@@ -120,7 +121,7 @@ export async function POST(request: NextRequest) {
         email: user.email,
         role: user.role,
       },
-      process.env.JWT_SECRET,
+      jwtSecret,
       { expiresIn: '24h' }
     );
 

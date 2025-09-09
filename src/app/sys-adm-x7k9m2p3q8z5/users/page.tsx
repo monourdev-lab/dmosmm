@@ -1819,25 +1819,25 @@ export default function AdminUsersPage() {
             
             {/* Revenue Metrics */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-              <div className="bg-white rounded-lg p-4 border border-emerald-100">
+              <div className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-emerald-100 dark:border-emerald-800 transition-colors">
                 <div className="flex items-center gap-3">
                   <DollarSign className="w-8 h-8 text-emerald-500" />
                   <div>
-                    <p className="text-2xl font-bold text-gray-900">${advancedStats.totalRevenue.toLocaleString()}</p>
-                    <p className="text-xs text-gray-600">إجمالي الإيرادات</p>
+                    <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">${advancedStats.totalRevenue.toLocaleString()}</p>
+                    <p className="text-xs text-gray-600 dark:text-gray-300">إجمالي الإيرادات</p>
                   </div>
                 </div>
               </div>
               
-              <div className="bg-white rounded-lg p-4 border border-emerald-100">
+              <div className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-emerald-100 dark:border-emerald-800 transition-colors">
                 <div className="flex items-center gap-3">
                   <TrendingUp className="w-8 h-8 text-blue-500" />
                   <div>
-                    <p className="text-2xl font-bold text-gray-900">${advancedStats.monthlyRevenue.toLocaleString()}</p>
-                    <p className="text-xs text-gray-600">إيرادات هذا الشهر</p>
+                    <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">${advancedStats.monthlyRevenue.toLocaleString()}</p>
+                    <p className="text-xs text-gray-600 dark:text-gray-300">إيرادات هذا الشهر</p>
                     {advancedStats.revenueGrowthRate !== 0 && (
                       <p className={`text-xs font-medium ${
-                        advancedStats.revenueGrowthRate > 0 ? 'text-green-600' : 'text-red-600'
+                        advancedStats.revenueGrowthRate > 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'
                       }`}>
                         {advancedStats.revenueGrowthRate > 0 ? '↗️' : '↘️'} 
                         {Math.abs(advancedStats.revenueGrowthRate).toFixed(1)}% من الشهر الماضي
@@ -1847,22 +1847,22 @@ export default function AdminUsersPage() {
                 </div>
               </div>
               
-              <div className="bg-white rounded-lg p-4 border border-emerald-100">
+              <div className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-emerald-100 dark:border-emerald-800 transition-colors">
                 <div className="flex items-center gap-3">
                   <User className="w-8 h-8 text-purple-500" />
                   <div>
-                    <p className="text-2xl font-bold text-gray-900">${advancedStats.revenuePerUser.toFixed(2)}</p>
-                    <p className="text-xs text-gray-600">متوسط الإيراد لكل مستخدم</p>
+                    <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">${advancedStats.revenuePerUser.toFixed(2)}</p>
+                    <p className="text-xs text-gray-600 dark:text-gray-300">متوسط الإيراد لكل مستخدم</p>
                   </div>
                 </div>
               </div>
               
-              <div className="bg-white rounded-lg p-4 border border-emerald-100">
+              <div className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-emerald-100 dark:border-emerald-800 transition-colors">
                 <div className="flex items-center gap-3">
                   <Crown className="w-8 h-8 text-yellow-500" />
                   <div>
-                    <p className="text-2xl font-bold text-gray-900">${advancedStats.revenuePerPaidUser.toFixed(2)}</p>
-                    <p className="text-xs text-gray-600">متوسط الإيراد لكل عميل مدفوع</p>
+                    <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">${advancedStats.revenuePerPaidUser.toFixed(2)}</p>
+                    <p className="text-xs text-gray-600 dark:text-gray-300">متوسط الإيراد لكل عميل مدفوع</p>
                   </div>
                 </div>
               </div>
@@ -1870,49 +1870,49 @@ export default function AdminUsersPage() {
             
             {/* Business Metrics */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-              <div className="bg-white rounded-lg p-4 border border-emerald-100">
+              <div className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-emerald-100 dark:border-emerald-800 transition-colors">
                 <div className="flex items-center justify-between mb-2">
-                  <h5 className="font-medium text-gray-800">معدل التحويل</h5>
+                  <h5 className="font-medium text-gray-800 dark:text-gray-200">معدل التحويل</h5>
                   <TrendingUp className={`w-4 h-4 ${
                     advancedStats.conversionRate >= 10 ? 'text-green-500' : 
                     advancedStats.conversionRate >= 5 ? 'text-yellow-500' : 'text-red-500'
                   }`} />
                 </div>
-                <p className="text-2xl font-bold text-gray-900">{advancedStats.conversionRate.toFixed(1)}%</p>
-                <p className="text-xs text-gray-600">إجمالي</p>
+                <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{advancedStats.conversionRate.toFixed(1)}%</p>
+                <p className="text-xs text-gray-600 dark:text-gray-300">إجمالي</p>
                 <div className="mt-2">
-                  <p className="text-sm text-gray-700">
+                  <p className="text-sm text-gray-700 dark:text-gray-300">
                     هذا الشهر: <span className="font-semibold">{advancedStats.monthlyConversionRate.toFixed(1)}%</span>
                   </p>
                 </div>
               </div>
               
-              <div className="bg-white rounded-lg p-4 border border-emerald-100">
+              <div className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-emerald-100 dark:border-emerald-800 transition-colors">
                 <div className="flex items-center justify-between mb-2">
-                  <h5 className="font-medium text-gray-800">القيمة المتوقعة للعميل</h5>
+                  <h5 className="font-medium text-gray-800 dark:text-gray-200">القيمة المتوقعة للعميل</h5>
                   <Award className="w-4 h-4 text-purple-500" />
                 </div>
-                <p className="text-2xl font-bold text-gray-900">${advancedStats.estimatedLTV.toFixed(2)}</p>
-                <p className="text-xs text-gray-600">LTV المقدر</p>
+                <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">${advancedStats.estimatedLTV.toFixed(2)}</p>
+                <p className="text-xs text-gray-600 dark:text-gray-300">LTV المقدر</p>
                 <div className="mt-2">
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
                     بناءً على متوسط الإيراد × 1.5
                   </p>
                 </div>
               </div>
               
-              <div className="bg-white rounded-lg p-4 border border-emerald-100">
+              <div className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-emerald-100 dark:border-emerald-800 transition-colors">
                 <div className="flex items-center justify-between mb-2">
-                  <h5 className="font-medium text-gray-800">معدل التجديد</h5>
+                  <h5 className="font-medium text-gray-800 dark:text-gray-200">معدل التجديد</h5>
                   <RefreshCw className={`w-4 h-4 ${
                     advancedStats.renewalRate >= 70 ? 'text-green-500' : 
                     advancedStats.renewalRate >= 50 ? 'text-yellow-500' : 'text-red-500'
                   }`} />
                 </div>
-                <p className="text-2xl font-bold text-gray-900">{advancedStats.renewalRate.toFixed(1)}%</p>
-                <p className="text-xs text-gray-600">من العملاء المنتهيين</p>
+                <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{advancedStats.renewalRate.toFixed(1)}%</p>
+                <p className="text-xs text-gray-600 dark:text-gray-300">من العملاء المنتهيين</p>
                 <div className="mt-2">
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
                     معدل الهروب: {advancedStats.churnRate.toFixed(1)}%
                   </p>
                 </div>
@@ -2225,15 +2225,15 @@ export default function AdminUsersPage() {
       )}
       
       {/* Real-Time Activity Stream Section */}
-      <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl border border-blue-100 p-6">
+      <div className="bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 rounded-xl border border-blue-100 dark:border-blue-800 p-6 transition-colors duration-300">
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-              <ActivityIcon className="w-5 h-5 text-blue-600" />
+            <div className="w-10 h-10 bg-blue-100 dark:bg-blue-800 rounded-full flex items-center justify-center transition-colors">
+              <ActivityIcon className="w-5 h-5 text-blue-600 dark:text-blue-300" />
             </div>
             <div>
-              <h3 className="text-lg font-semibold text-gray-900">تدفق النشاط المباشر</h3>
-              <p className="text-sm text-gray-600">مراقبة نشاط المستخدمين في الوقت الفعلي</p>
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 transition-colors">تدفق النشاط المباشر</h3>
+              <p className="text-sm text-gray-600 dark:text-gray-300 transition-colors">مراقبة نشاط المستخدمين في الوقت الفعلي</p>
             </div>
           </div>
           <div className="flex items-center gap-3">
@@ -2241,7 +2241,7 @@ export default function AdminUsersPage() {
               <div className={`w-2 h-2 rounded-full animate-pulse ${
                 realTimeActivityEnabled ? 'bg-green-500' : 'bg-gray-400'
               }`}></div>
-              <span className="text-xs font-medium text-gray-600">
+              <span className="text-xs font-medium text-gray-600 dark:text-gray-300 transition-colors">
                 {realTimeActivityEnabled ? 'مباشر' : 'متوقف'}
               </span>
             </div>
@@ -2249,8 +2249,8 @@ export default function AdminUsersPage() {
               onClick={() => setRealTimeActivityEnabled(!realTimeActivityEnabled)}
               className={`px-3 py-2 text-sm rounded-lg transition-colors ${
                 realTimeActivityEnabled
-                  ? 'bg-green-100 text-green-700 hover:bg-green-200'
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 hover:bg-green-200 dark:hover:bg-green-900/50'
+                  : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
               }`}
             >
               {realTimeActivityEnabled ? 'إيقاف' : 'تشغيل'}
@@ -2259,8 +2259,8 @@ export default function AdminUsersPage() {
               onClick={() => setShowActivityStream(!showActivityStream)}
               className={`flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors ${
                 showActivityStream 
-                  ? 'bg-blue-100 text-blue-700 hover:bg-blue-200' 
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 hover:bg-blue-200 dark:hover:bg-blue-900/50' 
+                  : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
               }`}
             >
               <Eye className="w-4 h-4" />
@@ -2272,9 +2272,9 @@ export default function AdminUsersPage() {
         {showActivityStream && (
           <div className="space-y-4">
             {/* Activity Filters */}
-            <div className="flex items-center justify-between bg-white rounded-lg p-4 border border-blue-100">
+            <div className="flex items-center justify-between bg-white dark:bg-gray-800 rounded-lg p-4 border border-blue-100 dark:border-blue-800 transition-colors">
               <div className="flex items-center gap-4">
-                <span className="text-sm font-medium text-gray-700">فلتر النشاط:</span>
+                <span className="text-sm font-medium text-gray-700 dark:text-gray-300 transition-colors">فلتر النشاط:</span>
                 <div className="flex items-center gap-2">
                   {[
                     { value: 'all', label: 'الجميع' },
@@ -2289,7 +2289,7 @@ export default function AdminUsersPage() {
                       className={`px-3 py-1 text-xs rounded-full transition-colors ${
                         activityFiltersType === filter.value
                           ? 'bg-blue-500 text-white'
-                          : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                          : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
                       }`}
                     >
                       {filter.label}
@@ -2308,24 +2308,24 @@ export default function AdminUsersPage() {
             </div>
             
             {/* Activity Stream */}
-            <div className="bg-white rounded-lg border border-blue-100 max-h-96 overflow-hidden">
+            <div className="bg-white dark:bg-gray-800 rounded-lg border border-blue-100 dark:border-blue-800 max-h-96 overflow-hidden transition-colors">
               {activityStreamLoading ? (
                 <div className="flex items-center justify-center py-12">
                   <div className="flex items-center gap-3">
                     <div className="w-6 h-6 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
-                    <span className="text-gray-600">جاري تحميل النشاط...</span>
+                    <span className="text-gray-600 dark:text-gray-300 transition-colors">جاري تحميل النشاط...</span>
                   </div>
                 </div>
               ) : activityStreamData.length === 0 ? (
                 <div className="flex items-center justify-center py-12">
                   <div className="text-center">
                     <ActivityIcon className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                    <h6 className="text-lg font-medium text-gray-900 mb-2">لا توجد أنشطة</h6>
-                    <p className="text-gray-500">لم يتم العثور على أنشطة مع الفلتر المحدد.</p>
+                    <h6 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2 transition-colors">لا توجد أنشطة</h6>
+                    <p className="text-gray-500 dark:text-gray-400 transition-colors">لم يتم العثور على أنشطة مع الفلتر المحدد.</p>
                   </div>
                 </div>
               ) : (
-                <div className="divide-y divide-gray-100 max-h-96 overflow-y-auto">
+                <div className="divide-y divide-gray-100 dark:divide-gray-700 max-h-96 overflow-y-auto transition-colors">
                   {activityStreamData.map((activity) => {
                     const IconComponent = ({
                       'User': User,
@@ -2335,8 +2335,8 @@ export default function AdminUsersPage() {
                     } as any)[activity.icon] || ActivityIcon;
                     
                     return (
-                      <div key={activity.id} className={`p-4 hover:bg-gray-50 transition-colors ${
-                        activity.isNew ? 'bg-blue-50 border-l-4 border-l-blue-500' : ''
+                      <div key={activity.id} className={`p-4 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors ${
+                        activity.isNew ? 'bg-blue-50 dark:bg-blue-900/20 border-l-4 border-l-blue-500' : ''
                       }`}>
                         <div className="flex items-start gap-4">
                           <div className={`w-8 h-8 rounded-full flex items-center justify-center ${activity.bgColor}`}>
@@ -2344,23 +2344,23 @@ export default function AdminUsersPage() {
                           </div>
                           
                           <div className="flex-1 min-w-0">
-                            <div className="flex items-center justify-between mb-1">
-                              <div className="flex items-center gap-2">
-                                <span className="text-sm font-medium text-gray-900">{activity.userName}</span>
-                                {activity.isNew && (
-                                  <span className="px-2 py-1 bg-blue-100 text-blue-700 text-xs font-medium rounded-full">
-                                    جديد
-                                  </span>
-                                )}
+                              <div className="flex items-center justify-between mb-1">
+                                <div className="flex items-center gap-2">
+                                  <span className="text-sm font-medium text-gray-900 dark:text-gray-100 transition-colors">{activity.userName}</span>
+                                  {activity.isNew && (
+                                    <span className="px-2 py-1 bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 text-xs font-medium rounded-full transition-colors">
+                                      جديد
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400 transition-colors">
+                                  <Clock className="w-3 h-3" />
+                                  <span>{activity.timestamp.toLocaleTimeString('ar', { 
+                                    hour: '2-digit', 
+                                    minute: '2-digit' 
+                                  })}</span>
+                                </div>
                               </div>
-                              <div className="flex items-center gap-2 text-xs text-gray-500">
-                                <Clock className="w-3 h-3" />
-                                <span>{activity.timestamp.toLocaleTimeString('ar', { 
-                                  hour: '2-digit', 
-                                  minute: '2-digit' 
-                                })}</span>
-                              </div>
-                            </div>
                             
                             <div className="flex items-center gap-2 mb-2">
                               <span className={`px-2 py-1 text-xs font-medium rounded-full ${
@@ -2374,21 +2374,21 @@ export default function AdminUsersPage() {
                               </span>
                             </div>
                             
-                            <p className="text-sm text-gray-600 mb-2">{activity.description}</p>
+                            <p className="text-sm text-gray-600 dark:text-gray-300 mb-2 transition-colors">{activity.description}</p>
                             
                             {/* Activity Metadata */}
                             {Object.keys(activity.metadata).length > 0 && (
-                              <div className="bg-gray-50 rounded-md p-2 mt-2">
+                              <div className="bg-gray-50 dark:bg-gray-700 rounded-md p-2 mt-2 transition-colors">
                                 <div className="grid grid-cols-2 gap-2 text-xs">
                                   {activity.type === 'login' && (
                                     <>
                                       <div>
-                                        <span className="font-medium text-gray-600">الجهاز:</span>
-                                        <span className="ml-1">{activity.metadata.device === 'mobile' ? 'هاتف' : 'كمبيوتر'}</span>
+                                        <span className="font-medium text-gray-600 dark:text-gray-300 transition-colors">الجهاز:</span>
+                                        <span className="ml-1 dark:text-gray-200 transition-colors">{activity.metadata.device === 'mobile' ? 'هاتف' : 'كمبيوتر'}</span>
                                       </div>
                                       <div>
-                                        <span className="font-medium text-gray-600">الموقع:</span>
-                                        <span className="ml-1">{activity.metadata.location}</span>
+                                        <span className="font-medium text-gray-600 dark:text-gray-300 transition-colors">الموقع:</span>
+                                        <span className="ml-1 dark:text-gray-200 transition-colors">{activity.metadata.location}</span>
                                       </div>
                                     </>
                                   )}
@@ -2463,14 +2463,14 @@ export default function AdminUsersPage() {
               
               {/* Activity Stream Footer */}
               {activityStreamData.length > 0 && (
-                <div className="bg-gray-50 px-4 py-3 border-t border-gray-100">
+                <div className="bg-gray-50 dark:bg-gray-700 px-4 py-3 border-t border-gray-100 dark:border-gray-600 transition-colors">
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-gray-600">
+                    <span className="text-gray-600 dark:text-gray-300 transition-colors">
                       عرض {activityStreamData.length} من الأنشطة الحديثة
                     </span>
                     <div className="flex items-center gap-2">
                       {realTimeActivityEnabled && (
-                        <div className="flex items-center gap-1 text-green-600">
+                        <div className="flex items-center gap-1 text-green-600 dark:text-green-400 transition-colors">
                           <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
                           <span className="text-xs">التحديث التلقائي كل 5 ثوان</span>
                         </div>
@@ -2480,7 +2480,7 @@ export default function AdminUsersPage() {
                           // Navigate to full activity log page
                           window.open('/admin/activity-log', '_blank');
                         }}
-                        className="text-blue-600 hover:text-blue-800 text-xs font-medium"
+                        className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 text-xs font-medium transition-colors"
                       >
                         عرض سجل النشاط الكامل ←
                       </button>
@@ -3024,26 +3024,26 @@ export default function AdminUsersPage() {
 
         {/* Pagination */}
         {usersData && (
-          <div className="bg-white px-4 py-3 flex items-center justify-between border-t border-gray-200 sm:px-6">
+          <div className="bg-white dark:bg-gray-800 px-4 py-3 flex items-center justify-between border-t border-gray-200 dark:border-gray-600 sm:px-6 transition-colors duration-300">
             <div className="flex-1 flex justify-between sm:hidden">
               <button
                 onClick={() => setFilters({ ...filters, page: filters.page - 1 })}
                 disabled={filters.page <= 1}
-                className="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="relative inline-flex items-center px-4 py-2 border border-gray-300 dark:border-gray-500 text-sm font-medium rounded-md text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-300"
               >
                 السابق
               </button>
               <button
                 onClick={() => setFilters({ ...filters, page: filters.page + 1 })}
                 disabled={filters.page >= usersData.pagination.totalPages}
-                className="mr-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="mr-3 relative inline-flex items-center px-4 py-2 border border-gray-300 dark:border-gray-500 text-sm font-medium rounded-md text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-300"
               >
                 التالي
               </button>
             </div>
             <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
               <div>
-                <p className="text-sm text-gray-700">
+                <p className="text-sm text-gray-700 dark:text-gray-300 transition-colors">
                   عرض{' '}
                   <span className="font-medium">
                     {((filters.page - 1) * filters.limit) + 1}
@@ -3062,17 +3062,17 @@ export default function AdminUsersPage() {
                   <button
                     onClick={() => setFilters({ ...filters, page: filters.page - 1 })}
                     disabled={filters.page <= 1}
-                    className="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 dark:border-gray-500 bg-white dark:bg-gray-800 text-sm font-medium text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-300"
                   >
                     السابق
                   </button>
-                  <span className="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700">
+                  <span className="relative inline-flex items-center px-4 py-2 border border-gray-300 dark:border-gray-500 bg-white dark:bg-gray-800 text-sm font-medium text-gray-700 dark:text-gray-300 transition-colors duration-300">
                     {filters.page} من {usersData.pagination.totalPages}
                   </span>
                   <button
                     onClick={() => setFilters({ ...filters, page: filters.page + 1 })}
                     disabled={filters.page >= usersData.pagination.totalPages}
-                    className="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 dark:border-gray-500 bg-white dark:bg-gray-800 text-sm font-medium text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-300"
                   >
                     التالي
                   </button>

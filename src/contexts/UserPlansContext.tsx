@@ -46,130 +46,72 @@ export function UserPlansProvider({ children }: { children: React.ReactNode }) {
       setLoading(true);
       setError(null);
 
-      // Fetch user profile and dashboard stats data to get plan information
-      // Add timestamp to prevent caching issues after admin changes
+      // Use the unified credits API
       const timestamp = Date.now();
-      const [statsResponse, profileResponse] = await Promise.all([
-        fetch(`/api/dashboard/stats?t=${timestamp}`),
-        fetch(`/api/user/profile?t=${timestamp}`)
-      ]);
+      const response = await fetch(`/api/user/credits?t=${timestamp}`);
+      
+      if (!response.ok) {
+        throw new Error('Failed to fetch credits');
+      }
+      
+      const data = await response.json();
+      
+      if (!data.success) {
+        throw new Error(data.error || 'Unknown error');
+      }
 
-      let totalCredits = 0;
+      const creditsData = data.data;
       let creditPlanData: UserPlan | null = null;
       let monthlyPlanData: UserPlan | null = null;
 
-      // Get total credits from stats
-      if (statsResponse.ok) {
-        const statsData = await statsResponse.json();
-        if (statsData.success && statsData.stats) {
-          totalCredits = statsData.stats.currentCredits || 0;
-        }
-      }
-
-      // Get plan-specific data from user profile (support both plans simultaneously)
-      if (profileResponse.ok) {
-        const profileData = await profileResponse.json();
-        if (profileData.success && profileData.user) {
-          const user = profileData.user;
-
-          // If plan was removed (planType is NONE), user should have 0 credits
-          let manualCreditsOnly = 0;
-          
-          if (user.planType === 'NONE') {
-            // Plan was removed - user should have 0 credits regardless of what's in the database
-            manualCreditsOnly = 0;
-          } else {
-            // User still has an active plan, use actual credits
-            manualCreditsOnly = user.credits || 0;
-            
-            // For users with active plans, try to get manual credits separately
-            try {
-              const manualCreditsResponse = await fetch(`/api/user/manual-credits?t=${timestamp}`)
-              if (manualCreditsResponse.ok) {
-                const manualCreditsData = await manualCreditsResponse.json()
-                if (manualCreditsData.success) {
-                  manualCreditsOnly = manualCreditsData.data.manualCreditsOnly
-                }
-              }
-            } catch (error) {
-              console.warn('Could not fetch manual credits, using user.credits as fallback')
-            }
-          }
-
-          // Get all active subscriptions
-          const activeSubscriptions = Array.isArray(user.userSubscriptions)
-            ? user.userSubscriptions.filter((sub: any) => {
-                const notExpired = !sub.endDate || new Date(sub.endDate) >= new Date()
-                return sub.status === 'ACTIVE' && notExpired
-              })
-            : []
-          
-          // Determine which plan to show based on user's current plan type and active subscriptions
-          const activeSubscription = activeSubscriptions[0]
-          
-          if (activeSubscription && activeSubscription.plan) {
-            // User has an active subscription - show plan based on subscription type
-            if (activeSubscription.plan.type === 'CREDIT_BASED') {
-              creditPlanData = {
-                id: 'user_credit_subscription',
-                name: activeSubscription.plan.name || 'باقة النقاط',
-                type: 'CREDIT_BASED',
-                credits: activeSubscription.creditsTotal || 0,
-                creditsUsed: activeSubscription.creditsUsed || 0,
-                status: 'active',
-                currency: 'USD'
-              }
-            } else if (activeSubscription.plan.type === 'TIME_BASED') {
-              monthlyPlanData = {
-                id: 'user_monthly_subscription',
-                name: activeSubscription.plan.name || 'الاشتراك الشهري',
-                type: 'TIME_BASED',
-                credits: activeSubscription.creditsTotal || 0,
-                creditsUsed: activeSubscription.creditsUsed || 0,
-                endDate: activeSubscription.endDate || '2025-09-21T00:00:00.000Z',
-                status: 'active',
-                currency: 'USD',
-                price: activeSubscription.price || 0
-              }
-            }
-          } else if (manualCreditsOnly > 0) {
-            // User has no active subscription but has manual credits
-            creditPlanData = {
-              id: 'user_credit_balance',
-              name: 'باقة النقاط',
-              type: 'CREDIT_BASED',
-              credits: manualCreditsOnly,
-              creditsUsed: 0,
-              status: 'active',
-              currency: 'USD'
-            }
-          } else if (user.credits && user.credits > 0 && user.planType === 'NONE') {
-            // Special case: user has manual credits but planType is NONE
-            creditPlanData = {
-              id: 'user_manual_credits',
-              name: 'أرصدة يدوية',
-              type: 'CREDIT_BASED',
-              credits: user.credits,
-              creditsUsed: 0,
-              status: 'active',
-              currency: 'USD'
-            }
-          }
-        } else {
-          throw new Error('Invalid profile response format');
-        }
-      } else {
-        // Fallback - create credit plan with total credits from stats
-        console.warn('Profile API not available, using fallback plan creation');
+      // Show manual credits as main credit plan if user has them
+      if (creditsData.manualCredits > 0) {
         creditPlanData = {
-          id: 'user_credit_balance',
-          name: 'باقة النقاط',
+          id: 'user_manual_credits',
+          name: 'النقاط المتاحة',
           type: 'CREDIT_BASED',
-          credits: totalCredits || 64, // Fallback value
+          credits: creditsData.manualCredits,
           creditsUsed: 0,
-          status: (totalCredits || 64) > 0 ? 'active' : 'inactive',
+          status: 'active',
           currency: 'USD'
         };
+      }
+      
+      // Show credit-based subscription if active
+      if (creditsData.showCreditBasedSubscription && creditsData.subscriptionCredits > 0) {
+        const creditSubscription = creditsData.activeSubscriptions.find((sub: any) => sub.type === 'CREDIT_BASED');
+        if (creditSubscription) {
+          // If user has no manual credits, show subscription as main plan
+          if (!creditPlanData) {
+            creditPlanData = {
+              id: 'user_credit_subscription',
+              name: 'باقة النقاط',
+              type: 'CREDIT_BASED',
+              credits: creditSubscription.creditsTotal,
+              creditsUsed: creditSubscription.creditsUsed,
+              status: 'active',
+              currency: 'USD'
+            };
+          }
+        }
+      }
+      
+      // Show monthly subscription if active (should NOT show since we cancelled it)
+      if (creditsData.showMonthlyCredits && creditsData.monthlyCredits > 0) {
+        const monthlySubscription = creditsData.activeSubscriptions.find((sub: any) => sub.type === 'TIME_BASED');
+        if (monthlySubscription) {
+          monthlyPlanData = {
+            id: 'user_monthly_subscription',
+            name: 'الاشتراك الشهري',
+            type: 'TIME_BASED',
+            credits: monthlySubscription.creditsTotal,
+            creditsUsed: monthlySubscription.creditsUsed,
+            endDate: monthlySubscription.endDate,
+            status: 'active',
+            currency: 'USD',
+            price: 0
+          };
+        }
       }
 
       setCreditPlan(creditPlanData);
@@ -179,28 +121,9 @@ export function UserPlansProvider({ children }: { children: React.ReactNode }) {
       console.error('Error fetching user plans:', error);
       setError(error instanceof Error ? error.message : 'Unknown error');
       
-      // Set fallback values in case of error - matching previous hardcoded values for consistency
-      setCreditPlan({
-        id: 'user_credit_balance',
-        name: 'باقة النقاط',
-        type: 'CREDIT_BASED',
-        credits: 9,
-        creditsUsed: 0,
-        status: 'active',
-        currency: 'USD'
-      });
-      
-      setMonthlyPlan({
-        id: 'user_monthly_subscription',
-        name: 'الاشتراك الشهري',
-        type: 'TIME_BASED',
-        credits: 100,
-        creditsUsed: 0,
-        endDate: '2025-09-21T00:00:00.000Z',
-        status: 'active',
-        currency: 'USD',
-        price: 0
-      });
+      // In case of error, don't show any plans
+      setCreditPlan(null);
+      setMonthlyPlan(null);
     } finally {
       setLoading(false);
     }
