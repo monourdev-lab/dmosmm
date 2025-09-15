@@ -64,8 +64,34 @@ export function UserPlansProvider({ children }: { children: React.ReactNode }) {
       let creditPlanData: UserPlan | null = null;
       let monthlyPlanData: UserPlan | null = null;
 
-      // Show manual credits as main credit plan if user has them
-      if (creditsData.manualCredits > 0) {
+      // Debug logging
+      console.log('[UserPlansContext] API Response:', {
+        success: data.success,
+        totalCreditBalance: creditsData.totalCreditBalance,
+        manualCredits: creditsData.manualCredits,
+        subscriptionCredits: creditsData.subscriptionCredits,
+        monthlyCredits: creditsData.monthlyCredits,
+        hasActiveMonthly: creditsData.hasActiveMonthly,
+        hasActiveCreditBased: creditsData.hasActiveCreditBased,
+        activeSubscriptions: creditsData.activeSubscriptions
+      });
+      
+      // Find the best credit-based plan to display
+      if (creditsData.hasActiveCreditBased && creditsData.subscriptionCredits > 0) {
+        const creditSub = creditsData.activeSubscriptions.find((sub: any) => sub.type === 'CREDIT_BASED' && sub.creditsRemaining > 0);
+        if (creditSub) {
+          creditPlanData = {
+            id: creditSub.id,
+            name: creditSub.planName || 'باقة النقاط',
+            type: 'CREDIT_BASED',
+            credits: creditSub.creditsTotal,
+            creditsUsed: creditSub.creditsUsed,
+            status: 'active',
+            currency: 'USD'
+          };
+        }
+      } else if (creditsData.manualCredits > 0) {
+        // Show manual credits as fallback if no active credit subscription
         creditPlanData = {
           id: 'user_manual_credits',
           name: 'النقاط المتاحة',
@@ -77,36 +103,17 @@ export function UserPlansProvider({ children }: { children: React.ReactNode }) {
         };
       }
       
-      // Show credit-based subscription if active
-      if (creditsData.showCreditBasedSubscription && creditsData.subscriptionCredits > 0) {
-        const creditSubscription = creditsData.activeSubscriptions.find((sub: any) => sub.type === 'CREDIT_BASED');
-        if (creditSubscription) {
-          // If user has no manual credits, show subscription as main plan
-          if (!creditPlanData) {
-            creditPlanData = {
-              id: 'user_credit_subscription',
-              name: 'باقة النقاط',
-              type: 'CREDIT_BASED',
-              credits: creditSubscription.creditsTotal,
-              creditsUsed: creditSubscription.creditsUsed,
-              status: 'active',
-              currency: 'USD'
-            };
-          }
-        }
-      }
-      
-      // Show monthly subscription if active (should NOT show since we cancelled it)
-      if (creditsData.showMonthlyCredits && creditsData.monthlyCredits > 0) {
-        const monthlySubscription = creditsData.activeSubscriptions.find((sub: any) => sub.type === 'TIME_BASED');
-        if (monthlySubscription) {
+      // Find the best monthly plan to display
+      if (creditsData.hasActiveMonthly && creditsData.monthlyCredits > 0) {
+        const monthlySub = creditsData.activeSubscriptions.find((sub: any) => sub.type === 'TIME_BASED' && sub.creditsRemaining > 0);
+        if (monthlySub) {
           monthlyPlanData = {
-            id: 'user_monthly_subscription',
-            name: 'الاشتراك الشهري',
+            id: monthlySub.id,
+            name: monthlySub.planName || 'الباقة الشهرية',
             type: 'TIME_BASED',
-            credits: monthlySubscription.creditsTotal,
-            creditsUsed: monthlySubscription.creditsUsed,
-            endDate: monthlySubscription.endDate,
+            credits: monthlySub.creditsTotal,
+            creditsUsed: monthlySub.creditsUsed,
+            endDate: monthlySub.endDate,
             status: 'active',
             currency: 'USD',
             price: 0

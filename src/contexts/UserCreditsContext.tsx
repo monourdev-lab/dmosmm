@@ -51,8 +51,22 @@ export function UserCreditsProvider({ children }: { children: React.ReactNode })
       
       const creditsData = data.data
       
-      // Set main credits (manual credits are the primary display)
-      setCredits(creditsData.totalCredits || 0)
+      // Debug logging
+      console.log('[UserCreditsContext] API Response:', {
+        success: data.success,
+        totalCreditBalance: creditsData.totalCreditBalance,
+        manualCredits: creditsData.manualCredits,
+        subscriptionCredits: creditsData.subscriptionCredits,
+        monthlyCredits: creditsData.monthlyCredits,
+        hasActiveMonthly: creditsData.hasActiveMonthly,
+        hasActiveCreditBased: creditsData.hasActiveCreditBased,
+        activeSubscriptions: creditsData.activeSubscriptions
+      });
+      
+      // Use the new totalCreditBalance which is explicit and only includes manual + credit subscriptions
+      const headerCredits = creditsData.totalCreditBalance || 0;
+      console.log('[UserCreditsContext] Setting header credits to:', headerCredits);
+      setCredits(headerCredits)
       
       // For backward compatibility, set credit plan credits
       setCreditPlanCredits(creditsData.subscriptionCredits || 0)

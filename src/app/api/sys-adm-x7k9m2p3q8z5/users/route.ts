@@ -117,6 +117,26 @@ export async function GET(request: NextRequest) {
           }
         },
         
+        // Include active subscriptions
+        userSubscriptions: {
+          where: {
+            status: 'ACTIVE'
+          },
+          select: {
+            id: true,
+            type: true,
+            status: true,
+            creditsTotal: true,
+            creditsUsed: true,
+            startDate: true,
+            endDate: true,
+            createdAt: true
+          },
+          orderBy: {
+            createdAt: 'desc'
+          }
+        },
+        
         _count: {
           select: {
             downloads: true,

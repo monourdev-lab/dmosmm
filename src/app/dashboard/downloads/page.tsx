@@ -37,6 +37,9 @@ import {
   RefreshCw,
   History,
   Shield,
+  CreditCard,
+  Calendar,
+  Crown,
 } from 'lucide-react';
 import {
   parseStockUrl,
@@ -75,7 +78,67 @@ export default function DownloadsPage() {
     loading: creditsLoading,
     error: creditsError,
   } = useUserCredits();
+  
+  // State for available user plans and selected plan
+  const [availableCredits, setAvailableCredits] = useState<{
+    manualCredits: number;
+    activeSubscriptions: Array<{
+      id: string;
+      type: 'TIME_BASED' | 'CREDIT_BASED';
+      creditsTotal: number;
+      creditsUsed: number;
+      creditsRemaining: number;
+      planName: string;
+      endDate: string | null;
+    }>;
+  }>({ manualCredits: 0, activeSubscriptions: [] });
+  const [selectedPlanSource, setSelectedPlanSource] = useState<'manual' | string>('manual'); // 'manual' or subscription ID
+  const [userHasManuallySelectedPlan, setUserHasManuallySelectedPlan] = useState(false); // Track if user manually selected a plan
 
+  // Fetch detailed credit information
+  const fetchDetailedCredits = async () => {
+    if (!session?.user) return;
+    
+    try {
+      const response = await fetch('/api/user/credits');
+      if (response.ok) {
+        const data = await response.json();
+        if (data.success) {
+          setAvailableCredits({
+            manualCredits: data.data.manualCredits || 0,
+            activeSubscriptions: data.data.activeSubscriptions || []
+          });
+          
+          // Auto-select the best available plan source only if user hasn't manually selected one
+          if (!userHasManuallySelectedPlan) {
+            console.log('🤖 Auto-selecting best plan source (user has not manually selected)');
+            if (data.data.activeSubscriptions?.length > 0) {
+              // Find the subscription with the most remaining credits
+              const bestSub = data.data.activeSubscriptions
+                .filter((sub: any) => sub.creditsRemaining > 0)
+                .sort((a: any, b: any) => b.creditsRemaining - a.creditsRemaining)[0];
+              
+              if (bestSub) {
+                console.log('🎯 Auto-selected subscription:', bestSub.planName, bestSub.id);
+                setSelectedPlanSource(bestSub.id);
+              } else if (data.data.manualCredits > 0) {
+                console.log('🎯 Auto-selected manual credits');
+                setSelectedPlanSource('manual');
+              }
+            } else if (data.data.manualCredits > 0) {
+              console.log('🎯 Auto-selected manual credits (no subscriptions available)');
+              setSelectedPlanSource('manual');
+            }
+          } else {
+            console.log('👤 User has manually selected plan, preserving choice:', selectedPlanSource);
+          }
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching detailed credits:', error);
+    }
+  };
+  
   // Debug logging for credit system
   useEffect(() => {
     console.log('🔍 Downloads page - Credit system state:', {
@@ -83,13 +146,24 @@ export default function DownloadsPage() {
       creditsLoading,
       creditsError,
       session: !!session,
+      availableCredits,
+      selectedPlanSource
     });
   }, [
     credits,
     creditsLoading,
     creditsError,
     session,
+    availableCredits,
+    selectedPlanSource
   ]);
+  
+  // Fetch detailed credits when session is available
+  useEffect(() => {
+    if (session?.user) {
+      fetchDetailedCredits();
+    }
+  }, [session]);
   const [urlsText, setUrlsText] = useState('');
   const [parsedUrls, setParsedUrls] = useState<ParsedUrl[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -169,7 +243,7 @@ export default function DownloadsPage() {
       setProviderSites(sitesData);
       setProviderSitesCount(Object.keys(sitesData).length);
       
-      console.log(`✅ Downloads Dashboard: Loaded ${Object.keys(sitesData).length} legitimate design sites only`);
+      console.log('✅ Downloads Dashboard: Loaded ' + Object.keys(sitesData).length + ' legitimate design sites only');
       
     } catch (error) {
       console.error('Error loading curated sites:', error);
@@ -215,18 +289,6 @@ export default function DownloadsPage() {
 
   // Use actual provider sites data instead of hardcoded data
   const supportedSites = providerSites || {};
-
-  if (status === 'loading') {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-primary-600"></div>
-      </div>
-    );
-  }
-
-  if (!session) {
-    return null;
-  }
 
   // Source icons mapping - same as files page
   const getSourceIcon = (source: string): string => {
@@ -338,6 +400,43 @@ export default function DownloadsPage() {
     return getSiteCredits(provider);
   };
 
+  if (status === 'loading') {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-primary-600"></div>
+      </div>
+    );
+  }
+
+  if (!session) {
+    return null;
+  }
+  
+  // Helper function to get available credits from selected plan source
+  const getAvailableCreditsFromSource = (): number => {
+    if (selectedPlanSource === 'manual') {
+      return availableCredits.manualCredits;
+    }
+    
+    const subscription = availableCredits.activeSubscriptions.find(sub => sub.id === selectedPlanSource);
+    return subscription ? subscription.creditsRemaining : 0;
+  };
+  
+  // Helper function to get plan source display name
+  const getPlanSourceDisplayName = (sourceId: string): string => {
+    if (sourceId === 'manual') {
+      return 'الأرصدة اليدوية (' + availableCredits.manualCredits + ' متاح)';
+    }
+    
+    const subscription = availableCredits.activeSubscriptions.find(sub => sub.id === sourceId);
+    if (subscription) {
+      const typeLabel = subscription.type === 'TIME_BASED' ? 'شهري' : 'اعتمادي';
+      return subscription.planName + ' - ' + typeLabel + ' (' + subscription.creditsRemaining + ' متاح)';
+    }
+    
+    return 'غير معروف';
+  };
+
   // Enhanced URL parsing with advanced features
   const handleAdvancedUrlsChange = (text: string, advancedParsed?: AdvancedParsedUrl[]) => {
     setUrlsText(text);
@@ -354,7 +453,13 @@ export default function DownloadsPage() {
         error: advanced.error,
         downloadLink: advanced.downloadLink
       }));
-      setParsedUrls(converted);
+      
+      // De-duplicate URLs based on URL string
+      const uniqueUrls = converted.filter((url, index, self) => 
+        index === self.findIndex(u => u.url === url.url)
+      );
+      
+      setParsedUrls(uniqueUrls);
     } else {
       // Fallback to original parsing for compatibility
       const parseUrlsFromText = (text: string): ParsedUrl[] => {
@@ -366,11 +471,17 @@ export default function DownloadsPage() {
           .filter((url) => url.length > 0)
           .slice(0, 50);
 
-        return urls.map((url) => ({
-          url,
-          ...parseStockUrl(url),
-          status: 'pending' as const,
-        }));
+        // De-duplicate URLs
+        const uniqueUrls = Array.from(new Set(urls));
+
+        return uniqueUrls.map((url) => {
+          const parsed = parseStockUrl(url);
+          return {
+            url,
+            ...parsed,
+            status: 'pending' as const,
+          };
+        });
       };
       
       const parsed = parseUrlsFromText(text);
@@ -458,7 +569,7 @@ export default function DownloadsPage() {
           params.append('url', urlData.url);
         }
         
-        const response = await fetch(`/api/stock/info?${params}`);
+        const response = await fetch('/api/stock/info?' + params);
         const info = response.ok ? await response.json() : { success: false, message: 'Failed to fetch stock info' };
         
         console.log('Stock info response:', info);
@@ -516,9 +627,11 @@ export default function DownloadsPage() {
       (u) => u.status === 'preview' && u.info
     );
 
-    // Check if user has enough credits
-    if (totalCost > (credits || 0)) {
-      alert('رصيد النقاط غير كافي لإتمام هذه التحميلات');
+    // Check if user has enough credits from selected plan source
+    const availableFromSource = getAvailableCreditsFromSource();
+    if (totalCost > availableFromSource) {
+      const message = 'رصيد النقاط غير كافي في المصدر المختار (' + getPlanSourceDisplayName(selectedPlanSource) + '). متاح: ' + availableFromSource + ', مطلوب: ' + totalCost;
+      alert(message);
       return;
     }
     
@@ -560,12 +673,13 @@ export default function DownloadsPage() {
             downloadHeaders['X-Captcha-Token'] = captchaToken;
           }
           
-          // Use the new downloadFile function that handles everything
+          // Use the new downloadFile function with selected plan source
           const downloadResponse = await downloadFile(
             urlData.url,
             urlData.site,
             urlData.id,
-            'credit' // Use unified credit system
+            selectedPlanSource === 'manual' ? 'credit' : 'monthly',
+            selectedPlanSource === 'manual' ? undefined : selectedPlanSource
           );
 
           if (downloadResponse.success && downloadResponse.data?.downloadUrl) {
@@ -580,8 +694,9 @@ export default function DownloadsPage() {
               return newUrls;
             });
 
-            // Refresh credits after successful download
+            // Refresh credits and detailed credit info after successful download
             refreshCredits();
+            fetchDetailedCredits();
           } else {
             // Handle download failure
             setParsedUrls((prevUrls) => {
@@ -665,7 +780,7 @@ export default function DownloadsPage() {
             </p>
           </div>
 
-<div className="mt-4 flex items-center space-x-2 space-x-reverse lg:mt-0">
+          <div className="mt-4 flex items-center space-x-2 space-x-reverse lg:mt-0">
             <div className="rounded-lg bg-primary-50 dark:bg-primary-900/20 px-3 py-2">
               <span className="text-sm text-primary-700 dark:text-primary-300">النقاط المتاحة: </span>
               <span className="font-bold text-primary-900 dark:text-primary-200">
@@ -718,9 +833,7 @@ export default function DownloadsPage() {
               <button className="rounded-full p-2 hover:bg-primary-100 dark:hover:bg-primary-900 transition-colors">
                 <ChevronRight 
                   size={20} 
-                  className={`transform transition-transform duration-300 text-accent-600 dark:text-gray-400 ${
-                    sitesExpanded ? 'rotate-90' : ''
-                  }`} 
+                  className={'transform transition-transform duration-300 text-accent-600 dark:text-gray-400 ' + (sitesExpanded ? 'rotate-90' : '')}
                 />
               </button>
             </div>
@@ -784,19 +897,11 @@ export default function DownloadsPage() {
 
                           return (
                             <div key={index} className="group flex-shrink-0">
-                              <div className={`relative w-32 cursor-pointer rounded-xl border border-transparent p-3 transition-all duration-300 ${
-                                isActive 
-                                  ? 'border-primary-200 dark:border-primary-700 bg-white dark:bg-gray-800 hover:border-primary-400 dark:hover:border-primary-500' 
-                                  : 'border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-gray-700 opacity-75'
-                              }`}>
+                              <div className={'relative w-32 cursor-pointer rounded-xl border border-transparent p-3 transition-all duration-300 ' + (isActive ? 'border-primary-200 dark:border-primary-700 bg-white dark:bg-gray-800 hover:border-primary-400 dark:hover:border-primary-500' : 'border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-gray-700 opacity-75')}>
                                 {/* Enhanced status indicator with glow effect */}
                                 <div className="absolute right-2 top-2">
                                   <div
-                                    className={`h-2 w-2 rounded-full transition-all duration-300 ${
-                                      isActive 
-                                        ? 'bg-green-400 shadow-lg shadow-green-400/50 animate-pulse' 
-                                        : 'bg-red-400 shadow-lg shadow-red-400/50'
-                                    }`}
+                                    className={'h-2 w-2 rounded-full transition-all duration-300 ' + (isActive ? 'bg-green-400 shadow-lg shadow-green-400/50 animate-pulse' : 'bg-red-400 shadow-lg shadow-red-400/50')}
                                   ></div>
                                 </div>
 
@@ -817,7 +922,7 @@ export default function DownloadsPage() {
                                 <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-accent-50 to-accent-100 dark:from-gray-600 dark:to-gray-700 shadow-md transition-all duration-300 group-hover:scale-110 group-hover:shadow-lg">
                                   {isEmojiIcon(getSourceIcon(siteName)) ? (
                                     <div
-                                      className={`h-full w-full ${getSiteColor(siteName)} flex items-center justify-center rounded-xl text-xl text-white shadow-inner`}
+                                      className={'h-full w-full ' + getSiteColor(siteName) + ' flex items-center justify-center rounded-xl text-xl text-white shadow-inner'}
                                     >
                                       {getSourceIcon(siteName)}
                                     </div>
@@ -835,7 +940,7 @@ export default function DownloadsPage() {
                                           !parent.querySelector('.fallback-emoji')
                                         ) {
                                           const fallback = document.createElement('div');
-                                          fallback.className = `fallback-emoji w-full h-full ${getSiteColor(siteName)} rounded-xl flex items-center justify-center text-white text-xl shadow-inner`;
+                                          fallback.className = 'fallback-emoji w-full h-full ' + getSiteColor(siteName) + ' rounded-xl flex items-center justify-center text-white text-xl shadow-inner';
                                           fallback.textContent = '🖼️';
                                           parent.appendChild(fallback);
                                         }
@@ -856,17 +961,7 @@ export default function DownloadsPage() {
 
                                 {/* Enhanced Price with gradient and animation */}
                                 <div className="text-center">
-                                  <div className={`inline-flex items-center space-x-1 space-x-reverse rounded-full px-2 py-1 text-xs font-bold shadow-sm transition-all duration-300 group-hover:shadow-md ${
-                                    !isActive
-                                      ? 'bg-gray-400 text-gray-200 dark:bg-gray-600 dark:text-gray-400'
-                                      : cost <= 2 
-                                      ? 'bg-gradient-to-r from-green-500 to-green-600 group-hover:from-green-600 group-hover:to-green-700 text-white' 
-                                      : cost <= 5 
-                                      ? 'bg-gradient-to-r from-blue-500 to-blue-600 group-hover:from-blue-600 group-hover:to-blue-700 text-white'
-                                      : cost <= 10
-                                      ? 'bg-gradient-to-r from-orange-500 to-orange-600 group-hover:from-orange-600 group-hover:to-orange-700 text-white'
-                                      : 'bg-gradient-to-r from-red-500 to-red-600 group-hover:from-red-600 group-hover:to-red-700 text-white'
-                                  }`}>
+                                  <div className={'inline-flex items-center space-x-1 space-x-reverse rounded-full px-2 py-1 text-xs font-bold shadow-sm transition-all duration-300 group-hover:shadow-md ' + (!isActive ? 'bg-gray-400 text-gray-200 dark:bg-gray-600 dark:text-gray-400' : cost <= 2 ? 'bg-gradient-to-r from-green-500 to-green-600 group-hover:from-green-600 group-hover:to-green-700 text-white' : cost <= 5 ? 'bg-gradient-to-r from-blue-500 to-blue-600 group-hover:from-blue-600 group-hover:to-blue-700 text-white' : cost <= 10 ? 'bg-gradient-to-r from-orange-500 to-orange-600 group-hover:from-orange-600 group-hover:to-orange-700 text-white' : 'bg-gradient-to-r from-red-500 to-red-600 group-hover:from-red-600 group-hover:to-red-700 text-white')}>
                                     <Zap size={12} className={!isActive ? '' : 'animate-pulse'} />
                                     <span>{cost} نقطة</span>
                                   </div>
@@ -948,7 +1043,156 @@ export default function DownloadsPage() {
           )}
         </div>
 
-        {/* Plan Selector removed - unified credit system now */}
+        {/* Plan Source Selector */}
+        {(availableCredits.manualCredits > 0 || availableCredits.activeSubscriptions.length > 0) && (
+          <div className="rounded-xl border border-accent-200 dark:border-gray-700 bg-gradient-to-br from-white to-gray-50 dark:from-gray-800 dark:to-gray-900 p-4 shadow-md transition-all duration-300">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center space-x-3 space-x-reverse">
+                <div className="rounded-lg bg-purple-100 dark:bg-purple-900 p-2">
+                  <CreditCard className="h-5 w-5 text-purple-600 dark:text-purple-400" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-accent-900 dark:text-gray-100">
+                    اختر مصدر النقاط للتحميل
+                  </h3>
+                  <p className="text-sm text-accent-600 dark:text-gray-400">
+                    حدد الاشتراك أو الرصيد الذي تريد استخدامه
+                  </p>
+                </div>
+              </div>
+              
+              <div className="text-sm text-accent-600 dark:text-gray-400">
+                متاح الآن: <span className="font-bold text-purple-600 dark:text-purple-400">{getAvailableCreditsFromSource()}</span>
+              </div>
+            </div>
+            
+            <div className="space-y-2">
+              {/* Manual Credits Option */}
+              {availableCredits.manualCredits > 0 && (
+                <label className={'flex items-center p-3 rounded-lg border-2 cursor-pointer transition-all duration-200 ' + (selectedPlanSource === 'manual' ? 'border-purple-500 bg-purple-50 dark:bg-purple-900/20 dark:border-purple-400' : 'border-gray-200 dark:border-gray-600 hover:border-purple-300 dark:hover:border-purple-500')}>
+                  <input
+                    type="radio"
+                    name="planSource"
+                    value="manual"
+                    checked={selectedPlanSource === 'manual'}
+                    onChange={(e) => {
+                      console.log('👤 User manually selected plan source:', e.target.value);
+                      setSelectedPlanSource(e.target.value);
+                      setUserHasManuallySelectedPlan(true);
+                    }}
+                    className="text-purple-600 focus:ring-purple-500"
+                  />
+                  <div className="mr-3 flex-1">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center space-x-2 space-x-reverse">
+                        <Zap className="w-4 h-4 text-amber-500" />
+                        <span className="font-medium text-gray-900 dark:text-gray-100">الأرصدة اليدوية</span>
+                        <span className="text-xs bg-amber-100 text-amber-700 px-2 py-1 rounded-full dark:bg-amber-900/30 dark:text-amber-400">
+                          دائم
+                        </span>
+                      </div>
+                      <div className="text-lg font-bold text-amber-600 dark:text-amber-400">
+                        {availableCredits.manualCredits.toLocaleString()}
+                      </div>
+                    </div>
+                    <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                      أرصدة يدوية مضافة من المدير أو عمليات الشراء المباشرة
+                    </p>
+                  </div>
+                </label>
+              )}
+              
+              {/* Subscription Options */}
+              {availableCredits.activeSubscriptions.map((subscription) => {
+                const isSelected = selectedPlanSource === subscription.id;
+                const isTimeBase = subscription.type === 'TIME_BASED';
+                const hasCredits = subscription.creditsRemaining > 0;
+                
+                return (
+                  <label 
+                    key={subscription.id} 
+                    className={'flex items-center p-3 rounded-lg border-2 cursor-pointer transition-all duration-200 ' + (!hasCredits ? 'opacity-50 cursor-not-allowed border-gray-200 dark:border-gray-600' : isSelected ? 'border-purple-500 bg-purple-50 dark:bg-purple-900/20 dark:border-purple-400' : 'border-gray-200 dark:border-gray-600 hover:border-purple-300 dark:hover:border-purple-500')}
+                  >
+                    <input
+                      type="radio"
+                      name="planSource"
+                      value={subscription.id}
+                      checked={isSelected}
+                      onChange={(e) => {
+                        console.log('👤 User manually selected subscription:', e.target.value);
+                        setSelectedPlanSource(e.target.value);
+                        setUserHasManuallySelectedPlan(true);
+                      }}
+                      disabled={!hasCredits}
+                      className="text-purple-600 focus:ring-purple-500 disabled:opacity-50"
+                    />
+                    <div className="mr-3 flex-1">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-2 space-x-reverse">
+                          {isTimeBase ? (
+                            <Calendar className="w-4 h-4 text-blue-500" />
+                          ) : (
+                            <Crown className="w-4 h-4 text-emerald-500" />
+                          )}
+                          <span className="font-medium text-gray-900 dark:text-gray-100">
+                            {subscription.planName}
+                          </span>
+                          <span className={'text-xs px-2 py-1 rounded-full ' + (isTimeBase ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400')}>
+                            {isTimeBase ? 'شهري' : 'اعتمادي'}
+                          </span>
+                          {!hasCredits && (
+                            <span className="text-xs bg-red-100 text-red-700 px-2 py-1 rounded-full dark:bg-red-900/30 dark:text-red-400">
+                              منتهي
+                            </span>
+                          )}
+                        </div>
+                        <div className={'text-lg font-bold ' + (hasCredits ? isTimeBase ? 'text-blue-600 dark:text-blue-400' : 'text-emerald-600 dark:text-emerald-400' : 'text-gray-400 dark:text-gray-500')}>
+                          {subscription.creditsRemaining.toLocaleString()}
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between mt-1">
+                        <p className="text-sm text-gray-500 dark:text-gray-400">
+                          المستخدم: {(subscription.creditsUsed || 0).toLocaleString()} من {subscription.creditsTotal.toLocaleString()}
+                        </p>
+                        {subscription.endDate && isTimeBase && (
+                          <p className="text-xs text-gray-400 dark:text-gray-500">
+                            ينتهي: {new Date(subscription.endDate).toLocaleDateString('ar-SA')}
+                          </p>
+                        )}
+                      </div>
+                      
+                      {/* Progress bar for subscription usage */}
+                      <div className="mt-2">
+                        <div className="w-full bg-gray-200 rounded-full h-1.5 dark:bg-gray-700">
+                          <div 
+                            className={'h-1.5 rounded-full transition-all duration-300 ' + (isTimeBase ? 'bg-gradient-to-r from-blue-400 to-blue-600' : 'bg-gradient-to-r from-emerald-400 to-emerald-600')}
+                            style={{ 
+                              width: Math.min(100, ((subscription.creditsUsed || 0) / subscription.creditsTotal) * 100) + '%'
+                            }}
+                          ></div>
+                        </div>
+                      </div>
+                    </div>
+                  </label>
+                );
+              })}
+              
+              {/* No available credits message */}
+              {availableCredits.manualCredits === 0 && 
+               availableCredits.activeSubscriptions.every(sub => sub.creditsRemaining === 0) && (
+                <div className="text-center p-6 bg-red-50 dark:bg-red-900/20 rounded-lg border border-red-200 dark:border-red-800">
+                  <AlertCircle className="w-8 h-8 text-red-500 mx-auto mb-2" />
+                  <h4 className="font-medium text-red-800 dark:text-red-400 mb-1">
+                    لا توجد أرصدة متاحة
+                  </h4>
+                  <p className="text-sm text-red-600 dark:text-red-300">
+                    يرجى شراء اعتمادات أو تجديد الاشتراك لبدء التحميل
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Advanced URL Input Section with All Enhanced Features */}
         <div className="rounded-xl border border-accent-200 dark:border-gray-700 bg-gradient-to-br from-white to-gray-50 dark:from-gray-800 dark:to-gray-900 p-6 shadow-lg transition-all duration-300">
@@ -1326,7 +1570,13 @@ export default function DownloadsPage() {
                                   });
                                   
                                   try {
-                                    const downloadResponse = await downloadFile(urlData.url, urlData.site, urlData.id, 'credit');
+                                    const downloadResponse = await downloadFile(
+                                      urlData.url, 
+                                      urlData.site, 
+                                      urlData.id, 
+                                      selectedPlanSource === 'manual' ? 'credit' : 'monthly',
+                                      selectedPlanSource === 'manual' ? undefined : selectedPlanSource
+                                    );
                                     
                                     setParsedUrls(prev => {
                                       const newUrls = [...prev];
@@ -1340,6 +1590,7 @@ export default function DownloadsPage() {
                                             error: undefined
                                           };
                                           refreshCredits();
+                                          fetchDetailedCredits();
                                         } else {
                                           newUrls[targetIndex] = {
                                             ...newUrls[targetIndex],
@@ -1546,20 +1797,65 @@ export default function DownloadsPage() {
                       </div>
                       <div>
                         <div className={`text-lg font-bold ${
-                          totalCost <= (credits || 0) ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'
+                          totalCost <= getAvailableCreditsFromSource() ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'
                         }`}>
-                          {(credits || 0) - totalCost}
+                          {getAvailableCreditsFromSource() - totalCost}
                         </div>
-                        <div className="text-xs text-gray-600 dark:text-gray-400">رصيد النقاط</div>
+                        <div className="text-xs text-gray-600 dark:text-gray-400">رصيد المصدر المختار</div>
                       </div>
                     </div>
                     
-                    {totalCost > (credits || 0) && (
-                      <div className="mt-3 flex items-center gap-2 rounded-lg bg-red-100 p-2 dark:bg-red-900/30">
-                        <AlertCircle className="h-4 w-4 text-red-500 flex-shrink-0" />
-                        <span className="text-xs text-red-600 dark:text-red-400">
-                          رصيد غير كافي - تحتاج إلى {totalCost - (credits || 0)} نقطة إضافية
-                        </span>
+                    {totalCost > getAvailableCreditsFromSource() && (
+                      <div className="mt-3 space-y-2">
+                        <div className="flex items-center gap-2 rounded-lg bg-red-100 p-2 dark:bg-red-900/30">
+                          <AlertCircle className="h-4 w-4 text-red-500 flex-shrink-0" />
+                          <span className="text-xs text-red-600 dark:text-red-400">
+                            رصيد غير كافي في {getPlanSourceDisplayName(selectedPlanSource)} - تحتاج إلى {totalCost - getAvailableCreditsFromSource()} نقطة إضافية
+                          </span>
+                        </div>
+                        
+                        {/* Show alternative sources if available */}
+                        {(() => {
+                          const alternativeSources = [];
+                          if (selectedPlanSource !== 'manual' && availableCredits.manualCredits >= totalCost) {
+                            alternativeSources.push({ id: 'manual', name: 'الأرصدة اليدوية (' + availableCredits.manualCredits + ' متاح)' });
+                          }
+                          availableCredits.activeSubscriptions.forEach(sub => {
+                            if (sub.id !== selectedPlanSource && sub.creditsRemaining >= totalCost) {
+                              const typeLabel = sub.type === 'TIME_BASED' ? 'شهري' : 'اعتمادي';
+                              alternativeSources.push({ 
+                                id: sub.id, 
+                                name: sub.planName + ' - ' + typeLabel + ' (' + sub.creditsRemaining + ' متاح)' 
+                              });
+                            }
+                          });
+                          
+                          if (alternativeSources.length > 0) {
+                            return (
+                              <div className="rounded-lg bg-blue-50 p-2 dark:bg-blue-900/30">
+                                <p className="text-xs text-blue-700 dark:text-blue-300 mb-1 font-medium">
+                                  💡 يمكنك استخدام مصدر آخر:
+                                </p>
+                                <div className="space-y-1">
+                                  {alternativeSources.map(source => (
+                                    <button
+                                      key={source.id}
+                                      onClick={() => {
+                                        console.log('👤 User manually switched to alternative plan:', source.id);
+                                        setSelectedPlanSource(source.id);
+                                        setUserHasManuallySelectedPlan(true);
+                                      }}
+                                      className="block w-full text-right text-xs text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 underline"
+                                    >
+                                      {source.name}
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                            );
+                          }
+                          return null;
+                        })()}
                       </div>
                     )}
                   </div>
@@ -1579,17 +1875,17 @@ export default function DownloadsPage() {
                   <button
                     onClick={confirmDownloads}
                     disabled={
-                      totalCost > (credits || 0) ||
+                      totalCost > getAvailableCreditsFromSource() ||
                       previewUrls.every((u) => u.status === 'error') ||
                       (securityAssessment?.requiresCaptcha && !captchaToken)
                     }
                     className={`flex items-center gap-2 rounded-lg px-6 py-2 text-sm font-medium text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-                      totalCost > (credits || 0)
+                      totalCost > getAvailableCreditsFromSource()
                         ? 'bg-red-500 hover:bg-red-600'
                         : 'bg-primary-600 hover:bg-secondary-900'
                     }`}
                   >
-                    {totalCost > (credits || 0) ? (
+                    {totalCost > getAvailableCreditsFromSource() ? (
                       <>
                         <AlertCircle size={16} />
                         رصيد غير كافي
@@ -1602,7 +1898,7 @@ export default function DownloadsPage() {
                     ) : (
                       <>
                         <Download size={16} />
-                        بدء التحميل ({previewUrls.filter((u) => u.status === 'preview').length} ملف)
+                        بدء التحميل من {getPlanSourceDisplayName(selectedPlanSource).split(' (')[0]} ({previewUrls.filter((u) => u.status === 'preview').length} ملف)
                       </>
                     )}
                   </button>

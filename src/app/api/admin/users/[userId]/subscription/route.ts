@@ -68,30 +68,31 @@ export async function POST(
       });
     }
 
-    // Cancel any existing active subscriptions first
-    await prisma.userSubscription.updateMany({
+    // Check if user already has any active subscriptions
+    const existingActiveSubscriptions = await prisma.userSubscription.findMany({
       where: {
         userId,
         status: 'ACTIVE'
-      },
-      data: {
-        status: 'CANCELLED',
-        updatedAt: new Date()
       }
     });
 
-    // Update user subscription - replace the plan instead of adding credits
-    await prisma.user.update({
-      where: { id: userId },
-      data: {
-        planType,
-        planId: plan.id,
-        planStartDate: startDate ? new Date(startDate) : new Date(),
-        planEndDate: planType === 'TIME_BASED' && endDate ? new Date(endDate) : null,
-        planCredits: parseInt(credits),
-        credits: parseInt(credits) // Replace credits with new plan credits, don't add to existing
-      }
-    });
+    // Only update the user's primary plan fields if this is their very first subscription
+    if (existingActiveSubscriptions.length === 0 && (!user.planType || user.planType === 'NONE')) {
+      // This is the user's first subscription - set as primary plan
+      await prisma.user.update({
+        where: { id: userId },
+        data: {
+          planType,
+          planId: plan.id,
+          planStartDate: startDate ? new Date(startDate) : new Date(),
+          planEndDate: planType === 'TIME_BASED' && endDate ? new Date(endDate) : null,
+          planCredits: parseInt(credits),
+          credits: parseInt(credits) // Set initial credits for first plan only
+        }
+      });
+    }
+    // If user already has subscriptions, don't update the user's main fields or credits
+    // Each subscription will track its own credits independently
 
     // Create user subscription record
     await prisma.userSubscription.create({
@@ -112,10 +113,10 @@ export async function POST(
     await prisma.creditTransaction.create({
       data: {
         userId,
-        amount: parseInt(credits) - user.credits, // Record the net change in credits
-        type: user.credits > 0 ? 'ADMIN_ADJUSTMENT' : 'EARNED',
+        amount: parseInt(credits), // Record the credits added by this plan
+        type: 'EARNED',
         description: user.credits > 0 
-          ? `Plan replaced: ${planName} (Previous: ${user.credits} credits)` 
+          ? `Additional plan assigned: ${planName} (+${parseInt(credits)} credits)` 
           : `New subscription assigned: ${planName}`,
         adminId: adminUser.id,
         reference: plan.id

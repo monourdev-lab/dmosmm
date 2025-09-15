@@ -244,8 +244,8 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                 <div className="bg-accent-100 dark:bg-gray-700 rounded-lg h-14 animate-pulse"></div>
               ) : (
                 <div className="space-y-3">
-                  {/* Credit Plan Summary */}
-                  {creditPlan && creditPlan.credits !== undefined && (
+                  {/* Credit Plan Summary - only show if has remaining credits */}
+                  {creditPlan && creditPlan.credits !== undefined && ((creditPlan.credits || 0) - (creditPlan.creditsUsed || 0)) > 0 && (
                     <div className="bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-900/20 dark:to-emerald-900/20 rounded-lg p-3 border border-green-200 dark:border-green-800">
                       <div className="flex items-center justify-between">
                         <div>
@@ -261,8 +261,8 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                     </div>
                   )}
                   
-                  {/* Monthly Plan Summary */}
-                  {monthlyPlan && monthlyPlan.credits !== undefined && (
+                  {/* Monthly Plan Summary - only show if has remaining credits */}
+                  {monthlyPlan && monthlyPlan.credits !== undefined && ((monthlyPlan.credits || 0) - (monthlyPlan.creditsUsed || 0)) > 0 && (
                     <div className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 rounded-lg p-3 border border-blue-200 dark:border-blue-800">
                       <div className="flex items-center justify-between">
                         <div>
@@ -278,7 +278,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                     </div>
                   )}
                   
-                  {/* No Plans - Show credits if available */}
+                  {/* No Plans - Show credits if available or billing link */}
                   {!creditPlan && !monthlyPlan && (
                     <div className="space-y-2">
                       {credits && credits > 0 && (
@@ -300,7 +300,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                         href="/dashboard/billing"
                         className="block p-3 text-center bg-gradient-to-r from-primary-50 to-primary-100 dark:from-primary-900/20 dark:to-primary-800/20 rounded-lg border border-primary-200 dark:border-primary-700 hover:border-primary-300 dark:hover:border-primary-600 transition-colors"
                       >
-                        <div className="text-xs text-primary-700 dark:text-primary-300">{credits && credits > 0 ? 'اشترك في باقة' : 'لا توجد باقات'}</div>
+                        <div className="text-xs text-primary-700 dark:text-primary-300">لا توجد باقات</div>
                         <div className="text-sm font-medium text-primary-600 dark:text-primary-400">عرض الباقات</div>
                       </Link>
                     </div>

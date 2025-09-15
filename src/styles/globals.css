@@ -389,3 +389,33 @@ body {
 .dark .animate-square-pattern {
   opacity: 0.03;
 }
+
+/* Hide any badge or counter showing just "0" */
+/* Target common badge patterns that might show 0 */
+.absolute.rounded-full:has-text("0") {
+  display: none !important;
+}
+
+/* Target specific badge positions */
+span.absolute.-top-1.-right-1:has-text("0"),
+[class*="absolute"][class*="-top-"][class*="-right-"]:has-text("0") {
+  display: none !important;
+}
+
+/* Alternative approach using content matching */
+.absolute.rounded-full:empty::before,
+.notification-badge:empty::before {
+  display: none !important;
+}
+
+/* Hide any element with just "0" text content in badge positions */
+.absolute.rounded-full:only-child:has-text("0"),
+.badge:only-child:has-text("0") {
+  visibility: hidden !important;
+  opacity: 0 !important;
+}
+
+/* Fallback for any hardcoded 0 in common badge classes */
+.text-xs.font-bold.text-white:has-text("0") {
+  display: none !important;
+}

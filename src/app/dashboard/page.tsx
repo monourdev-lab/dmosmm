@@ -135,36 +135,36 @@ export default function DashboardPage() {
     return null;
   }
 
-  // Build stats array from real data
+  // Build stats array from real data - only show stats with non-zero values
   const stats = userStats ? [
-    {
+    ...(userStats.totalDownloads > 0 ? [{
       title: 'إجمالي التحميلات',
       value: userStats.totalDownloads.toString(),
       change: '',
       icon: Download,
       color: 'bg-blue-500'
-    },
-    {
+    }] : []),
+    ...(userStats.earnedCredits > 0 ? [{
       title: 'النقاط المكتسبة',
       value: userStats.earnedCredits.toLocaleString(),
       change: '',
       icon: Star,
       color: 'bg-green-500'
-    },
-    {
+    }] : []),
+    ...(userStats.savedFiles > 0 ? [{
       title: 'الملفات المحفوظة',
       value: userStats.savedFiles.toString(),
       change: '',
       icon: TrendingUp,
       color: 'bg-purple-500'
-    },
-    {
+    }] : []),
+    ...(userStats.lastActivity && userStats.lastActivity !== 'لم يتم تسجيل أي نشاط' ? [{
       title: 'آخر نشاط',
       value: userStats.lastActivity,
       change: '',
       icon: Clock,
       color: 'bg-orange-500'
-    }
+    }] : [])
   ] : [];
 
   // Get current credits from userStats or show loading
@@ -208,10 +208,12 @@ export default function DashboardPage() {
                 أهلاً بعودتك إلى دكان مصمم. إليك ملخص نشاطك اليوم.
               </p>
             </div>
-            <div className="text-left">
-              <div className="text-3xl font-bold">{(credits || 0).toLocaleString()}</div>
-              <div className="text-primary-200 text-sm">النقاط المتاحة</div>
-            </div>
+            {credits && credits > 0 && (
+              <div className="text-left">
+                <div className="text-3xl font-bold">{credits.toLocaleString()}</div>
+                <div className="text-primary-200 text-sm">النقاط المتاحة</div>
+              </div>
+            )}
           </div>
         </div>
 

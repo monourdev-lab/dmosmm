@@ -75,6 +75,8 @@ export default function AdminUsersPage() {
   const [showSubscriptionModal, setShowSubscriptionModal] = useState(false);
   const [creditAmount, setCreditAmount] = useState('');
   const [creditDescription, setCreditDescription] = useState('');
+  const [selectedPlanType, setSelectedPlanType] = useState<'credit' | 'monthly' | 'subscription'>('credit');
+  const [selectedSubscriptionId, setSelectedSubscriptionId] = useState('');
   const [newStatus, setNewStatus] = useState<'ACTIVE' | 'SUSPENDED' | 'BANNED'>('ACTIVE');
   const [statusReason, setStatusReason] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
@@ -98,6 +100,8 @@ export default function AdminUsersPage() {
   });
   const [bulkCreditAmount, setBulkCreditAmount] = useState('');
   const [bulkCreditDescription, setBulkCreditDescription] = useState('');
+  const [bulkCreditPlanType, setBulkCreditPlanType] = useState<'credit' | 'monthly' | 'subscription'>('credit');
+  const [bulkCreditSubscriptionId, setBulkCreditSubscriptionId] = useState('');
   const [bulkStatus, setBulkStatus] = useState<'ACTIVE' | 'SUSPENDED' | 'BANNED'>('ACTIVE');
   const [bulkStatusReason, setBulkStatusReason] = useState('');
   
@@ -152,6 +156,8 @@ export default function AdminUsersPage() {
   const [showPlanManagementModal, setShowPlanManagementModal] = useState(false);
   const [planAction, setPlanAction] = useState<'suspend' | 'remove' | 'activate'>('suspend');
   const [planActionReason, setPlanActionReason] = useState('');
+  const [planTargetType, setPlanTargetType] = useState<'all' | 'manual' | 'subscription'>('all');
+  const [planTargetSubscriptionId, setPlanTargetSubscriptionId] = useState('');
 
   // Advanced UI states
   const [showColumnSelector, setShowColumnSelector] = useState(false);
@@ -226,7 +232,7 @@ export default function AdminUsersPage() {
       const token = localStorage.getItem('adminToken');
       if (!token) return;
 
-      const response = await fetch('/api/admin/plans', {
+      const response = await fetch('/api/sys-adm-x7k9m2p3q8z5/plans', {
         headers: { 'Authorization': `Bearer ${token}` }
       });
 
@@ -259,7 +265,7 @@ export default function AdminUsersPage() {
         sortOrder: filters.sortOrder,
       });
 
-      const response = await fetch(`/api/admin/users?${queryParams}`, {
+      const response = await fetch(`/api/sys-adm-x7k9m2p3q8z5/users?${queryParams}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
 
@@ -286,7 +292,7 @@ export default function AdminUsersPage() {
     setIsCreatingUser(true);
     try {
       const token = localStorage.getItem('adminToken');
-      const response = await fetch('/api/admin/users', {
+      const response = await fetch('/api/sys-adm-x7k9m2p3q8z5/users', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -334,7 +340,7 @@ export default function AdminUsersPage() {
     setActionLoading(true);
     try {
       const token = localStorage.getItem('adminToken');
-      const response = await fetch(`/api/admin/users/${selectedUser.id}/role`, {
+      const response = await fetch(`/api/sys-adm-x7k9m2p3q8z5/users/${selectedUser.id}/role`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -385,7 +391,7 @@ export default function AdminUsersPage() {
         return;
       }
       
-      const response = await fetch(`/api/admin/users/${selectedUser.id}/credits`, {
+      const response = await fetch(`/api/sys-adm-x7k9m2p3q8z5/users/${selectedUser.id}/credits`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -393,7 +399,10 @@ export default function AdminUsersPage() {
         },
         body: JSON.stringify({
           amount: amount,
-          description: creditDescription
+          description: creditDescription,
+          ...(selectedPlanType === 'monthly' ? { planType: 'monthly' } : {}),
+          ...(selectedPlanType === 'subscription' ? { subscriptionId: selectedSubscriptionId } : {}),
+          ...(selectedPlanType === 'credit' ? { planType: 'credit' } : {})
         })
       });
 
@@ -425,7 +434,7 @@ export default function AdminUsersPage() {
     setActionLoading(true);
     try {
       const token = localStorage.getItem('adminToken');
-      const response = await fetch(`/api/admin/users/${selectedUser.id}/status`, {
+      const response = await fetch(`/api/sys-adm-x7k9m2p3q8z5/users/${selectedUser.id}/status`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -464,7 +473,7 @@ export default function AdminUsersPage() {
     setActionLoading(true);
     try {
       const token = localStorage.getItem('adminToken');
-      const response = await fetch(`/api/admin/users/${selectedUser.id}/subscription`, {
+      const response = await fetch(`/api/sys-adm-x7k9m2p3q8z5/users/${selectedUser.id}/subscription`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -511,7 +520,7 @@ export default function AdminUsersPage() {
     setActionLoading(true);
     try {
       const token = localStorage.getItem('adminToken');
-      const response = await fetch(`/api/admin/users/${selectedUser.id}/plan`, {
+      const response = await fetch(`/api/sys-adm-x7k9m2p3q8z5/users/${selectedUser.id}/plan`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -561,7 +570,7 @@ export default function AdminUsersPage() {
         limit: activityFilters.limit.toString()
       });
 
-      const response = await fetch(`/api/admin/users/${userId}/activity?${queryParams}`, {
+      const response = await fetch(`/api/sys-adm-x7k9m2p3q8z5/users/${userId}/activity?${queryParams}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
 
@@ -616,7 +625,7 @@ export default function AdminUsersPage() {
     try {
       const token = localStorage.getItem('adminToken');
       const promises = Array.from(selectedUsers).map(userId =>
-        fetch(`/api/admin/users/${userId}/credits`, {
+        fetch(`/api/sys-adm-x7k9m2p3q8z5/users/${userId}/credits`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -624,7 +633,10 @@ export default function AdminUsersPage() {
           },
           body: JSON.stringify({
             amount: parseInt(bulkCreditAmount),
-            description: bulkCreditDescription
+            description: bulkCreditDescription,
+            ...(bulkCreditPlanType === 'monthly' ? { planType: 'monthly' } : {}),
+            ...(bulkCreditPlanType === 'subscription' ? { subscriptionId: bulkCreditSubscriptionId } : {}),
+            ...(bulkCreditPlanType === 'credit' ? { planType: 'credit' } : {})
           })
         })
       );
@@ -656,7 +668,7 @@ export default function AdminUsersPage() {
     try {
       const token = localStorage.getItem('adminToken');
       const promises = Array.from(selectedUsers).map(userId =>
-        fetch(`/api/admin/users/${userId}/status`, {
+        fetch(`/api/sys-adm-x7k9m2p3q8z5/users/${userId}/status`, {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
@@ -695,7 +707,7 @@ export default function AdminUsersPage() {
     try {
       const token = localStorage.getItem('adminToken');
       const promises = Array.from(selectedUsers).map(userId =>
-        fetch(`/api/admin/users/${userId}`, {
+        fetch(`/api/sys-adm-x7k9m2p3q8z5/users/${userId}`, {
           method: 'DELETE',
           headers: {
             'Authorization': `Bearer ${token}`
@@ -744,11 +756,11 @@ export default function AdminUsersPage() {
       switch (editingCell.field) {
         case 'name':
         case 'phone':
-          endpoint = `/api/admin/users/${editingCell.userId}`;
+          endpoint = `/api/sys-adm-x7k9m2p3q8z5/users/${editingCell.userId}`;
           requestBody = { [editingCell.field]: editingValue };
           break;
         case 'role':
-          endpoint = `/api/admin/users/${editingCell.userId}/role`;
+          endpoint = `/api/sys-adm-x7k9m2p3q8z5/users/${editingCell.userId}/role`;
           requestBody = { role: editingValue };
           break;
         case 'credits':
@@ -757,7 +769,7 @@ export default function AdminUsersPage() {
             alert('يرجى إدخال رقم صحيح للاعتمادات');
             return;
           }
-          endpoint = `/api/admin/users/${editingCell.userId}/credits/set`;
+          endpoint = `/api/sys-adm-x7k9m2p3q8z5/users/${editingCell.userId}/credits/set`;
           requestBody = { credits: creditValue, description: 'تعديل مباشر من لوحة الإدارة' };
           break;
         default:
@@ -954,7 +966,7 @@ export default function AdminUsersPage() {
         sortOrder: filters.sortOrder,
       });
 
-      const response = await fetch(`/api/admin/users/export?${queryParams}`, {
+      const response = await fetch(`/api/sys-adm-x7k9m2p3q8z5/users/export?${queryParams}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
 
@@ -1002,12 +1014,13 @@ export default function AdminUsersPage() {
     }
   };
 
-  // Modern plan display component
+  // Modern plan display component - shows all active subscriptions
   const getPlanDisplay = (user: User) => {
-    // Check if user has manual credits even when planType is NONE
+    const activeSubscriptions = user.userSubscriptions?.filter(sub => sub.status === 'ACTIVE') || [];
     const hasManualCredits = user.credits && user.credits > 0;
     
-    if (user.planType === 'NONE' && !hasManualCredits) {
+    // If no active subscriptions and no manual credits, show no plan
+    if (activeSubscriptions.length === 0 && !hasManualCredits) {
       return (
         <div className="flex items-center gap-2 text-gray-400">
           <div className="w-2 h-2 bg-gray-300 rounded-full"></div>
@@ -1016,121 +1029,130 @@ export default function AdminUsersPage() {
       );
     }
     
-    // Show manual credits as a credit plan even when planType is NONE
-    if (user.planType === 'NONE' && hasManualCredits) {
-      return (
-        <div className="bg-gradient-to-r from-emerald-50 to-green-50 rounded-lg p-3 border border-emerald-100">
-          <div className="flex items-center justify-between mb-2">
-            <div className="flex items-center gap-2">
-              <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></div>
-              <span className="text-sm font-medium text-emerald-800">أرصدة يدوية</span>
+    // Show all active subscriptions
+    return (
+      <div className="space-y-2">
+        {/* Display each active subscription */}
+        {activeSubscriptions.map((subscription, index) => {
+          const remainingCredits = (subscription.creditsTotal || 0) - (subscription.creditsUsed || 0);
+          const isExpired = subscription.endDate && new Date(subscription.endDate) < new Date();
+          const endDate = subscription.endDate ? new Date(subscription.endDate) : null;
+          const daysLeft = endDate ? Math.max(0, Math.ceil((endDate.getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24))) : 0;
+          
+          if (subscription.type === 'CREDIT_BASED') {
+            return (
+              <div key={subscription.id} className="bg-gradient-to-r from-emerald-50 to-green-50 rounded-lg p-3 border border-emerald-100">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2">
+                    <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></div>
+                    <span className="text-sm font-medium text-emerald-800">خطة اعتمادات</span>
+                    {activeSubscriptions.length > 1 && (
+                      <span className="text-xs text-emerald-600">#{index + 1}</span>
+                    )}
+                  </div>
+                  <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                    remainingCredits > 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'
+                  }`}>
+                    {remainingCredits > 0 ? 'نشط' : 'منتهي'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs text-emerald-600">الرصيد المتاح</span>
+                  <span className="text-lg font-bold text-emerald-800">{remainingCredits}</span>
+                </div>
+                <div className="flex items-center justify-between mt-1">
+                  <span className="text-xs text-emerald-600">الإجمالي</span>
+                  <span className="text-xs text-emerald-700">{subscription.creditsTotal}</span>
+                </div>
+              </div>
+            );
+          } else if (subscription.type === 'TIME_BASED') {
+            return (
+              <div key={subscription.id} className={`rounded-lg p-3 border ${
+                isExpired 
+                  ? 'bg-gradient-to-r from-red-50 to-orange-50 border-red-100' 
+                  : 'bg-gradient-to-r from-blue-50 to-indigo-50 border-blue-100'
+              }`}>
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2">
+                    <div className={`w-2 h-2 rounded-full ${
+                      isExpired ? 'bg-red-500' : 'bg-blue-500 animate-pulse'
+                    }`}></div>
+                    <span className={`text-sm font-medium ${
+                      isExpired ? 'text-red-800' : 'text-blue-800'
+                    }`}>خطة شهرية</span>
+                    {activeSubscriptions.length > 1 && (
+                      <span className={`text-xs ${
+                        isExpired ? 'text-red-600' : 'text-blue-600'
+                      }`}>#{index + 1}</span>
+                    )}
+                  </div>
+                  <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                    isExpired 
+                      ? 'bg-red-100 text-red-700' 
+                      : 'bg-blue-100 text-blue-700'
+                  }`}>
+                    {isExpired ? 'منتهية' : 'نشط'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className={`text-xs ${
+                    isExpired ? 'text-red-600' : 'text-blue-600'
+                  }`}>
+                    {isExpired ? 'انتهت منذ' : 'باقي'}
+                  </span>
+                  <span className={`text-lg font-bold ${
+                    isExpired ? 'text-red-800' : 'text-blue-800'
+                  }`}>
+                    {isExpired ? 'منتهية' : `${daysLeft} يوم`}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between mt-1">
+                  <span className={`text-xs ${
+                    isExpired ? 'text-red-600' : 'text-blue-600'
+                  }`}>التحميلات</span>
+                  <span className={`text-xs ${
+                    isExpired ? 'text-red-700' : 'text-blue-700'
+                  }`}>{remainingCredits} / {subscription.creditsTotal}</span>
+                </div>
+                {endDate && (
+                  <div className={`mt-1 text-xs ${
+                    isExpired ? 'text-red-600' : 'text-blue-600'
+                  }`}>
+                    {isExpired ? 'انتهت في: ' : 'تنتهي في: '}
+                    {endDate.toLocaleDateString('en-US', { 
+                      year: 'numeric', 
+                      month: 'short', 
+                      day: 'numeric' 
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          }
+          return null;
+        })}
+        
+        {/* Show manual credits as fallback if no subscriptions but has credits */}
+        {activeSubscriptions.length === 0 && hasManualCredits && (
+          <div className="bg-gradient-to-r from-gray-50 to-gray-100 rounded-lg p-3 border border-gray-200">
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center gap-2">
+                <div className="w-2 h-2 bg-gray-500 rounded-full animate-pulse"></div>
+                <span className="text-sm font-medium text-gray-800">أرصدة يدوية</span>
+              </div>
+              <span className="px-2 py-1 rounded-full text-xs font-medium bg-gray-200 text-gray-700">
+                نشط
+              </span>
             </div>
-            <span className="px-2 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-700">
-              نشط
-            </span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-emerald-600">الرصيد المتاح</span>
-            <span className="text-lg font-bold text-emerald-800">{user.credits}</span>
-          </div>
-        </div>
-      );
-    }
-
-    if (user.planType === 'CREDIT_BASED') {
-      const totalCredits = user.credits;
-      const hasCredits = totalCredits > 0;
-      
-      return (
-        <div className="bg-gradient-to-r from-emerald-50 to-green-50 rounded-lg p-3 border border-emerald-100">
-          <div className="flex items-center justify-between mb-2">
-            <div className="flex items-center gap-2">
-              <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></div>
-              <span className="text-sm font-medium text-emerald-800">خطة اعتمادات</span>
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-gray-600">الرصيد المتاح</span>
+              <span className="text-lg font-bold text-gray-800">{user.credits}</span>
             </div>
-            <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-              hasCredits ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'
-            }`}>
-              {hasCredits ? 'نشط' : 'منتهي'}
-            </span>
           </div>
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-emerald-600">الرصيد المتاح</span>
-            <span className="text-lg font-bold text-emerald-800">{totalCredits}</span>
-          </div>
-          {user.plan && (
-            <div className="mt-1 text-xs text-emerald-600 truncate" title={user.plan.name}>
-              {user.plan.name}
-            </div>
-          )}
-        </div>
-      );
-    }
-
-    if (user.planType === 'TIME_BASED') {
-      const isExpired = user.planEndDate && new Date(user.planEndDate) < new Date();
-      const endDate = user.planEndDate ? new Date(user.planEndDate) : null;
-      const daysLeft = endDate ? Math.max(0, Math.ceil((endDate.getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24))) : 0;
-      
-      return (
-        <div className={`rounded-lg p-3 border ${
-          isExpired 
-            ? 'bg-gradient-to-r from-red-50 to-orange-50 border-red-100' 
-            : 'bg-gradient-to-r from-blue-50 to-indigo-50 border-blue-100'
-        }`}>
-          <div className="flex items-center justify-between mb-2">
-            <div className="flex items-center gap-2">
-              <div className={`w-2 h-2 rounded-full ${
-                isExpired ? 'bg-red-500' : 'bg-blue-500 animate-pulse'
-              }`}></div>
-              <span className={`text-sm font-medium ${
-                isExpired ? 'text-red-800' : 'text-blue-800'
-              }`}>خطة شهرية</span>
-            </div>
-            <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-              isExpired 
-                ? 'bg-red-100 text-red-700' 
-                : 'bg-blue-100 text-blue-700'
-            }`}>
-              {isExpired ? 'منتهية' : 'نشط'}
-            </span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className={`text-xs ${
-              isExpired ? 'text-red-600' : 'text-blue-600'
-            }`}>
-              {isExpired ? 'انتهت منذ' : 'باقي'}
-            </span>
-            <span className={`text-lg font-bold ${
-              isExpired ? 'text-red-800' : 'text-blue-800'
-            }`}>
-              {isExpired ? 'منتهية' : `${daysLeft} يوم`}
-            </span>
-          </div>
-          {endDate && (
-            <div className={`mt-1 text-xs ${
-              isExpired ? 'text-red-600' : 'text-blue-600'
-            }`}>
-              {isExpired ? 'انتهت في: ' : 'تنتهي في: '}
-              {endDate.toLocaleDateString('en-US', { 
-                year: 'numeric', 
-                month: 'short', 
-                day: 'numeric' 
-              })}
-            </div>
-          )}
-          {user.plan && (
-            <div className={`mt-1 text-xs truncate ${
-              isExpired ? 'text-red-600' : 'text-blue-600'
-            }`} title={user.plan.name}>
-              {user.plan.name}
-            </div>
-          )}
-        </div>
-      );
-    }
-
-    return null;
+        )}
+      </div>
+    );
   };
 
   const formatPlanDate = (dateString: string | null) => {
@@ -2729,7 +2751,7 @@ export default function AdminUsersPage() {
           <table className="w-full">
             <thead className="bg-gray-50 dark:bg-gray-700 border-b border-gray-200 dark:border-gray-600 transition-colors duration-300">
               <tr>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider transition-colors">
+                <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider transition-colors">
                   <input
                     type="checkbox"
                     checked={usersData ? selectedUsers.size === usersData.users.length && usersData.users.length > 0 : false}
@@ -2737,61 +2759,49 @@ export default function AdminUsersPage() {
                     className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                   />
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors" onClick={() => handleSort('name')}>
+                <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors" onClick={() => handleSort('name')}>
                   <div className="flex items-center gap-2 justify-end">
                     المستخدم
                     {getSortIcon('name')}
                   </div>
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider transition-colors">
-                  <div className="flex items-center gap-2 justify-end">
-                    <Gauge className="w-4 h-4" />
-                    صحة المستخدم
-                  </div>
-                </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors" onClick={() => handleSort('status')}>
+                <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors" onClick={() => handleSort('status')}>
                   <div className="flex items-center gap-2 justify-end">
                     الحالة
                     {getSortIcon('status')}
                   </div>
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors" onClick={() => handleSort('role')}>
+                <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors" onClick={() => handleSort('role')}>
                   <div className="flex items-center gap-2 justify-end">
                     الدور
                     {getSortIcon('role')}
                   </div>
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors" onClick={() => handleSort('planType')}>
-                  <div className="flex items-center gap-2 justify-end">
-                    الخطة
-                    {getSortIcon('planType')}
-                  </div>
+                <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  الخطة الشهرية
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors" onClick={() => handleSort('planEndDate')}>
-                  <div className="flex items-center gap-2 justify-end">
-                    تاريخ الانتهاء
-                    {getSortIcon('planEndDate')}
-                  </div>
+                <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  خطة الاعتمادات
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors" onClick={() => handleSort('credits')}>
-                  <div className="flex items-center gap-2 justify-end">
-                    الاعتمادات
-                    {getSortIcon('credits')}
-                  </div>
-                </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors" onClick={() => handleSort('downloadCount')}>
+                <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors" onClick={() => handleSort('downloadCount')}>
                   <div className="flex items-center gap-2 justify-end">
                     التحميلات
                     {getSortIcon('downloadCount')}
                   </div>
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors" onClick={() => handleSort('createdAt')}>
+                <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors" onClick={() => handleSort('createdAt')}>
                   <div className="flex items-center gap-2 justify-end">
                     تاريخ التسجيل
                     {getSortIcon('createdAt')}
                   </div>
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider transition-colors">إجراءات</th>
+                <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors" onClick={() => handleSort('lastLogin')}>
+                  <div className="flex items-center gap-2 justify-end">
+                    آخر دخول
+                    {getSortIcon('lastLogin')}
+                  </div>
+                </th>
+                <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider transition-colors">إجراءات</th>
               </tr>
             </thead>
             <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700 transition-colors duration-300">
@@ -2799,8 +2809,8 @@ export default function AdminUsersPage() {
                 if (selectedSegment === 'all') return true;
                 return getUserSegment(user) === selectedSegment;
               }).map((user) => (
-                <tr key={user.id} className={`hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors ${selectedUsers.has(user.id) ? 'bg-blue-50 dark:bg-blue-900/20' : ''}`}>
-                  <td className="px-6 py-4 whitespace-nowrap">
+                <tr key={user.id} className="hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+                  <td className="px-4 py-3 whitespace-nowrap">
                     <input
                       type="checkbox"
                       checked={selectedUsers.has(user.id)}
@@ -2808,148 +2818,138 @@ export default function AdminUsersPage() {
                       className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                     />
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
+                  <td className="px-4 py-3 whitespace-nowrap">
                     <div className="flex items-center">
                       <Avatar
                         src={user.image}
                         name={user.name}
                         email={user.email}
-                        size="md"
+                        size="sm"
                         className="flex-shrink-0"
                       />
-                      <div className="mr-4 flex-1">
-                        <div className="flex items-center gap-2 mb-1">
-                          <InlineEditCell
-                            userId={user.id}
-                            field="name"
-                            value={user.name}
-                            className="text-sm font-medium text-gray-900 dark:text-gray-100 transition-colors"
-                          />
-                          <span className={`px-2 py-1 text-xs font-medium rounded-full ${getSegmentColor(getUserSegment(user))}`}>
-                            {getSegmentLabel(getUserSegment(user))}
-                          </span>
+                      <div className="mr-3">
+                        <div className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                          {user.name}
                         </div>
-                        <div className="text-sm text-gray-500">{user.email}</div>
-                        <InlineEditCell
-                          userId={user.id}
-                          field="phone"
-                          value={user.phone || 'لا يوجد'}
-                          className="text-xs text-gray-400"
-                        />
+                        <div className="text-xs text-gray-500 dark:text-gray-400">
+                          {user.email}
+                        </div>
                       </div>
                     </div>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="space-y-2">
-                      {/* Health Score */}
-                      <div className="flex items-center gap-3">
-                        <div className="flex-1">
-                          <div className="flex items-center justify-between mb-1">
-                            <span className="text-xs font-medium text-gray-600">نقاط الصحة</span>
-                            <span className={`text-sm font-bold ${
-                              calculateUserHealthScore(user) >= 80 ? 'text-green-600' :
-                              calculateUserHealthScore(user) >= 60 ? 'text-yellow-600' :
-                              calculateUserHealthScore(user) >= 40 ? 'text-orange-600' : 'text-red-600'
-                            }`}>
-                              {calculateUserHealthScore(user)}/100
-                            </span>
-                          </div>
-                          <div className="w-full bg-gray-200 rounded-full h-2">
-                            <div
-                              className={`h-2 rounded-full transition-all duration-300 ${
-                                calculateUserHealthScore(user) >= 80 ? 'bg-gradient-to-r from-green-400 to-green-500' :
-                                calculateUserHealthScore(user) >= 60 ? 'bg-gradient-to-r from-yellow-400 to-yellow-500' :
-                                calculateUserHealthScore(user) >= 40 ? 'bg-gradient-to-r from-orange-400 to-orange-500' : 'bg-gradient-to-r from-red-400 to-red-500'
-                              }`}
-                              style={{ width: `${calculateUserHealthScore(user)}%` }}
-                            ></div>
-                          </div>
-                        </div>
-                      </div>
-                      
-                      {/* Risk Factors */}
-                      {getUserRiskFactors(user).length > 0 && (
-                        <div className="flex items-center gap-1">
-                          <AlertTriangle className="w-3 h-3 text-red-500" />
-                          <span className="text-xs text-red-600">
-                            {getUserRiskFactors(user).length} عامل خطر
-                          </span>
-                          {showRiskAlerts && (
-                            <div className="absolute z-10 bg-white border border-red-200 rounded-lg shadow-lg p-3 mt-1 min-w-max">
-                              <div className="text-xs space-y-1">
-                                {getUserRiskFactors(user).map((risk, index) => (
-                                  <div key={index} className="flex items-center gap-2 text-red-700">
-                                    <div className="w-1 h-1 bg-red-500 rounded-full"></div>
-                                    {risk}
-                                  </div>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
+                  <td className="px-4 py-3 whitespace-nowrap">
                     {getStatusBadge(user.status)}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <InlineEditCell
-                      userId={user.id}
-                      field="role"
-                      value={user.role}
-                      type="select"
-                      options={[
-                        { value: 'USER', label: 'مستخدم' },
-                        { value: 'ADMIN', label: 'مدير' },
-                        { value: 'SUPER_ADMIN', label: 'مدير عام' }
-                      ]}
-                    />
-                    <div className="mt-1">{getRoleBadge(user.role)}</div>
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    {getRoleBadge(user.role)}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    {getPlanDisplay(user)}
+                  <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                    {(() => {
+                      // Check for active TIME_BASED subscriptions first
+                      const monthlySubscription = user.userSubscriptions?.find(sub => 
+                        sub.status === 'ACTIVE' && sub.type === 'TIME_BASED'
+                      );
+                      
+                      if (monthlySubscription) {
+                        const remainingCredits = monthlySubscription.creditsTotal - monthlySubscription.creditsUsed;
+                        const isExpired = monthlySubscription.endDate && new Date(monthlySubscription.endDate) < new Date();
+                        return (
+                          <div className="text-sm">
+                            <div className="font-medium text-blue-600">
+                              خطة شهرية نشطة
+                            </div>
+                            <div className="text-xs text-gray-500">
+                              الاعتمادات: {remainingCredits} / {monthlySubscription.creditsTotal} • 
+                              {isExpired ? 'منتهية' : `ينتهي: ${formatPlanDate(monthlySubscription.endDate)}`}
+                            </div>
+                          </div>
+                        );
+                      }
+                      
+                      // Fallback to old planType system
+                      if (user.planType === 'TIME_BASED') {
+                        return (
+                          <div className="text-sm">
+                            <div className="font-medium text-blue-600">
+                              {user.plan ? user.plan.name : 'خطة شهرية'}
+                            </div>
+                            <div className="text-xs text-gray-500">
+                              النقاط: {user.credits} • ينتهي: {formatPlanDate(user.planEndDate)}
+                            </div>
+                          </div>
+                        );
+                      }
+                      
+                      return <span className="text-gray-400">-</span>;
+                    })()} 
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {user.planType === 'TIME_BASED' ? (
-                      <div>
-                        <div>{formatPlanDate(user.planEndDate)}</div>
-                        {user.planEndDate && new Date(user.planEndDate) < new Date() && (
-                          <div className="text-red-600 text-xs">منتهية</div>
-                        )}
-                      </div>
-                    ) : user.planType === 'CREDIT_BASED' ? (
-                      <span className="text-gray-400">لا ينتهي</span>
-                    ) : (
-                      <span className="text-gray-400">-</span>
-                    )}
+                  <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                    {(() => {
+                      // Check for active CREDIT_BASED subscriptions first
+                      const creditSubscription = user.userSubscriptions?.find(sub => 
+                        sub.status === 'ACTIVE' && sub.type === 'CREDIT_BASED'
+                      );
+                      
+                      if (creditSubscription) {
+                        const remainingCredits = creditSubscription.creditsTotal - creditSubscription.creditsUsed;
+                        return (
+                          <div className="text-sm">
+                            <div className="font-medium text-emerald-600">
+                              خطة اعتمادات نشطة
+                            </div>
+                            <div className="text-xs text-gray-500">
+                              الاعتمادات: {remainingCredits} / {creditSubscription.creditsTotal}
+                            </div>
+                          </div>
+                        );
+                      }
+                      
+                      // Fallback to old planType system
+                      if (user.planType === 'CREDIT_BASED') {
+                        return (
+                          <div className="text-sm">
+                            <div className="font-medium text-emerald-600">
+                              {user.plan ? user.plan.name : 'خطة اعتمادات'}
+                            </div>
+                            <div className="text-xs text-gray-500">
+                              الاعتمادات: {user.credits}
+                            </div>
+                          </div>
+                        );
+                      }
+                      
+                      // Show manual credits if no subscription but has credits
+                      if (user.planType === 'NONE' && user.credits > 0) {
+                        return (
+                          <div className="text-sm">
+                            <div className="font-medium text-amber-600">أرصدة يدوية</div>
+                            <div className="text-xs text-gray-500">
+                              الاعتمادات: {user.credits}
+                            </div>
+                          </div>
+                        );
+                      }
+                      
+                      return <span className="text-gray-400">-</span>;
+                    })()} 
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="flex items-center gap-2">
-                      <CreditCard className="w-4 h-4 text-blue-500" />
-                      <InlineEditCell
-                        userId={user.id}
-                        field="credits"
-                        value={user.credits}
-                        type="number"
-                        className="text-sm font-medium text-gray-900"
-                      />
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
                     {user.downloadCount}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {new Date(user.createdAt).toLocaleDateString('en-US')}
+                  <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                    {new Date(user.createdAt).toLocaleDateString('ar-SA')}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    <div className="flex items-center gap-2">
+                  <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                    {user.lastLogin ? new Date(user.lastLogin).toLocaleDateString('ar-SA') : 'لم يدخل'}
+                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-500">
+                    <div className="flex items-center gap-1">
                       <button
                         onClick={() => {
                           setSelectedUser(user);
                           setShowCreditModal(true);
                         }}
-                        className="text-blue-600 hover:text-blue-900 p-1"
+                        className="text-gray-400 hover:text-blue-600 p-1 rounded transition-colors"
                         title="إضافة اعتمادات"
                       >
                         <CreditCard className="w-4 h-4" />
@@ -2957,10 +2957,26 @@ export default function AdminUsersPage() {
                       <button
                         onClick={() => {
                           setSelectedUser(user);
+                          setShowSubscriptionModal(true);
+                          // Reset form when opening
+                          setPlanType('TIME_BASED');
+                          setPlanName('');
+                          setPlanCredits('');
+                          setPlanStartDate('');
+                          setPlanEndDate('');
+                        }}
+                        className="text-gray-400 hover:text-purple-600 p-1 rounded transition-colors"
+                        title="إدارة الخطة الشهرية"
+                      >
+                        <Calendar className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => {
+                          setSelectedUser(user);
                           setNewStatus(user.status);
                           setShowStatusModal(true);
                         }}
-                        className="text-yellow-600 hover:text-yellow-900 p-1"
+                        className="text-gray-400 hover:text-yellow-600 p-1 rounded transition-colors"
                         title="تغيير الحالة"
                       >
                         <UserCheck className="w-4 h-4" />
@@ -2968,51 +2984,47 @@ export default function AdminUsersPage() {
                       <button
                         onClick={() => {
                           setSelectedUser(user);
-                          setShowSubscriptionModal(true);
+                          // Set default action based on user's current state
+                          if (user.planType === 'NONE' && user.credits === 0 && (!user.userSubscriptions || user.userSubscriptions.length === 0)) {
+                            // User has no plan or credits - show assign subscription modal instead
+                            setShowSubscriptionModal(true);
+                            setPlanType('TIME_BASED');
+                            setPlanName('');
+                            setPlanCredits('');
+                            setPlanStartDate('');
+                            setPlanEndDate('');
+                          } else {
+                            // User has some form of plan or credits - show plan management modal
+                            setPlanAction('suspend');
+                            setPlanActionReason('');
+                            setShowPlanManagementModal(true);
+                          }
                         }}
-                        className="text-purple-600 hover:text-purple-900 p-1"
-                        title="إدارة الاشتراك"
+                        className="text-gray-400 hover:text-orange-600 p-1 rounded transition-colors"
+                        title={user.planType === 'NONE' && user.credits === 0 && (!user.userSubscriptions || user.userSubscriptions.length === 0) 
+                          ? "تعيين خطة جديدة" 
+                          : "إدارة الخطة الحالية"
+                        }
                       >
-                        <Calendar className="w-4 h-4" />
+                        <Settings className="w-4 h-4" />
                       </button>
                       <button
                         onClick={() => handleShowActivity(user)}
-                        className="text-indigo-600 hover:text-indigo-900 p-1"
-                        title="تاريخ النشاط والتحميلات"
+                        className="text-gray-400 hover:text-indigo-600 p-1 rounded transition-colors"
+                        title="عرض تاريخ النشاط"
                       >
                         <History className="w-4 h-4" />
                       </button>
                       <button
                         onClick={() => {
-                          // Open downloads page filtered by this user
-                          window.open(`/admin/downloads?userId=${user.id}`, '_blank');
-                        }}
-                        className="text-blue-600 hover:text-blue-900 p-1"
-                        title="عرض تحميلات المستخدم"
-                      >
-                        <FileDown className="w-4 h-4" />
-                      </button>
-                      <button
-                        onClick={() => {
-                          setSelectedUser(user);
-                          // Set default action based on current plan status
-                          if (user.planType === 'NONE') {
-                            // If no plan, open subscription modal instead
-                            setShowSubscriptionModal(true);
-                          } else {
-                            // If has plan, open plan management modal
-                            setPlanAction('suspend');
-                            setShowPlanManagementModal(true);
+                          if (confirm('هل أنت متأكد من حذف هذا المستخدم؟')) {
+                            // Handle delete
                           }
                         }}
-                        className={`p-1 ${
-                          user.planType === 'NONE' 
-                            ? 'text-green-600 hover:text-green-900' 
-                            : 'text-orange-600 hover:text-orange-900'
-                        }`}
-                        title={user.planType === 'NONE' ? 'إضافة خطة' : 'إدارة الخطة'}
+                        className="text-gray-400 hover:text-red-600 p-1 rounded transition-colors"
+                        title="حذف المستخدم"
                       >
-                        <Settings className="w-4 h-4" />
+                        <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
                   </td>
@@ -3115,6 +3127,54 @@ export default function AdminUsersPage() {
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   placeholder="مثال: إضافة اعتمادات شراء"
                 />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  إضافة الاعتمادات إلى
+                </label>
+                <select
+                  value={selectedPlanType === 'subscription' ? selectedSubscriptionId : selectedPlanType}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    if (value === 'credit' || value === 'monthly') {
+                      setSelectedPlanType(value);
+                      setSelectedSubscriptionId('');
+                    } else {
+                      // This is a subscription ID
+                      setSelectedPlanType('subscription');
+                      setSelectedSubscriptionId(value);
+                    }
+                  }}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  <option value="credit">الرصيد اليدوي (مستقل عن الاشتراكات)</option>
+                  <option value="monthly">الاشتراك الشهري (إن وُجد)</option>
+                  {selectedUser.userSubscriptions?.filter(sub => sub.status === 'ACTIVE').map((subscription, index) => {
+                    const planLabel = subscription.type === 'TIME_BASED' 
+                      ? `اشتراك شهري #${index + 1} (${((subscription.creditsTotal || 0) - (subscription.creditsUsed || 0))} متبقي)`
+                      : `اشتراك اعتمادي #${index + 1} (${((subscription.creditsTotal || 0) - (subscription.creditsUsed || 0))} متبقي)`;
+                    return (
+                      <option key={subscription.id} value={subscription.id}>
+                        {planLabel}
+                      </option>
+                    );
+                  })}
+                </select>
+                {selectedPlanType === 'credit' && (
+                  <p className="mt-1 text-xs text-gray-500">
+                    سيتم إضافة الاعتمادات إلى الرصيد اليدوي الذي يظهر في العمود "خطة الاعتمادات"
+                  </p>
+                )}
+                {selectedPlanType === 'monthly' && (
+                  <p className="mt-1 text-xs text-gray-500">
+                    سيتم إضافة الاعتمادات إلى الاشتراك الشهري النشط (إن وُجد)
+                  </p>
+                )}
+                {selectedPlanType === 'subscription' && (
+                  <p className="mt-1 text-xs text-gray-500">
+                    سيتم إضافة الاعتمادات إلى الاشتراك المحدد
+                  </p>
+                )}
               </div>
               <div className="flex justify-end gap-3 mt-6">
                 <button
@@ -3362,6 +3422,40 @@ export default function AdminUsersPage() {
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   placeholder="مثال: إضافة اعتمادات جماعية"
                 />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  إضافة الاعتمادات إلى
+                </label>
+                <select
+                  value={bulkCreditPlanType === 'subscription' ? bulkCreditSubscriptionId : bulkCreditPlanType}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    if (value === 'credit' || value === 'monthly') {
+                      setBulkCreditPlanType(value);
+                      setBulkCreditSubscriptionId('');
+                    } else {
+                      // This is a subscription ID, but we can't show specific subscriptions for bulk operations
+                      // So we'll just use the plan type selection
+                      setBulkCreditPlanType(value as 'credit' | 'monthly');
+                      setBulkCreditSubscriptionId('');
+                    }
+                  }}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  <option value="credit">الرصيد اليدوي (مستقل عن الاشتراكات)</option>
+                  <option value="monthly">الاشتراكات الشهرية (إن وُجدت)</option>
+                </select>
+                {bulkCreditPlanType === 'credit' && (
+                  <p className="mt-1 text-xs text-gray-500">
+                    سيتم إضافة الاعتمادات إلى الرصيد اليدوي لكل مستخدم
+                  </p>
+                )}
+                {bulkCreditPlanType === 'monthly' && (
+                  <p className="mt-1 text-xs text-gray-500">
+                    سيتم إضافة الاعتمادات إلى الاشتراكات الشهرية النشطة لكل مستخدم (إن وُجدت)
+                  </p>
+                )}
               </div>
               <div className="flex justify-end gap-3 mt-6">
                 <button
@@ -3633,24 +3727,90 @@ export default function AdminUsersPage() {
               إدارة خطة {selectedUser.name}
             </h3>
             
-            {/* Current Plan Info */}
+            {/* Current Plans and Subscriptions Info */}
             <div className="mb-4 p-3 bg-gray-50 rounded-lg">
-              <h4 className="font-medium text-gray-900 mb-2">الخطة الحالية:</h4>
-              <div className="text-sm text-gray-600">
-                <p>نوع الخطة: {selectedUser.planType === 'TIME_BASED' ? 'خطة زمنية' : 'خطة اعتمادات'}</p>
-                {selectedUser.plan && <p>اسم الخطة: {selectedUser.plan.name}</p>}
-                <p>الاعتمادات: {selectedUser.credits}</p>
-                {selectedUser.planType === 'TIME_BASED' && (
-                  <>
-                    <p>تاريخ البداية: {formatPlanDate(selectedUser.planStartDate)}</p>
-                    <p>تاريخ الانتهاء: {formatPlanDate(selectedUser.planEndDate)}</p>
-                    <p className={`font-medium ${
-                      selectedUser.planEndDate && new Date(selectedUser.planEndDate) < new Date()
-                        ? 'text-red-600' : 'text-green-600'
+              <h4 className="font-medium text-gray-900 mb-2">الخطط والاشتراكات الحالية:</h4>
+              <div className="text-sm text-gray-600 space-y-2">
+                {/* Manual Credits */}
+                {selectedUser.credits > 0 && (
+                  <div className="p-2 bg-amber-50 rounded border border-amber-200">
+                    <div className="flex items-center gap-2">
+                      <CreditCard className="w-4 h-4 text-amber-500" />
+                      <span className="font-medium text-amber-800">الأرصدة اليدوية:</span>
+                      <span className="font-bold text-amber-800">{selectedUser.credits}</span>
+                    </div>
+                  </div>
+                )}
+                
+                {/* Active Subscriptions */}
+                {selectedUser.userSubscriptions?.filter(sub => sub.status === 'ACTIVE').map((subscription, index) => {
+                  const remainingCredits = subscription.creditsTotal - subscription.creditsUsed;
+                  const isExpired = subscription.endDate && new Date(subscription.endDate) < new Date();
+                  
+                  return (
+                    <div key={subscription.id} className={`p-2 rounded border ${
+                      subscription.type === 'TIME_BASED'
+                        ? 'bg-blue-50 border-blue-200'
+                        : 'bg-emerald-50 border-emerald-200'
                     }`}>
-                      الحالة: {selectedUser.planEndDate && new Date(selectedUser.planEndDate) < new Date() ? 'منتهية' : 'نشطة'}
-                    </p>
-                  </>
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <Calendar className={`w-4 h-4 ${
+                            subscription.type === 'TIME_BASED' ? 'text-blue-500' : 'text-emerald-500'
+                          }`} />
+                          <span className={`font-medium ${
+                            subscription.type === 'TIME_BASED' ? 'text-blue-800' : 'text-emerald-800'
+                          }`}>
+                            {subscription.type === 'TIME_BASED' ? 'اشتراك زمني' : 'اشتراك اعتمادي'} #{index + 1}
+                          </span>
+                          <span className={`px-2 py-1 text-xs rounded-full ${
+                            isExpired
+                              ? 'bg-red-100 text-red-700'
+                              : 'bg-green-100 text-green-700'
+                          }`}>
+                            {isExpired ? 'منتهي' : 'نشط'}
+                          </span>
+                        </div>
+                        <div className="text-right">
+                          <div className={`font-bold ${
+                            subscription.type === 'TIME_BASED' ? 'text-blue-800' : 'text-emerald-800'
+                          }`}>
+                            {remainingCredits} / {subscription.creditsTotal}
+                          </div>
+                          {subscription.endDate && subscription.type === 'TIME_BASED' && (
+                            <div className="text-xs text-gray-500">
+                              {formatPlanDate(subscription.endDate)}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+                
+                {/* Legacy plan system display */}
+                {selectedUser.planType !== 'NONE' && (
+                  <div className="p-2 bg-gray-100 rounded border border-gray-300">
+                    <div className="flex items-center gap-2">
+                      <Settings className="w-4 h-4 text-gray-500" />
+                      <span className="font-medium text-gray-700">خطة قديمة:</span>
+                      <span className="text-gray-600">
+                        {selectedUser.planType === 'TIME_BASED' ? 'خطة زمنية' : 'خطة اعتمادات'}
+                        {selectedUser.plan && ` (${selectedUser.plan.name})`}
+                      </span>
+                    </div>
+                  </div>
+                )}
+                
+                {/* No plans message */}
+                {selectedUser.planType === 'NONE' && selectedUser.credits === 0 && 
+                 (!selectedUser.userSubscriptions || selectedUser.userSubscriptions.length === 0) && (
+                  <div className="p-3 bg-yellow-50 rounded border border-yellow-200 text-center">
+                    <div className="flex items-center justify-center gap-2 text-yellow-800">
+                      <AlertTriangle className="w-4 h-4" />
+                      <span>لا توجد خطط أو اشتراكات نشطة</span>
+                    </div>
+                  </div>
                 )}
               </div>
             </div>
@@ -3669,6 +3829,67 @@ export default function AdminUsersPage() {
                   <option value="remove">إزالة الخطة نهائياً</option>
                   <option value="activate">تفعيل الخطة</option>
                 </select>
+              </div>
+              
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  تطبيق الإجراء على
+                </label>
+                <select
+                  value={planTargetType}
+                  onChange={(e) => {
+                    const value = e.target.value as 'all' | 'manual' | 'subscription';
+                    setPlanTargetType(value);
+                    if (value !== 'subscription') {
+                      setPlanTargetSubscriptionId('');
+                    }
+                  }}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  <option value="all">جميع الخطط والاشتراكات</option>
+                  <option value="manual">الأرصدة اليدوية فقط</option>
+                  <option value="subscription">اشتراك محدد</option>
+                </select>
+                
+                {planTargetType === 'all' && (
+                  <p className="mt-1 text-xs text-gray-500">
+                    سيتم تطبيق الإجراء على جميع الخطط والاشتراكات والأرصدة اليدوية للمستخدم
+                  </p>
+                )}
+                {planTargetType === 'manual' && (
+                  <p className="mt-1 text-xs text-gray-500">
+                    سيتم تطبيق الإجراء على الأرصدة اليدوية فقط ({selectedUser.credits} اعتماد)
+                  </p>
+                )}
+                {planTargetType === 'subscription' && (
+                  <div className="mt-2 space-y-2">
+                    <p className="text-xs text-gray-500">اختر الاشتراك المحدد:</p>
+                    <select
+                      value={planTargetSubscriptionId}
+                      onChange={(e) => setPlanTargetSubscriptionId(e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      required
+                    >
+                      <option value="">اختر اشتراك...</option>
+                      {selectedUser.userSubscriptions?.filter(sub => sub.status === 'ACTIVE').map((subscription, index) => {
+                        const remainingCredits = subscription.creditsTotal - subscription.creditsUsed;
+                        const subscriptionLabel = subscription.type === 'TIME_BASED'
+                          ? `اشتراك زمني #${index + 1} (${remainingCredits}/${subscription.creditsTotal} متبقي)`
+                          : `اشتراك اعتمادي #${index + 1} (${remainingCredits}/${subscription.creditsTotal} متبقي)`;
+                        return (
+                          <option key={subscription.id} value={subscription.id}>
+                            {subscriptionLabel}
+                          </option>
+                        );
+                      })}
+                    </select>
+                    {planTargetSubscriptionId && (
+                      <p className="text-xs text-green-600">
+                        ✓ سيتم تطبيق الإجراء على الاشتراك المحدد فقط
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
               
               <div>

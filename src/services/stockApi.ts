@@ -355,16 +355,78 @@ export const getSupportedSites = async () => {
   }
 };
 
-// Get user balance
-export const getUserBalance = async () => {
+// Helper function to create fetch with timeout
+const fetchWithTimeout = async (url: string, options: RequestInit, timeout = 10000) => {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeout);
+  
   try {
+    const response = await fetch(url, {
+      ...options,
+      signal: controller.signal,
+    });
+    clearTimeout(timeoutId);
+    return response;
+  } catch (error) {
+    clearTimeout(timeoutId);
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new Error(`Request timeout after ${timeout}ms`);
+    }
+    throw error;
+  }
+};
+
+// Helper function for retry logic with exponential backoff
+const retryWithBackoff = async <T>(
+  fn: () => Promise<T>,
+  maxRetries = 3,
+  initialDelay = 1000
+): Promise<T> => {
+  let lastError;
+  
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      return await fn();
+    } catch (error) {
+      lastError = error;
+      
+      if (attempt === maxRetries) {
+        break;
+      }
+      
+      // Check if it's a retryable error
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      const isRetryable = 
+        errorMessage.includes('ECONNRESET') ||
+        errorMessage.includes('ECONNREFUSED') ||
+        errorMessage.includes('ETIMEDOUT') ||
+        errorMessage.includes('timeout') ||
+        errorMessage.includes('ConnectTimeoutError') ||
+        errorMessage.includes('fetch failed');
+      
+      if (!isRetryable) {
+        break;
+      }
+      
+      const delay = initialDelay * Math.pow(2, attempt);
+      console.log(`🔄 Retrying balance fetch in ${delay}ms (attempt ${attempt + 2}/${maxRetries + 1})`);
+      await new Promise(resolve => setTimeout(resolve, delay));
+    }
+  }
+  
+  throw lastError;
+};
+
+// Get user balance with improved error handling and retry logic
+export const getUserBalance = async () => {
+  return retryWithBackoff(async () => {
     const apiUrl = `${API_BASE_URL}/me`;
     console.log('🔍 Fetching balance from:', apiUrl);
     
-    const response = await fetch(apiUrl, {
+    const response = await fetchWithTimeout(apiUrl, {
       method: 'GET',
       headers: getHeaders(),
-    });
+    }, 8000); // 8 second timeout per attempt
     
     console.log('📡 Balance API response status:', response.status);
     console.log('📡 Balance API response ok:', response.ok);
@@ -376,10 +438,7 @@ export const getUserBalance = async () => {
     const data = await response.json();
     console.log('💰 Balance API response:', data);
     return data;
-  } catch (error) {
-    console.error('❌ Error getting user balance:', error);
-    throw error;
-  }
+  }, 2, 2000); // Max 2 retries, starting with 2 second delay
 };
 
 // Get user files
@@ -453,14 +512,26 @@ export interface DownloadResponse {
 }
 
 // Download a file using the local API (handles credit deduction and logging)
-export const downloadFile = async (url: string, provider: string, imageId?: string, selectedPlan?: 'credit' | 'monthly') => {
+export const downloadFile = async (
+  url: string, 
+  provider: string, 
+  imageId?: string, 
+  selectedPlan?: 'credit' | 'monthly', 
+  subscriptionId?: string
+) => {
   try {
     const response = await fetch('/api/download', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ url, source: provider, imageId, selectedPlan }),
+      body: JSON.stringify({ 
+        url, 
+        source: provider, 
+        imageId, 
+        selectedPlan,
+        ...(subscriptionId && { subscriptionId })
+      }),
     });
 
     const data = await response.json();

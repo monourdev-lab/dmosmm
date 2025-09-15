@@ -419,7 +419,8 @@ export const validationSchemas = {
       .min(1)
       .max(100)
       .optional(),
-    selectedPlan: z.enum(['credit', 'monthly']).optional()
+    selectedPlan: z.enum(['credit', 'monthly', 'subscription']).optional(),
+    subscriptionId: z.string().optional()
   }),
   
   // Redownload request validation

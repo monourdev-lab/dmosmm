@@ -117,6 +117,29 @@ export async function GET(request: NextRequest) {
           }
         },
         
+        // Include user subscriptions to show multiple plans
+        userSubscriptions: {
+          where: {
+            status: 'ACTIVE'
+          },
+          select: {
+            id: true,
+            type: true,
+            status: true,
+            creditsTotal: true,
+            creditsUsed: true,
+            startDate: true,
+            endDate: true,
+            plan: {
+              select: {
+                id: true,
+                name: true,
+                type: true
+              }
+            }
+          }
+        },
+        
         _count: {
           select: {
             downloads: true,
