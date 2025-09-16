@@ -162,10 +162,19 @@ function PaymentSuccessContent() {
                     ? 'bg-green-100 text-green-800'
                     : orderDetails.status === 'PENDING'
                     ? 'bg-yellow-100 text-yellow-800'
+                    : orderDetails.status === 'PROCESSING'
+                    ? 'bg-blue-100 text-blue-800'
+                    : orderDetails.status === 'REFUNDED'
+                    ? 'bg-gray-100 text-gray-800'
+                    : orderDetails.status === 'CANCELLED'
+                    ? 'bg-red-100 text-red-800'
                     : 'bg-blue-100 text-blue-800'
                 }`}>
                   {orderDetails.status === 'COMPLETED' ? 'مكتمل' :
-                   orderDetails.status === 'PENDING' ? 'قيد المعالجة' :
+                   orderDetails.status === 'PENDING' ? 'في الانتظار' :
+                   orderDetails.status === 'PROCESSING' ? 'قيد المعالجة' :
+                   orderDetails.status === 'REFUNDED' ? 'مسترد' :
+                   orderDetails.status === 'CANCELLED' ? 'ملغى' :
                    orderDetails.status}
                 </span>
               </div>

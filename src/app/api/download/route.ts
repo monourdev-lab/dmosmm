@@ -156,7 +156,7 @@ export async function POST(request: NextRequest) {
     }
     
     const validatedData = downloadValidation.data!;
-    const { url, source: provider, imageId, selectedPlan } = validatedData;
+    const { url, source: provider, imageId, selectedPlan, subscriptionId } = validatedData;
     
     // Log only in development
     if (process.env.NODE_ENV === 'development') {
@@ -213,7 +213,9 @@ export async function POST(request: NextRequest) {
     const providerInfo = getProviderInfo(provider);
 
     // Check user credits/subscription with plan-specific logic
-    const creditCheck = await checkUserCredits(userEmail, creditCost, selectedPlan);
+    // Map 'subscription' to 'monthly' for the credit check function
+    const planForCreditCheck = selectedPlan === 'subscription' ? 'monthly' : selectedPlan;
+    const creditCheck = await checkUserCredits(userEmail, creditCost, planForCreditCheck, subscriptionId);
     if (!creditCheck.valid) {
       let message = 'رصيد غير كافي لتحميل هذا الملف';
       let status = 402;
@@ -252,19 +254,58 @@ export async function POST(request: NextRequest) {
     const downloadResult = await processDownload(url, provider, imageId);
 
     if (!downloadResult.success) {
-      // Use the detailed error message if available
-      const errorMessage = downloadResult.error || 'فشل في تحميل الملف';
-      const englishError = downloadResult.error || 'Download failed';
+      // Determine if this is a provider issue (timeout, API error, etc.)
+      const isProviderIssue = downloadResult.isProviderIssue || downloadResult.isTimeout;
+      const isTimeout = downloadResult.isTimeout;
+      
+      let arabicMessage = 'فشل في تحميل الملف';
+      let englishError = downloadResult.error || 'Download failed';
+      let statusCode = 500;
+      
+      if (isTimeout || (downloadResult.elapsedTime && downloadResult.elapsedTime > 120)) {
+        // Timeout or long processing time - this is a provider issue
+        arabicMessage = 'عذراً، لم نتمكن من تحميل الملف بسبب مشكلة في خدمة المزود الرئيسي. لم يتم خصم أي رصيد من حسابك. يرجى المحاولة مرة أخرى لاحقاً أو التواصل معنا إذا استمرت المشكلة.';
+        englishError = 'Provider service timeout';
+        statusCode = 503; // Service Unavailable
+      } else if (isProviderIssue) {
+        // Other provider issues
+        arabicMessage = 'عذراً، حدثت مشكلة في خدمة المزود الرئيسي. لم يتم خصم أي رصيد من حسابك. يرجى المحاولة مرة أخرى لاحقاً.';
+        englishError = 'Provider service error';
+        statusCode = 503; // Service Unavailable
+      } else {
+        // Generic error message
+        arabicMessage = downloadResult.error || 'فشل في تحميل الملف';
+      }
+      
+      // Log the failed attempt (no credits deducted)
+      await logDownloadActivity({
+        userId: userEmail,
+        url,
+        provider,
+        imageId: imageId,
+        debugId: `${provider}_${Math.floor(Date.now() / 1000)}_${require('crypto').randomBytes(4).toString('hex')}`,
+        timestamp: new Date(),
+        success: false,
+        creditCost: 0, // No credits deducted for failed downloads
+        costUsd: 0,
+        stockInfo: downloadResult.stockInfo,
+        fileName: downloadResult.fileName,
+        fileExtension: downloadResult.fileExtension
+      });
       
       return NextResponse.json({
         success: false,
         error: englishError,
-        message: errorMessage
-      } as ApiResponse<null>, { status: 500, headers: corsHeaders });
+        message: arabicMessage,
+        isProviderIssue: isProviderIssue,
+        creditsDeducted: false // Explicitly tell user no credits were taken
+      } as ApiResponse<null>, { status: statusCode, headers: corsHeaders });
     }
 
     // Only deduct credits after successful download
-    await deductUserCredits(userEmail, creditCost, selectedPlan);
+    // Map 'subscription' to 'monthly' for credit deduction as well
+    const planForDeduction = selectedPlan === 'subscription' ? 'monthly' : selectedPlan;
+    await deductUserCredits(userEmail, creditCost, planForDeduction, subscriptionId);
 
     // Generate debug ID for tracking
     const timestamp = Math.floor(Date.now() / 1000);
@@ -345,7 +386,7 @@ export async function OPTIONS(request: NextRequest) {
 }
 
 // Check if user has valid subscription and sufficient credits
-async function checkUserCredits(userIdentifier: string, requiredCredits: number = 1, selectedPlan?: 'credit' | 'monthly'): Promise<{valid: boolean; user?: any; reason?: string}> {
+async function checkUserCredits(userIdentifier: string, requiredCredits: number = 1, selectedPlan?: 'credit' | 'monthly', subscriptionId?: string): Promise<{valid: boolean; user?: any; reason?: string}> {
   try {
     // Find user by ID or email
     const user = await prisma.user.findFirst({
@@ -374,19 +415,35 @@ async function checkUserCredits(userIdentifier: string, requiredCredits: number 
       return { valid: false, reason: 'User account is suspended or banned' };
     }
 
-    // Determine active subscription and remaining monthly credits
-    const activeSubscription = user.userSubscriptions?.[0] || null;
-    const subscriptionExpired = activeSubscription?.endDate ? new Date(activeSubscription.endDate) < new Date() : false;
-    const monthlyRemaining = activeSubscription ? Math.max(0, (activeSubscription.creditsTotal || 0) - (activeSubscription.creditsUsed || 0)) : 0;
-
     // Validate based on selected plan (strict separation)
     if (selectedPlan === 'monthly') {
-      if (!activeSubscription) {
+      // If a specific subscription ID is provided, use that one
+      let targetSubscription = null;
+      if (subscriptionId) {
+        // Find the specific subscription by ID
+        const specificSubscription = await prisma.userSubscription.findFirst({
+          where: {
+            id: subscriptionId,
+            userId: user.id,
+            status: 'ACTIVE'
+          }
+        });
+        targetSubscription = specificSubscription;
+      } else {
+        // Use the most recent active subscription (existing behavior)
+        targetSubscription = user.userSubscriptions?.[0] || null;
+      }
+
+      if (!targetSubscription) {
         return { valid: false, reason: 'No active subscription plan' };
       }
+      
+      const subscriptionExpired = targetSubscription.endDate ? new Date(targetSubscription.endDate) < new Date() : false;
       if (subscriptionExpired) {
         return { valid: false, reason: 'Subscription has expired' };
       }
+      
+      const monthlyRemaining = Math.max(0, (targetSubscription.creditsTotal || 0) - (targetSubscription.creditsUsed || 0));
       if (monthlyRemaining < requiredCredits) {
         return { valid: false, reason: 'Insufficient credits' };
       }
@@ -404,7 +461,7 @@ async function checkUserCredits(userIdentifier: string, requiredCredits: number 
   }
 }
 
-async function processDownload(url: string, provider: string, imageId?: string): Promise<{success: boolean; downloadUrl?: string; expiresAt?: Date; taskId?: string; stockInfo?: any; fileName?: string; fileExtension?: string; error?: string}> {
+async function processDownload(url: string, provider: string, imageId?: string): Promise<{success: boolean; downloadUrl?: string; expiresAt?: Date; taskId?: string; stockInfo?: any; fileName?: string; fileExtension?: string; error?: string; isTimeout?: boolean; isProviderIssue?: boolean; elapsedTime?: number}> {
   try {
     console.log('Processing download for:', { url, provider, imageId });
     
@@ -457,8 +514,9 @@ async function processDownload(url: string, provider: string, imageId?: string):
     }
     
     // Step 2: Poll for completion
-    const maxAttempts = 30; // 5 minutes max
+    const maxAttempts = 30; // 5 minutes max (150 seconds)
     let attempts = 0;
+    const startTime = Date.now();
     
     while (attempts < maxAttempts) {
       const statusResponse = await checkOrderStatus(orderResponse.task_id);
@@ -523,9 +581,16 @@ async function processDownload(url: string, provider: string, imageId?: string):
           }
         } else if (statusResponse.status === 'error') {
           console.error('Download failed:', statusResponse);
-          return { success: false };
+          return { 
+            success: false, 
+            error: 'Provider API returned error status',
+            isProviderIssue: true
+          };
         }
         // status is 'processing', continue polling
+      } else {
+        // API call failed
+        console.warn(`Status check failed for task ${orderResponse.task_id}, attempt ${attempts + 1}`);
       }
       
       attempts++;
@@ -534,9 +599,17 @@ async function processDownload(url: string, provider: string, imageId?: string):
       }
     }
     
-    // Timeout
-    console.error('Download timeout after', maxAttempts, 'attempts');
-    return { success: false };
+    // Timeout after 5 minutes - this is likely an API provider issue
+    const elapsedTime = Math.floor((Date.now() - startTime) / 1000);
+    console.error(`Download timeout after ${maxAttempts} attempts (${elapsedTime} seconds)`);
+    
+    return { 
+      success: false, 
+      error: 'Download timeout due to provider issues',
+      isTimeout: true,
+      isProviderIssue: true,
+      elapsedTime
+    };
     
   } catch (error) {
     console.error('Download processing error:', error);
@@ -610,7 +683,7 @@ function getDefaultExtensionForProvider(provider: string, url: string): string {
   }
 }
 
-async function deductUserCredits(userIdentifier: string, amount: number, selectedPlan?: 'credit' | 'monthly'): Promise<void> {
+async function deductUserCredits(userIdentifier: string, amount: number, selectedPlan?: 'credit' | 'monthly', subscriptionId?: string): Promise<void> {
   try {
     // Find user and deduct credits according to selected plan
     const user = await prisma.user.findFirst({
@@ -636,17 +709,32 @@ async function deductUserCredits(userIdentifier: string, amount: number, selecte
     console.log('Deducting credits:', { selectedPlan, amount, userCredits: user.credits });
 
     const isMonthly = selectedPlan === 'monthly';
-    const activeSubscription = user.userSubscriptions?.[0] || null;
+    let targetSubscription = null;
 
     if (isMonthly) {
+      // If a specific subscription ID is provided, use that one
+      if (subscriptionId) {
+        const specificSubscription = await prisma.userSubscription.findFirst({
+          where: {
+            id: subscriptionId,
+            userId: user.id,
+            status: 'ACTIVE'
+          }
+        });
+        targetSubscription = specificSubscription;
+      } else {
+        // Use the most recent active subscription (existing behavior)
+        targetSubscription = user.userSubscriptions?.[0] || null;
+      }
+
       // Only update subscription usage, do NOT change user.credits
-      if (!activeSubscription) {
+      if (!targetSubscription) {
         throw new Error('No active subscription plan');
       }
       await prisma.userSubscription.update({
-        where: { id: activeSubscription.id },
+        where: { id: targetSubscription.id },
         data: {
-          creditsUsed: (activeSubscription.creditsUsed || 0) + amount
+          creditsUsed: (targetSubscription.creditsUsed || 0) + amount
         }
       });
 

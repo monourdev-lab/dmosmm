@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <style>
+        body {
+            width: 300px;
+            padding: 16px;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 16px;
+        }
+        
+        .logo {
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+        
+        .title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1f2937;
+            margin: 0;
+        }
+        
+        .version {
+            font-size: 12px;
+            color: #6b7280;
+            margin: 4px 0 0 0;
+        }
+        
+        .status {
+            background: #f3f4f6;
+            border-radius: 8px;
+            padding: 12px;
+            margin: 16px 0;
+        }
+        
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+        
+        .status-item:last-child {
+            margin-bottom: 0;
+        }
+        
+        .status-label {
+            font-weight: 500;
+        }
+        
+        .status-value {
+            color: #6b7280;
+        }
+        
+        .status-value.active {
+            color: #10b981;
+        }
+        
+        .status-value.inactive {
+            color: #ef4444;
+        }
+        
+        .actions {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            text-decoration: none;
+            text-align: center;
+            transition: all 0.2s;
+        }
+        
+        .btn-primary {
+            background: #2563eb;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #1d4ed8;
+        }
+        
+        .btn-secondary {
+            background: #f3f4f6;
+            color: #374151;
+        }
+        
+        .btn-secondary:hover {
+            background: #e5e7eb;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">📥</div>
+        <h1 class="title">DMOSMM Downloader</h1>
+        <p class="version">Version 2.0.0</p>
+    </div>
+    
+    <div class="status">
+        <div class="status-item">
+            <span class="status-label">Status:</span>
+            <span class="status-value active" id="status">Active</span>
+        </div>
+        <div class="status-item">
+            <span class="status-label">Current Site:</span>
+            <span class="status-value" id="current-site">Detecting...</span>
+        </div>
+    </div>
+    
+    <div class="actions">
+        <a href="http://localhost:3000/dashboard/settings" target="_blank" class="btn btn-primary">
+            🔑 Manage API Token
+        </a>
+        <button class="btn btn-secondary" id="debug-btn">
+            🐛 Toggle Debug Mode
+        </button>
+    </div>
+
+    <script>
+        // Simple popup functionality
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Get current tab
+            const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+            
+            // Detect current site
+            const hostname = new URL(tab.url).hostname;
+            const siteElement = document.getElementById('current-site');
+            
+            if (hostname.includes('shutterstock.com')) {
+                siteElement.textContent = 'Shutterstock';
+                siteElement.className = 'status-value active';
+            } else if (hostname.includes('freepik.com')) {
+                siteElement.textContent = 'Freepik';
+                siteElement.className = 'status-value active';
+            } else {
+                siteElement.textContent = 'Unsupported';
+                siteElement.className = 'status-value inactive';
+                document.getElementById('status').textContent = 'Inactive';
+                document.getElementById('status').className = 'status-value inactive';
+            }
+            
+            // Debug mode toggle
+            document.getElementById('debug-btn').addEventListener('click', async () => {
+                try {
+                    await chrome.scripting.executeScript({
+                        target: { tabId: tab.id },
+                        func: () => {
+                            const isDebug = localStorage.getItem('dmosmm_debug') === 'true';
+                            localStorage.setItem('dmosmm_debug', isDebug ? 'false' : 'true');
+                            location.reload();
+                        }
+                    });
+                } catch (error) {
+                    console.log('Could not toggle debug mode:', error);
+                }
+                window.close();
+            });
+        });
+    </script>
+</body>
+</html>

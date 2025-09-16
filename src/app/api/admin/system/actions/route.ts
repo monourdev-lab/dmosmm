@@ -82,23 +82,25 @@ export async function POST(request: NextRequest) {
             
           } catch (dbError) {
             console.error('Database backup error:', dbError);
-            actionDetails = `Database backup failed: ${dbError.message}`;
+            const errorMessage = dbError instanceof Error ? dbError.message : String(dbError);
+            actionDetails = `Database backup failed: ${errorMessage}`;
             result = {
               success: false,
               backupId,
               message: 'فشل في إنشاء النسخة الاحتياطية - لم يتم العثور على قاعدة البيانات',
-              error: dbError.message,
+              error: errorMessage,
               status: 'failed'
             };
           }
           
         } catch (error) {
           console.error('Backup process error:', error);
-          actionDetails = `Backup process failed: ${error.message}`;
+          const errorMessage = error instanceof Error ? error.message : String(error);
+          actionDetails = `Backup process failed: ${errorMessage}`;
           result = {
             success: false,
             message: 'فشل في عملية النسخ الاحتياطي',
-            error: error.message,
+            error: errorMessage,
             status: 'failed'
           };
         }

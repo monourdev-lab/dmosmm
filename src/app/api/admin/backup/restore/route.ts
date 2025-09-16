@@ -128,7 +128,7 @@ export async function POST(request: NextRequest) {
         { 
           success: false, 
           error: 'فشل في استعادة النسخة الاحتياطية', 
-          details: error.message 
+          details: error instanceof Error ? error.message : String(error)
         },
         { status: 500 }
       );
@@ -156,7 +156,12 @@ export async function GET(request: NextRequest) {
     const backupsDir = path.join(process.cwd(), 'backups');
     
     let currentDbInfo = null;
-    let availableBackups = [];
+    let availableBackups: Array<{
+      filename: string;
+      size: string;
+      created: string;
+      modified: string;
+    }> = [];
 
     try {
       const currentStats = await fs.stat(currentDbPath);

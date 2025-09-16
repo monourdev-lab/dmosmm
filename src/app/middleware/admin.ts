@@ -25,7 +25,7 @@ export async function adminMiddleware(
     const authHeader = request.headers.get('Authorization');
     const hasJwtToken = authHeader?.startsWith('Bearer ');
     
-    if (hasJwtToken) {
+    if (hasJwtToken && authHeader) {
       // Handle JWT authentication
       const token = authHeader.replace('Bearer ', '');
       

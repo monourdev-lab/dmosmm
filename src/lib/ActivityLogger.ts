@@ -106,7 +106,6 @@ export class ActivityLogger {
       // Batch insert
       await prisma.userActivity.createMany({
         data: prismaData,
-        skipDuplicates: true,
       });
 
       // Add all to recent cache

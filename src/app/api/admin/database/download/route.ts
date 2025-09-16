@@ -52,7 +52,7 @@ export async function GET(request: NextRequest) {
     const fileBuffer = await import('fs/promises').then(fs => fs.readFile(filePath));
     
     // إنشاء الاستجابة مع الملف
-    const response = new NextResponse(fileBuffer);
+    const response = new NextResponse(new Uint8Array(fileBuffer));
     
     // تحديد نوع المحتوى بناءً على امتداد الملف
     const fileExtension = filename.split('.').pop()?.toLowerCase();

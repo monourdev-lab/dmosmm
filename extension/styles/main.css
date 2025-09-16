@@ -1,0 +1,289 @@
+/* DMOSMM Extension - Modern UI Styles */
+
+:root {
+  --dmosmm-primary: #2563eb;
+  --dmosmm-primary-hover: #1d4ed8;
+  --dmosmm-secondary: #10b981;
+  --dmosmm-danger: #ef4444;
+  --dmosmm-warning: #f59e0b;
+  --dmosmm-surface: #ffffff;
+  --dmosmm-surface-dark: #1f2937;
+  --dmosmm-text: #1f2937;
+  --dmosmm-text-light: #6b7280;
+  --dmosmm-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  --dmosmm-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  --dmosmm-border-radius: 12px;
+  --dmosmm-border-radius-sm: 8px;
+  --dmosmm-transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Main download button */
+.dmosmm-download-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  background: linear-gradient(135deg, var(--dmosmm-primary) 0%, var(--dmosmm-primary-hover) 100%);
+  color: white;
+  border: none;
+  border-radius: var(--dmosmm-border-radius);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--dmosmm-transition);
+  box-shadow: var(--dmosmm-shadow);
+  z-index: 9999;
+  user-select: none;
+  -webkit-user-select: none;
+  text-decoration: none !important;
+  overflow: hidden;
+}
+
+.dmosmm-download-btn::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+  transition: left 0.5s;
+}
+
+.dmosmm-download-btn:hover::before {
+  left: 100%;
+}
+
+.dmosmm-download-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--dmosmm-shadow-lg);
+  background: linear-gradient(135deg, var(--dmosmm-primary-hover) 0%, #1e40af 100%);
+}
+
+.dmosmm-download-btn:active {
+  transform: translateY(0);
+  box-shadow: var(--dmosmm-shadow);
+}
+
+.dmosmm-download-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.dmosmm-download-btn.loading {
+  background: var(--dmosmm-warning);
+  pointer-events: none;
+}
+
+.dmosmm-download-btn.success {
+  background: var(--dmosmm-secondary);
+}
+
+.dmosmm-download-btn.error {
+  background: var(--dmosmm-danger);
+}
+
+/* Icon styles */
+.dmosmm-download-btn .icon {
+  font-size: 16px;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Thumbnail overlay button */
+.dmosmm-thumbnail-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 36px;
+  height: 36px;
+  background: rgba(37, 99, 235, 0.9);
+  color: white;
+  border: none;
+  border-radius: 50%;
+  font-size: 16px;
+  cursor: pointer;
+  transition: var(--dmosmm-transition);
+  box-shadow: var(--dmosmm-shadow);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(8px);
+  border: 2px solid rgba(255, 255, 255, 0.2);
+}
+
+.dmosmm-thumbnail-btn:hover {
+  transform: scale(1.1);
+  background: rgba(29, 78, 216, 0.95);
+  box-shadow: 0 6px 20px rgba(37, 99, 235, 0.4);
+}
+
+/* Floating button */
+.dmosmm-floating-btn {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  width: 64px;
+  height: 64px;
+  background: linear-gradient(135deg, var(--dmosmm-primary) 0%, var(--dmosmm-primary-hover) 100%);
+  color: white;
+  border: none;
+  border-radius: 50%;
+  font-size: 24px;
+  cursor: pointer;
+  transition: var(--dmosmm-transition);
+  box-shadow: var(--dmosmm-shadow-lg);
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: float 3s ease-in-out infinite;
+}
+
+.dmosmm-floating-btn:hover {
+  transform: scale(1.1);
+  box-shadow: 0 15px 30px rgba(37, 99, 235, 0.4);
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+/* Notification styles */
+.dmosmm-notification {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  max-width: 400px;
+  padding: 16px 20px;
+  background: var(--dmosmm-surface);
+  color: var(--dmosmm-text);
+  border-radius: var(--dmosmm-border-radius);
+  box-shadow: var(--dmosmm-shadow-lg);
+  z-index: 10001;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  border-left: 4px solid var(--dmosmm-primary);
+  animation: slideIn 0.3s ease-out;
+}
+
+.dmosmm-notification.success {
+  border-left-color: var(--dmosmm-secondary);
+  background: #f0fdf4;
+  color: #166534;
+}
+
+.dmosmm-notification.error {
+  border-left-color: var(--dmosmm-danger);
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.dmosmm-notification.warning {
+  border-left-color: var(--dmosmm-warning);
+  background: #fffbeb;
+  color: #92400e;
+}
+
+@keyframes slideIn {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+/* Loading spinner */
+.dmosmm-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top: 2px solid white;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Progress bar */
+.dmosmm-progress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.3);
+  border-radius: 0 0 var(--dmosmm-border-radius) var(--dmosmm-border-radius);
+  overflow: hidden;
+}
+
+.dmosmm-progress::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  background: white;
+  width: var(--progress, 0%);
+  transition: width 0.3s ease;
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+  .dmosmm-download-btn {
+    padding: 10px 16px;
+    font-size: 13px;
+  }
+  
+  .dmosmm-floating-btn {
+    width: 56px;
+    height: 56px;
+    font-size: 20px;
+    bottom: 20px;
+    right: 20px;
+  }
+  
+  .dmosmm-notification {
+    max-width: calc(100vw - 40px);
+    right: 20px;
+  }
+}
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+  .dmosmm-download-btn {
+    border: 2px solid currentColor;
+  }
+  
+  .dmosmm-notification {
+    border: 2px solid currentColor;
+  }
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  .dmosmm-download-btn,
+  .dmosmm-thumbnail-btn,
+  .dmosmm-floating-btn,
+  .dmosmm-notification {
+    animation: none;
+    transition: none;
+  }
+  
+  .dmosmm-download-btn:hover,
+  .dmosmm-thumbnail-btn:hover,
+  .dmosmm-floating-btn:hover {
+    transform: none;
+  }
+}

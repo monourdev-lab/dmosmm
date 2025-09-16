@@ -10,7 +10,7 @@ import {
 
 interface Order {
   id: string
-  status: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'CANCELLED'
+  status: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'CANCELLED' | 'REFUNDED'
   totalAmount: number
   currency: string
   paymentMethod: string
@@ -39,7 +39,8 @@ const statusOptions = [
   { value: 'PENDING', label: 'في الانتظار', color: 'bg-yellow-100 text-yellow-800' },
   { value: 'PROCESSING', label: 'قيد المعالجة', color: 'bg-blue-100 text-blue-800' },
   { value: 'COMPLETED', label: 'مكتمل', color: 'bg-green-100 text-green-800' },
-  { value: 'CANCELLED', label: 'ملغى', color: 'bg-red-100 text-red-800' }
+  { value: 'CANCELLED', label: 'ملغى', color: 'bg-red-100 text-red-800' },
+  { value: 'REFUNDED', label: 'مسترد', color: 'bg-gray-100 text-gray-800' }
 ]
 
 export default function AdminOrdersPage() {
@@ -68,7 +69,7 @@ export default function AdminOrdersPage() {
         return
       }
 
-      const response = await fetch('/api/admin/marketplace/orders', {
+      const response = await fetch('/api/sys-adm-x7k9m2p3q8z5/marketplace/orders', {
         headers: { 'Authorization': `Bearer ${token}` }
       })
 
@@ -96,7 +97,7 @@ export default function AdminOrdersPage() {
       setUpdatingOrder(orderId)
       
       const token = localStorage.getItem('adminToken')
-      const response = await fetch(`/api/admin/marketplace/orders/${orderId}`, {
+      const response = await fetch(`/api/sys-adm-x7k9m2p3q8z5/marketplace/orders/${orderId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

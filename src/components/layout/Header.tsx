@@ -17,11 +17,17 @@ export default function Header() {
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
           <div className="flex-shrink-0">
-            <Link href="/" className="flex items-center space-x-2 space-x-reverse">
+            <Link href="/" className="flex items-center gap-3">
               <div className="w-8 h-8 bg-primary-500 rounded-lg flex items-center justify-center">
                 <span className="text-white font-bold text-sm">د</span>
               </div>
-              <span className="text-xl font-bold text-accent-900 dark:text-gray-100">دكان مصمم</span>
+              <div className="flex items-center gap-2">
+                <span className="text-xl font-bold text-accent-900 dark:text-gray-100">دكان مصمم</span>
+                {/* Beta Badge */}
+                <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-orange-500 text-white dark:bg-orange-600 dark:text-white shadow-sm border border-orange-600 dark:border-orange-500 whitespace-nowrap">
+                  نسخة تجريبية
+                </span>
+              </div>
             </Link>
           </div>
 

@@ -23,9 +23,10 @@ export async function POST(
   // Extract admin user info from auth response
   const adminUser = authResponse.user;
 
+  const adminId = adminUser.id;
+  const { userId } = params;
+
   try {
-    const adminId = adminUser.id;
-    const { userId } = params;
     
     const body = await request.json();
     const validatedData = assignCreditsSchema.parse(body);
@@ -187,17 +188,19 @@ export async function POST(
     }
 
     console.error('Assign credits error:', error);
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    const errorStack = error instanceof Error ? error.stack : undefined;
+    
     console.error('Error details:', {
       userId,
       adminId: adminUser?.id,
-      validatedData,
-      errorMessage: error.message,
-      errorStack: error.stack
+      errorMessage,
+      errorStack
     });
     return NextResponse.json(
       { 
         error: 'Failed to assign credits',
-        details: process.env.NODE_ENV === 'development' ? error.message : undefined
+        details: process.env.NODE_ENV === 'development' ? errorMessage : undefined
       },
       { status: 500 }
     );

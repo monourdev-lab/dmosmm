@@ -1,0 +1,59 @@
+{
+  "manifest_version": 3,
+  "name": "DMOSMM Downloader",
+  "version": "2.0.0",
+  "description": "Smart downloader for Shutterstock, Freepik and other stock photo sites",
+  
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting"
+  ],
+  
+  "host_permissions": [
+    "https://www.shutterstock.com/*",
+    "https://shutterstock.com/*",
+    "https://www.freepik.com/*",
+    "https://freepik.com/*",
+    "http://localhost:3000/*",
+    "http://127.0.0.1:3000/*"
+  ],
+  
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.shutterstock.com/*",
+        "https://shutterstock.com/*",
+        "https://www.freepik.com/*",
+        "https://freepik.com/*"
+      ],
+      "js": [
+        "modules/siteDetector.js",
+        "modules/apiClient.js",
+        "modules/uiManager.js",
+        "modules/downloadManager.js",
+        "src/main.js"
+      ],
+      "css": [
+        "styles/main.css"
+      ],
+      "run_at": "document_end"
+    }
+  ],
+  
+  "background": {
+    "service_worker": "src/background.js"
+  },
+  
+  "action": {
+    "default_popup": "src/popup.html",
+    "default_title": "DMOSMM Downloader"
+  },
+  
+  "web_accessible_resources": [
+    {
+      "resources": ["assets/*", "styles/*"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}

@@ -36,7 +36,7 @@ export async function GET(
       const fileBuffer = await fs.readFile(backupPath);
 
       // Return the file with appropriate headers
-      return new Response(fileBuffer, {
+      return new Response(new Uint8Array(fileBuffer), {
         headers: {
           'Content-Type': 'application/octet-stream',
           'Content-Disposition': `attachment; filename="dmosmm_backup_${new Date().toISOString().split('T')[0]}_${backupId}.db"`,
