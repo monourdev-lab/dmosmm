@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminMiddleware, isAdminAuthSuccess } from '@/app/middleware/admin';
 import { prisma } from '@/lib/prisma';
+import { supportedSites } from '@/data/supportedSites';
 
 export const dynamic = 'force-dynamic';
 
@@ -63,22 +64,34 @@ export async function GET(request: NextRequest) {
       }
     });
 
-    // Transform database sites to match expected format and add permissions
-    const sitesWithPermissions = sitesFromDB.map(site => ({
-      id: site.siteId,
-      name: site.name,
-      domain: site.domain || '',
-      category: site.category.toLowerCase() as 'design' | 'filehost' | 'cloud' | 'torrent',
-      status: site.status.toLowerCase() as 'online' | 'offline' | 'maintenance' | 'limited',
-      premium: site.isPremium,
-      description: site.description || '',
-      permission: permissionMap.get(site.siteId) || 'ENABLED' // Default to enabled
-    }));
+    // If DB has no active sites, fall back to curated supportedSites
+    const usingCurated = sitesFromDB.length === 0;
+    const sitesWithPermissions = usingCurated
+      ? supportedSites.map(site => ({
+          id: site.id,
+          name: site.name,
+          domain: site.domain || '',
+          category: site.category as 'design' | 'filehost' | 'cloud' | 'torrent',
+          status: site.status as 'online' | 'offline' | 'maintenance' | 'limited',
+          premium: !!site.premium,
+          description: site.description || '',
+          permission: permissionMap.get(site.id) || 'ENABLED'
+        }))
+      : sitesFromDB.map(site => ({
+          id: site.siteId,
+          name: site.name,
+          domain: site.domain || '',
+          category: site.category.toLowerCase() as 'design' | 'filehost' | 'cloud' | 'torrent',
+          status: site.status.toLowerCase() as 'online' | 'offline' | 'maintenance' | 'limited',
+          premium: site.isPremium,
+          description: site.description || '',
+          permission: permissionMap.get(site.siteId) || 'ENABLED'
+        }));
 
     return NextResponse.json({
       user,
       sites: sitesWithPermissions,
-      totalSites: sitesFromDB.length,
+      totalSites: usingCurated ? supportedSites.length : sitesFromDB.length,
       disabledSites: permissions.filter(p => p.status === 'DISABLED').length
     });
 
@@ -124,17 +137,20 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
-    // Verify site exists in database
-    const site = await prisma.siteManagement.findUnique({
+    // Verify site exists in DB or curated list
+    let siteRecord: { siteId: string; name: string; domain?: string | null };
+    const dbSite = await prisma.siteManagement.findUnique({
       where: { siteId },
-      select: {
-        siteId: true,
-        name: true,
-        domain: true
-      }
+      select: { siteId: true, name: true, domain: true }
     });
-    if (!site) {
-      return NextResponse.json({ error: 'Site not found' }, { status: 404 });
+    if (dbSite) {
+      siteRecord = dbSite;
+    } else {
+      const curated = supportedSites.find(s => s.id === siteId);
+      if (!curated) {
+        return NextResponse.json({ error: 'Site not found' }, { status: 404 });
+      }
+      siteRecord = { siteId: curated.id, name: curated.name, domain: curated.domain || null };
     }
 
     // Update or create permission
@@ -166,7 +182,7 @@ export async function POST(request: NextRequest) {
         adminId: adminUser.id,
         targetUserId: userId,
         action: 'SITE_PERMISSION_UPDATE',
-        details: `${status === 'ENABLED' ? 'Enabled' : 'Disabled'} site ${site.name} (${site.domain || 'N/A'}) for user ${user.email}${note ? `. Note: ${note}` : ''}`,
+        details: `${status === 'ENABLED' ? 'Enabled' : 'Disabled'} site ${siteRecord.name} (${siteRecord.domain || 'N/A'}) for user ${user.email}${note ? `. Note: ${note}` : ''}`,
         ipAddress: request.headers.get('x-forwarded-for') || 'unknown'
       }
     });
@@ -174,11 +190,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       message: 'Site permission updated successfully',
       permission,
-        site: {
-          id: site.siteId,
-          name: site.name,
-          domain: site.domain
-        }
+      site: {
+        id: siteRecord.siteId,
+        name: siteRecord.name,
+        domain: siteRecord.domain
+      }
     });
 
   } catch (error) {
@@ -225,16 +241,20 @@ export async function PUT(request: NextRequest) {
         continue; // Skip invalid statuses
       }
 
-      // Verify site exists in database
-      const site = await prisma.siteManagement.findUnique({
+      // Verify site exists in DB or curated list
+      let siteRecordLoop: { siteId: string; name: string };
+      const dbSiteLoop = await prisma.siteManagement.findUnique({
         where: { siteId },
-        select: {
-          siteId: true,
-          name: true
-        }
+        select: { siteId: true, name: true }
       });
-      if (!site) {
-        continue; // Skip invalid sites
+      if (dbSiteLoop) {
+        siteRecordLoop = dbSiteLoop;
+      } else {
+        const curated = supportedSites.find(s => s.id === siteId);
+        if (!curated) {
+          continue; // Skip invalid sites
+        }
+        siteRecordLoop = { siteId: curated.id, name: curated.name };
       }
 
       try {
@@ -262,7 +282,7 @@ export async function PUT(request: NextRequest) {
 
         results.push({
           siteId,
-          siteName: site.name,
+          siteName: siteRecordLoop.name,
           status,
           success: true
         });
@@ -271,7 +291,7 @@ export async function PUT(request: NextRequest) {
         console.error(`Error updating permission for site ${siteId}:`, error);
         results.push({
           siteId,
-          siteName: site?.name || 'Unknown',
+          siteName: siteRecordLoop.name,
           status,
           success: false,
           error: 'Failed to update'

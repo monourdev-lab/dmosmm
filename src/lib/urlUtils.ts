@@ -61,7 +61,7 @@ const SITE_PATTERNS: URLPattern[] = [
     pattern: 'stock.adobe.com',
     site: 'adobestock',
     baseUrl: 'https://stock.adobe.com',
-    idPattern: /stock\.adobe\.com\/(?:[a-z]{2}\/)?(?:photo|image|video|images|illustrations|vectors)\/[^\/]*?\/?([0-9]+)(?:\/|\?|$)|stock\.adobe\.com\/.*?\/([0-9]+)(?:\/|\?|$)/,
+    idPattern: /stock\.adobe\.com\/(?:[a-z]{2}\/)?(?:photo|image|video|images|illustrations|vectors)\/[^\/]*?\/?([0-9]+)(?:\/|\?|$)|stock\.adobe\.com\/.*?\/([0-9]+)(?:\/|\?|$)|stock\.adobe\.com\/(?:stock-photo|stock-video|stock-illustration)\/id\/(\d+)(?:\/|\?|$)/,
     examples: [
       'https://stock.adobe.com/photo/mountain-landscape/123456789',
       'https://stock.adobe.com/image/business-meeting/987654321',
@@ -69,7 +69,8 @@ const SITE_PATTERNS: URLPattern[] = [
       'https://stock.adobe.com/fr/images/some-title/123456',
       'https://stock.adobe.com/illustrations/abstract-design/789012',
       'https://stock.adobe.com/vectors/business-icons/345678',
-      'https://stock.adobe.com/uk/images/grey-plane-map-of-the-world-on-white-background/499605625'
+      'https://stock.adobe.com/uk/images/grey-plane-map-of-the-world-on-white-background/499605625',
+      'https://stock.adobe.com/stock-photo/id/1083339567'
     ]
   },
   {
@@ -224,13 +225,15 @@ export function parseStockUrlAdvanced(url: string): ParsedUrl {
   for (const pattern of SITE_PATTERNS) {
     if (cleanUrl.includes(pattern.pattern)) {
       const match = url.match(pattern.idPattern);
-      if (match && match[1]) {
+      // Support patterns with multiple alternative capture groups by selecting the first non-empty one
+      const capturedId = match ? match.slice(1).find((g) => !!g) : undefined;
+      if (capturedId) {
         const confidence = calculateConfidence(url, pattern);
         if (confidence > bestMatch.confidence!) {
           bestMatch = {
             url: url.trim(),
             site: pattern.site,
-            id: match[1],
+            id: capturedId,
             status: 'pending',
             confidence,
             metadata: extractMetadataFromUrl(url, pattern)

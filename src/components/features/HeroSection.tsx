@@ -1,24 +1,37 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { isValidUrl } from '@/lib/utils';
 import CompactFilePreview from '@/components/features/CompactFilePreview';
 import EnhancedSearchBar from './EnhancedSearchBar';
 import type { FilePreview } from '@/types';
-
+import {useTranslations} from 'next-intl';
 export default function HeroSection() {
+  const t = useTranslations('HomePage.hero_section');
   const [isLoading, setIsLoading] = useState(false);
   const [preview, setPreview] = useState<FilePreview | null>(null);
   const [error, setError] = useState('');
+  const [particles, setParticles] = useState<Array<{left: string, top: string, delay: string, duration: string}>>([]);
+  
+  // Generate particles only on client-side to avoid hydration mismatch
+  useEffect(() => {
+    const newParticles = Array(12).fill(null).map(() => ({
+      left: `${Math.random() * 100}%`,
+      top: `${Math.random() * 100}%`,
+      delay: `${Math.random() * 5}s`,
+      duration: `${4 + Math.random() * 4}s`
+    }));
+    setParticles(newParticles);
+  }, []);
 
   const handleSearch = async (searchUrl: string) => {
     if (!searchUrl.trim()) {
-      setError('يرجى إدخال رابط الملف');
+      setError(t('search_bar.error_empty'));
       return;
     }
 
     if (!isValidUrl(searchUrl)) {
-      setError('رابط غير صحيح، يرجى التأكد من الرابط');
+      setError(t('search_bar.error_invalid'));
       return;
     }
 
@@ -41,18 +54,20 @@ export default function HeroSection() {
       if (result.success && result.data) {
         setPreview(result.data);
       } else {
-        setError(result.message || 'لم نتمكن من العثور على معلومات هذا الملف، تأكد من الرابط');
+        setError(result.message || t('search_bar.error_not_found'));
       }
     } catch (error) {
       console.error('Preview API error:', error);
-      setError('حدث خطأ في معالجة الرابط، يرجى المحاولة مرة أخرى');
+      setError(t('search_bar.error_processing'));
     } finally {
       setIsLoading(false);
     }
   };
 
+  const sectionClass = 'relative min-h-screen flex items-center justify-center overflow-hidden';
+
   return (
-    <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
+    <section className={sectionClass}>
       {/* Enhanced Multi-layer Background */}
       <div className="absolute inset-0 bg-gradient-to-br from-gray-50 via-blue-50/30 to-purple-50/20 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900" />
       <div className="absolute inset-0 bg-gradient-to-tr from-primary-50/20 via-transparent to-secondary-50/20 dark:from-primary-900/10 dark:via-transparent dark:to-secondary-900/10" />
@@ -94,15 +109,15 @@ export default function HeroSection() {
       
       {/* Floating particles effect */}
       <div className="absolute inset-0">
-        {[...Array(12)].map((_, i) => (
+        {particles.map((particle, i) => (
           <div
             key={i}
             className="absolute w-1 h-1 bg-primary-400/20 dark:bg-primary-500/30 rounded-full animate-float-particles"
             style={{
-              left: `${Math.random() * 100}%`,
-              top: `${Math.random() * 100}%`,
-              animationDelay: `${Math.random() * 5}s`,
-              animationDuration: `${4 + Math.random() * 4}s`
+              left: particle.left,
+              top: particle.top,
+              animationDelay: particle.delay,
+              animationDuration: particle.duration
             }}
           />
         ))}
@@ -114,10 +129,10 @@ export default function HeroSection() {
           <div className="inline-flex items-center gap-3 px-6 py-3 bg-white/90 dark:bg-gray-800/90 backdrop-blur-md border border-primary-200/50 dark:border-primary-700/50 rounded-full text-primary-700 dark:text-primary-300 font-semibold text-sm shadow-2xl hover:shadow-3xl hover:scale-105 transition-all duration-300 group">
             <div className="flex items-center gap-2">
               <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
-              <span className="text-green-700 dark:text-green-400 font-bold">متاح الآن</span>
+              <span className="text-green-700 dark:text-green-400 font-bold">{t('badge.available_now')}</span>
             </div>
             <div className="h-4 w-px bg-primary-200 dark:bg-primary-600" />
-            <span className="group-hover:text-primary-800 dark:group-hover:text-primary-200 transition-colors">أكثر من 25 موقع مدعوم</span>
+            <span className="group-hover:text-primary-800 dark:group-hover:text-primary-200 transition-colors">{t('badge.supported_sites')}</span>
             <div className="w-5 h-5 bg-primary-100 dark:bg-primary-800 rounded-full flex items-center justify-center">
               <span className="text-xs font-bold text-primary-600 dark:text-primary-300">✨</span>
             </div>
@@ -126,31 +141,30 @@ export default function HeroSection() {
 
         {/* Enhanced Main Title with better typography */}
         <h1 className="text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-black bg-gradient-to-r from-gray-900 via-primary-600 to-secondary-600 dark:from-gray-100 dark:via-primary-400 dark:to-secondary-400 bg-clip-text text-transparent mb-8 max-w-6xl mx-auto arabic-text hero-title gradient-text-arabic whitespace-nowrap overflow-hidden" style={{ padding: '1rem', wordSpacing: 'normal', letterSpacing: 'normal' }}>
-          كل ما يحتاج <span className="text-primary-600 dark:text-primary-400">المصمم العربي</span> في مكان واحد
+          {t('title')}
         </h1>
         
         {/* Enhanced Subtitle with highlights */}
         <div className="mb-12">
           <p className="text-xl md:text-2xl text-gray-600 dark:text-gray-300 mb-4 max-w-4xl mx-auto leading-relaxed">
-            احصل على ملفات عالية الجودة من أشهر المواقع العالمية 
-            <span className="font-bold text-primary-600 dark:text-primary-400">بأسعار لا تقبل المنافسة</span>
+            {t('subtitle')}
           </p>
           <div className="flex flex-wrap justify-center items-center gap-6 text-sm font-medium text-gray-500 dark:text-gray-400">
             <div className="flex items-center gap-2">
               <div className="w-2 h-2 bg-green-400 rounded-full" />
-              <span>توفير حتى 80%</span>
+              <span>{t('highlights.save_80')}</span>
             </div>
             <div className="flex items-center gap-2">
               <div className="w-2 h-2 bg-blue-400 rounded-full" />
-              <span>تحميل فوري</span>
+              <span>{t('highlights.instant_download')}</span>
             </div>
             <div className="flex items-center gap-2">
               <div className="w-2 h-2 bg-purple-400 rounded-full" />
-              <span>جودة أصلية</span>
+              <span>{t('highlights.original_quality')}</span>
             </div>
             <div className="flex items-center gap-2">
               <div className="w-2 h-2 bg-yellow-400 rounded-full" />
-              <span>دعم 24/7</span>
+              <span>{t('highlights.support')}</span>
             </div>
           </div>
         </div>

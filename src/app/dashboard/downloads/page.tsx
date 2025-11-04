@@ -771,7 +771,8 @@ export default function DownloadsPage() {
             urlData.site,
             urlData.id,
             selectedPlanSource === 'manual' ? 'credit' : 'monthly',
-            selectedPlanSource === 'manual' ? undefined : selectedPlanSource
+            selectedPlanSource === 'manual' ? undefined : selectedPlanSource,
+            captchaToken || undefined
           );
 
           // Always capture taskId for potential cancellation, regardless of immediate success

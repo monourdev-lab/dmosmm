@@ -1,111 +1,130 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server';
+import { prisma } from '@/lib/prisma';
+import { AnnouncementType } from '@prisma/client';
 
 export const dynamic = 'force-dynamic';
-import { PrismaClient } from '@prisma/client'
-
-const prisma = new PrismaClient()
 
 export async function GET(request: NextRequest) {
   try {
-    const { searchParams } = new URL(request.url)
-    const limit = parseInt(searchParams.get('limit') || '4')
+    const { searchParams } = new URL(request.url);
+    const page = parseInt(searchParams.get('page') || '1');
+    const limit = parseInt(searchParams.get('limit') || '10');
+    const type = searchParams.get('type') as AnnouncementType | null;
 
-    // Return placeholder news since News model doesn't exist in schema
-    const news = [
-      {
-        id: 'welcome',
-        titleAr: 'مرحباً بك في دكان مصمم',
-        title: 'Welcome to DokanMosmm',
-        descriptionAr: 'نحن سعداء بانضمامك إلينا. ابدأ رحلتك في تحميل أفضل الملفات التصميمية.',
-        description: 'We are happy to have you join us. Start your journey downloading the best design files.',
-        type: 'ترحيب',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
+    const skip = (page - 1) * limit;
+
+    const where = {
+      isActive: true,
+      publishAt: {
+        lte: new Date(),
       },
-      {
-        id: 'feature-update',
-        titleAr: 'تحديث جديد: دعم التحميل المجمع',
-        title: 'New Feature: Bulk Download Support',
-        descriptionAr: 'يمكنك الآن تحميل عدة ملفات في وقت واحد لتوفير الوقت والجهد.',
-        description: 'You can now download multiple files at once to save time and effort.',
-        type: 'جديد',
-        createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(), // 2 days ago
-        updatedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString()
-      },
-      {
-        id: 'system-maintenance',
-        titleAr: 'صيانة مجدولة للنظام',
-        title: 'Scheduled System Maintenance',
-        descriptionAr: 'سيتم إجراء صيانة مجدولة للنظام يوم الجمعة القادم لتحسين الأداء.',
-        description: 'Scheduled system maintenance will be performed next Friday to improve performance.',
-        type: 'إشعار',
-        createdAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(), // 1 week ago
-        updatedAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
-      },
-      {
-        id: 'new-providers',
-        titleAr: 'إضافة مزودين جدد',
-        title: 'New Providers Added',
-        descriptionAr: 'تمت إضافة مزودين جدد للمنصة لتوفير المزيد من الخيارات.',
-        description: 'New providers have been added to the platform to provide more options.',
-        type: 'إضافة',
-        createdAt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(), // 30 days ago
-        updatedAt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString()
-      }
-    ]
+      OR: [
+        { expiresAt: null },
+        { expiresAt: { gt: new Date() } }
+      ],
+      ...(type && { type })
+    };
+
+    const [newsItems, total] = await Promise.all([
+      prisma.news.findMany({
+        where,
+        orderBy: [
+          { priority: 'desc' },
+          { publishAt: 'desc' }
+        ],
+        skip,
+        take: limit,
+        include: {
+          creator: {
+            select: {
+              name: true,
+              email: true
+            }
+          }
+        }
+      }),
+      prisma.news.count({ where })
+    ]);
+
+    const formattedNews = newsItems.map(newsItem => ({
+      id: newsItem.id,
+      title: newsItem.title,
+      content: newsItem.content,
+      type: newsItem.type,
+      typeLabel: mapAnnouncementTypeToLabel(newsItem.type),
+      typeIcon: getTypeIcon(newsItem.type),
+      typeColor: getTypeColor(newsItem.type),
+      priority: newsItem.priority,
+      publishAt: newsItem.publishAt,
+      expiresAt: newsItem.expiresAt,
+      createdAt: newsItem.createdAt,
+      updatedAt: newsItem.updatedAt,
+      viewCount: newsItem.viewCount,
+      clickCount: newsItem.clickCount,
+      creator: newsItem.creator
+    }));
 
     return NextResponse.json({ 
       success: true, 
-      news: news.map(item => ({
-        id: item.id,
-        title: item.titleAr || item.title,
-        description: item.descriptionAr || item.description,
-        type: item.type || 'إعلان',
-        createdAt: item.createdAt, // Keep consistent field name
-        date: item.createdAt, // Also provide date for backward compatibility
-        // Map type to icon and color
-        icon: getTypeIcon(item.type),
-        color: getTypeColor(item.type)
-      }))
+      news: formattedNews,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit)
+      }
     })
 
   } catch (error) {
     console.error('Error fetching news:', error)
     return NextResponse.json(
-      { error: 'Failed to fetch news' }, 
+      { success: false, error: 'Failed to fetch news' },
       { status: 500 }
     )
   }
 }
 
-function getTypeIcon(type: string): string {
-  const iconMap: { [key: string]: string } = {
-    'جديد': 'Zap',
-    'تحديث': 'Gift', 
-    'إضافة': 'TrendingUp',
-    'إشعار': 'Bell',
-    'ترحيب': 'Star',
-    'news': 'Zap',
-    'update': 'Gift',
-    'feature': 'TrendingUp',
-    'notification': 'Bell',
-    'welcome': 'Star'
+function getTypeIcon(type: AnnouncementType): string {
+  switch (type) {
+    case 'ANNOUNCEMENT':
+      return '📢'
+    case 'UPDATE':
+      return '🔄'
+    case 'MAINTENANCE':
+      return '🔧'
+    case 'NEW_FEATURE':
+      return '✨'
+    case 'WARNING':
+      return '⚠️'
+    default:
+      return '📰'
   }
-  return iconMap[type?.toLowerCase()] || 'Bell'
 }
 
-function getTypeColor(type: string): string {
-  const colorMap: { [key: string]: string } = {
-    'جديد': 'bg-green-100 text-green-800',
-    'تحديث': 'bg-blue-100 text-blue-800',
-    'إضافة': 'bg-purple-100 text-purple-800', 
-    'إشعار': 'bg-yellow-100 text-yellow-800',
-    'ترحيب': 'bg-pink-100 text-pink-800',
-    'news': 'bg-green-100 text-green-800',
-    'update': 'bg-blue-100 text-blue-800',
-    'feature': 'bg-purple-100 text-purple-800',
-    'notification': 'bg-yellow-100 text-yellow-800',
-    'welcome': 'bg-pink-100 text-pink-800'
+function getTypeColor(type: AnnouncementType): string {
+  switch (type) {
+    case 'ANNOUNCEMENT':
+      return 'blue'
+    case 'UPDATE':
+      return 'green'
+    case 'MAINTENANCE':
+      return 'orange'
+    case 'NEW_FEATURE':
+      return 'purple'
+    case 'WARNING':
+      return 'red'
+    default:
+      return 'gray'
   }
-  return colorMap[type?.toLowerCase()] || 'bg-gray-100 text-gray-800'
+}
+
+function mapAnnouncementTypeToLabel(type: AnnouncementType): string {
+  const typeMap: Record<AnnouncementType, string> = {
+    ANNOUNCEMENT: 'إعلان',
+    UPDATE: 'تحديث',
+    MAINTENANCE: 'صيانة',
+    NEW_FEATURE: 'ميزة جديدة',
+    WARNING: 'تحذير'
+  }
+  return typeMap[type] || type
 }

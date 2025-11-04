@@ -57,7 +57,6 @@ export function detectProvider(url: string): string {
     'gettyimages.com': 'Getty Images',
     'freepik.com': 'Freepik',
     'pexels.com': 'Pexels',
-    'unsplash.com': 'Unsplash',
     'pixabay.com': 'Pixabay',
     'depositphotos.com': 'Depositphotos',
     'dreamstime.com': 'Dreamstime',

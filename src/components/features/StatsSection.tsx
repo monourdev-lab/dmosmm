@@ -108,16 +108,16 @@ export default function StatsSection() {
   return (
     <section 
       id="stats-section"
-      className="py-16 md:py-24 bg-accent-50"
+      className="py-16 md:py-24 bg-accent-50 dark:bg-gray-900"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="text-center mb-16">
-          <h2 className="text-3xl md:text-4xl font-bold text-accent-900 mb-6">
+          <h2 className="text-3xl md:text-4xl font-bold text-accent-900 dark:text-white mb-6">
             أرقام تتحدث عن 
-            <span className="text-primary-600"> نجاحنا</span>
+            <span className="text-primary-600 dark:text-primary-400"> نجاحنا</span>
           </h2>
-          <p className="text-xl text-accent-600 max-w-3xl mx-auto">
+          <p className="text-xl text-accent-600 dark:text-gray-300 max-w-3xl mx-auto">
             إنجازاتنا تعكس ثقة عملائنا وجودة خدماتنا المتميزة
           </p>
         </div>
@@ -127,9 +127,9 @@ export default function StatsSection() {
           {stats.map((stat) => (
             <div
               key={stat.id}
-              className="bg-white rounded-2xl p-8 text-center shadow-lg border border-accent-100 hover:shadow-xl transition-shadow duration-300"
+              className="bg-white dark:bg-gray-800 rounded-2xl p-8 text-center shadow-lg border border-accent-100 dark:border-gray-700 hover:shadow-xl transition-shadow duration-300"
             >
-              <div className={`text-4xl md:text-5xl font-bold ${stat.color} mb-4`}>
+              <div className={`text-4xl md:text-5xl font-bold ${stat.color} dark:text-primary-300 mb-4`}>
                 {isVisible ? (
                   <AnimatedNumber
                     targetNumber={stat.number}
@@ -140,7 +140,7 @@ export default function StatsSection() {
                   `${stat.prefix}0${stat.suffix}`
                 )}
               </div>
-              <div className="text-accent-700 font-medium text-lg">
+              <div className="text-accent-700 dark:text-gray-300 font-medium text-lg">
                 {stat.label}
               </div>
             </div>
@@ -148,7 +148,7 @@ export default function StatsSection() {
         </div>
 
         {/* Testimonial */}
-        <div className="mt-16 bg-white rounded-2xl p-8 shadow-lg border border-accent-100">
+        <div className="mt-16 bg-white dark:bg-gray-800 rounded-2xl p-8 shadow-lg border border-accent-100 dark:border-gray-700">
           <div className="text-center">
             <div className="flex justify-center mb-6">
               {[...Array(5)].map((_, i) => (
@@ -161,7 +161,7 @@ export default function StatsSection() {
                 </svg>
               ))}
             </div>
-            <blockquote className="text-xl text-accent-700 italic mb-6 max-w-4xl mx-auto">
+            <blockquote className="text-xl text-accent-700 dark:text-gray-200 italic mb-6 max-w-4xl mx-auto">
               "دكان مصمم غير طريقة عملي كمصمم. الآن أحصل على أفضل الملفات التصميمية 
               بتكلفة أقل وجودة أعلى. خدمة العملاء ممتازة والموقع سهل الاستخدام."
             </blockquote>
@@ -170,8 +170,8 @@ export default function StatsSection() {
                 <span className="text-white font-bold">أ</span>
               </div>
               <div className="text-right">
-                <div className="font-semibold text-accent-900">أحمد محمد</div>
-                <div className="text-accent-600 text-sm">مصمم جرافيكي</div>
+                <div className="font-semibold text-accent-900 dark:text-white">أحمد محمد</div>
+                <div className="text-accent-600 dark:text-gray-400 text-sm">مصمم جرافيكي</div>
               </div>
             </div>
           </div>

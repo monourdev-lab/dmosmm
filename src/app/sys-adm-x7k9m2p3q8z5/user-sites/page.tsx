@@ -289,20 +289,20 @@ export default function UserSitesManagementPage() {
 
   const getCategoryIcon = (category: string) => {
     switch (category) {
-      case 'design': return <Star className="h-4 w-4 text-purple-500" />;
-      case 'filehost': return <Archive className="h-4 w-4 text-blue-500" />;
-      case 'cloud': return <Database className="h-4 w-4 text-green-500" />;
-      case 'torrent': return <Download className="h-4 w-4 text-red-500" />;
-      default: return <Globe className="h-4 w-4 text-gray-500" />;
+      case 'design': return <Star className="h-4 w-4 text-purple-500 dark:text-purple-400" />;
+      case 'filehost': return <Archive className="h-4 w-4 text-blue-500 dark:text-blue-400" />;
+      case 'cloud': return <Database className="h-4 w-4 text-green-500 dark:text-green-400" />;
+      case 'torrent': return <Download className="h-4 w-4 text-red-500 dark:text-red-400" />;
+      default: return <Globe className="h-4 w-4 text-gray-500 dark:text-gray-400" />;
     }
   };
 
   const getStatusBadge = (status: string) => {
     const configs = {
-      online: { color: 'bg-green-100 text-green-800', icon: CheckCircle },
-      offline: { color: 'bg-red-100 text-red-800', icon: XCircle },
-      maintenance: { color: 'bg-yellow-100 text-yellow-800', icon: Settings },
-      limited: { color: 'bg-orange-100 text-orange-800', icon: AlertTriangle }
+      online: { color: 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300', icon: CheckCircle },
+      offline: { color: 'bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300', icon: XCircle },
+      maintenance: { color: 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300', icon: Settings },
+      limited: { color: 'bg-orange-100 dark:bg-orange-900/30 text-orange-800 dark:text-orange-300', icon: AlertTriangle }
     };
 
     const config = configs[status as keyof typeof configs] || configs.offline;
@@ -319,14 +319,14 @@ export default function UserSitesManagementPage() {
   const getPermissionBadge = (permission: string) => {
     if (permission === 'ENABLED') {
       return (
-        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300">
           <Unlock className="h-3 w-3 mr-1" />
           Enabled
         </span>
       );
     } else {
       return (
-        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800">
+        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300">
           <Lock className="h-3 w-3 mr-1" />
           Disabled
         </span>
@@ -367,7 +367,7 @@ export default function UserSitesManagementPage() {
                   }
                 }}
                 disabled={isLoading}
-                className="inline-flex items-center rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50"
+                className="inline-flex items-center rounded-md bg-blue-600 dark:bg-blue-500 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 dark:hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:ring-offset-2 dark:focus:ring-offset-gray-800 disabled:opacity-50"
               >
                 <RefreshCw className={`ml-2 h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
                 تحديث
@@ -423,11 +423,11 @@ export default function UserSitesManagementPage() {
           {usersList.length === 0 && !error ? (
             <div className="flex items-center justify-center py-12">
               <div className="text-center">
-                <Loader2 className="h-8 w-8 animate-spin text-blue-500 mx-auto mb-4" />
+                <Loader2 className="h-8 w-8 animate-spin text-blue-500 dark:text-blue-400 mx-auto mb-4" />
                 <p className="text-gray-600 dark:text-gray-300">Loading users...</p>
                 <button 
                   onClick={fetchUsers}
-                  className="mt-3 text-sm text-blue-500 hover:text-blue-700 underline"
+                  className="mt-3 text-sm text-blue-500 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 underline"
                 >
                   Retry
                 </button>
@@ -436,14 +436,14 @@ export default function UserSitesManagementPage() {
           ) : usersList.length === 0 && error ? (
             <div className="flex items-center justify-center py-12">
               <div className="text-center">
-                <XCircle className="h-8 w-8 text-red-500 mx-auto mb-4" />
+                <XCircle className="h-8 w-8 text-red-500 dark:text-red-400 mx-auto mb-4" />
                 <p className="text-red-600 dark:text-red-300 mb-3">Failed to load users</p>
                 <button 
                   onClick={() => {
                     setError('');
                     fetchUsers();
                   }}
-                  className="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 transition-colors"
+                  className="bg-red-500 dark:bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-600 dark:hover:bg-red-700 transition-colors"
                 >
                   Try Again
                 </button>
@@ -560,13 +560,13 @@ export default function UserSitesManagementPage() {
 
         {/* Messages */}
         {error && (
-          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-md">
+          <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 px-4 py-3 rounded-md">
             {error}
           </div>
         )}
 
         {successMessage && (
-          <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-md">
+          <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 text-green-700 dark:text-green-300 px-4 py-3 rounded-md">
             {successMessage}
           </div>
         )}
@@ -574,26 +574,26 @@ export default function UserSitesManagementPage() {
         {/* Loading State */}
         {isLoading && (
           <div className="flex items-center justify-center py-12">
-            <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
-            <span className="ml-3 text-gray-600">Loading user permissions...</span>
+            <Loader2 className="h-8 w-8 animate-spin text-blue-600 dark:text-blue-400" />
+            <span className="ml-3 text-gray-600 dark:text-gray-400">Loading user permissions...</span>
           </div>
         )}
 
         {/* Site Permissions Table */}
         {userSiteData && !isLoading && (
-          <div className="bg-white rounded-lg border overflow-hidden">
+          <div className="bg-white dark:bg-gray-800 rounded-lg border dark:border-gray-700 overflow-hidden">
           {/* Filters and Search */}
-          <div className="p-6 border-b bg-gray-50">
+          <div className="p-6 border-b dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
             <div className="flex flex-col lg:flex-row gap-4">
               <div className="flex-1">
                 <div className="relative">
-                  <Search className="h-5 w-5 absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                  <Search className="h-5 w-5 absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-gray-500" />
                   <input
                     type="text"
                     placeholder="Search sites..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400"
                   />
                 </div>
               </div>
@@ -602,7 +602,7 @@ export default function UserSitesManagementPage() {
                 <select
                   value={categoryFilter}
                   onChange={(e) => setCategoryFilter(e.target.value)}
-                  className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400"
                 >
                   <option value="">All Categories</option>
                   <option value="design">Design</option>
@@ -614,7 +614,7 @@ export default function UserSitesManagementPage() {
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400"
                 >
                   <option value="">All Status</option>
                   <option value="online">Online</option>
@@ -626,7 +626,7 @@ export default function UserSitesManagementPage() {
                 <select
                   value={permissionFilter}
                   onChange={(e) => setPermissionFilter(e.target.value)}
-                  className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400"
                 >
                   <option value="">All Permissions</option>
                   <option value="ENABLED">Enabled</option>
@@ -637,14 +637,14 @@ export default function UserSitesManagementPage() {
 
             {/* Bulk Actions */}
             {selectedSites.size > 0 && (
-              <div className="mt-4 p-4 bg-blue-50 rounded-md">
+              <div className="mt-4 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-md border dark:border-blue-800/30">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-blue-700">
+                  <span className="text-sm text-blue-700 dark:text-blue-300">
                     {selectedSites.size} site{selectedSites.size > 1 ? 's' : ''} selected
                   </span>
                   <button
                     onClick={() => setShowBulkModal(true)}
-                    className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm"
+                    className="px-4 py-2 bg-blue-600 dark:bg-blue-500 text-white rounded-md hover:bg-blue-700 dark:hover:bg-blue-600 text-sm"
                   >
                     Bulk Update Permissions
                   </button>
@@ -656,61 +656,61 @@ export default function UserSitesManagementPage() {
           {/* Table */}
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-gray-50 border-b">
+              <thead className="bg-gray-50 dark:bg-gray-900 border-b dark:border-gray-700">
                 <tr>
                   <th className="px-6 py-3 text-right">
                     <input
                       type="checkbox"
                       checked={selectedSites.size === filteredSites.length && filteredSites.length > 0}
                       onChange={(e) => handleSelectAll(e.target.checked)}
-                      className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                      className="h-4 w-4 text-blue-600 dark:text-blue-400 focus:ring-blue-500 dark:focus:ring-blue-400 border-gray-300 dark:border-gray-600 rounded"
                     />
                   </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     الموقع
                   </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     الفئة
                   </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     الحالة
                   </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     الصلاحية
                   </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     الإجراءات
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-200">
+              <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
                 {filteredSites.map((site) => (
-                  <tr key={site.id} className="hover:bg-gray-50">
+                  <tr key={site.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
                     <td className="px-6 py-4">
                       <input
                         type="checkbox"
                         checked={selectedSites.has(site.id)}
                         onChange={(e) => handleSiteSelection(site.id, e.target.checked)}
-                        className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                        className="h-4 w-4 text-blue-600 dark:text-blue-400 focus:ring-blue-500 dark:focus:ring-blue-400 border-gray-300 dark:border-gray-600 rounded"
                       />
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center">
-                        <div className="flex-shrink-0 h-8 w-8 bg-gray-100 rounded-md flex items-center justify-center mr-3">
+                        <div className="flex-shrink-0 h-8 w-8 bg-gray-100 dark:bg-gray-700 rounded-md flex items-center justify-center mr-3">
                           {getCategoryIcon(site.category)}
                         </div>
                         <div>
-                          <div className="text-sm font-medium text-gray-900 flex items-center">
+                          <div className="text-sm font-medium text-gray-900 dark:text-white flex items-center">
                             {site.name}
-                            {site.premium && <Crown className="h-4 w-4 text-yellow-500 ml-2" />}
+                            {site.premium && <Crown className="h-4 w-4 text-yellow-500 dark:text-yellow-400 ml-2" />}
                           </div>
-                          <div className="text-sm text-gray-500">{site.domain}</div>
-                          <div className="text-xs text-gray-400">{site.description}</div>
+                          <div className="text-sm text-gray-500 dark:text-gray-400">{site.domain}</div>
+                          <div className="text-xs text-gray-400 dark:text-gray-500">{site.description}</div>
                         </div>
                       </div>
                     </td>
                     <td className="px-6 py-4">
-                      <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800 capitalize">
+                      <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-300 capitalize">
                         {site.category.replace('_', ' ')}
                       </span>
                     </td>
@@ -731,7 +731,7 @@ export default function UserSitesManagementPage() {
                                 updateSitePermission(site.id, newPermission, editNote);
                               }}
                               disabled={isSaving}
-                              className="text-sm border border-gray-300 rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              className="text-sm border border-gray-300 dark:border-gray-600 rounded px-2 py-1 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400"
                             >
                               <option value="ENABLED">Enabled</option>
                               <option value="DISABLED">Disabled</option>
@@ -741,14 +741,14 @@ export default function UserSitesManagementPage() {
                               placeholder="Note (optional)"
                               value={editNote}
                               onChange={(e) => setEditNote(e.target.value)}
-                              className="text-sm border border-gray-300 rounded px-2 py-1 w-24 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              className="text-sm border border-gray-300 dark:border-gray-600 rounded px-2 py-1 w-24 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400"
                             />
                             <button
                               onClick={() => {
                                 setEditingSite(null);
                                 setEditNote('');
                               }}
-                              className="p-1 text-gray-400 hover:text-gray-600"
+                              className="p-1 text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300"
                             >
                               <X className="h-4 w-4" />
                             </button>
@@ -761,7 +761,7 @@ export default function UserSitesManagementPage() {
                                 setEditNote('');
                               }}
                               disabled={isSaving}
-                              className="p-1 text-gray-400 hover:text-blue-600"
+                              className="p-1 text-gray-400 dark:text-gray-500 hover:text-blue-600 dark:hover:text-blue-400"
                               title="Edit permission"
                             >
                               <Edit className="h-4 w-4" />
@@ -774,8 +774,8 @@ export default function UserSitesManagementPage() {
                               disabled={isSaving}
                               className={`p-1 ${
                                 site.permission === 'ENABLED' 
-                                  ? 'text-red-400 hover:text-red-600' 
-                                  : 'text-green-400 hover:text-green-600'
+                                  ? 'text-red-400 dark:text-red-500 hover:text-red-600 dark:hover:text-red-400' 
+                                  : 'text-green-400 dark:text-green-500 hover:text-green-600 dark:hover:text-green-400'
                               }`}
                               title={site.permission === 'ENABLED' ? 'Disable' : 'Enable'}
                             >
@@ -796,8 +796,8 @@ export default function UserSitesManagementPage() {
           </div>
 
           {filteredSites.length === 0 && (
-            <div className="text-center py-12 text-gray-500">
-              <Globe className="h-12 w-12 mx-auto text-gray-300 mb-4" />
+            <div className="text-center py-12 text-gray-500 dark:text-gray-400">
+              <Globe className="h-12 w-12 mx-auto text-gray-300 dark:text-gray-600 mb-4" />
               <p>No sites found matching your filters</p>
             </div>
           )}
@@ -806,24 +806,24 @@ export default function UserSitesManagementPage() {
 
         {/* Bulk Update Modal */}
         {showBulkModal && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-            <div className="bg-white rounded-lg p-6 w-full max-w-md">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">
+          <div className="fixed inset-0 bg-black bg-opacity-50 dark:bg-opacity-70 flex items-center justify-center z-50">
+            <div className="bg-white dark:bg-gray-800 rounded-lg p-6 w-full max-w-md border dark:border-gray-700">
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
                 Bulk Update Permissions
               </h3>
-              <p className="text-sm text-gray-600 mb-4">
+              <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
                 Update permissions for {selectedSites.size} selected sites
               </p>
               
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Action
                   </label>
                   <select
                     value={bulkAction}
                     onChange={(e) => setBulkAction(e.target.value as 'ENABLED' | 'DISABLED')}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400"
                   >
                     <option value="ENABLED">Enable Sites</option>
                     <option value="DISABLED">Disable Sites</option>
@@ -831,7 +831,7 @@ export default function UserSitesManagementPage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Note (Optional)
                   </label>
                   <input
@@ -839,7 +839,7 @@ export default function UserSitesManagementPage() {
                     value={bulkNote}
                     onChange={(e) => setBulkNote(e.target.value)}
                     placeholder="Reason for this change..."
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400"
                   />
                 </div>
               </div>
@@ -848,14 +848,14 @@ export default function UserSitesManagementPage() {
                 <button
                   onClick={() => setShowBulkModal(false)}
                   disabled={isSaving}
-                  className="px-4 py-2 text-gray-700 bg-gray-100 rounded-md hover:bg-gray-200 disabled:opacity-50"
+                  className="px-4 py-2 text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 rounded-md hover:bg-gray-200 dark:hover:bg-gray-600 disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleBulkUpdate}
                   disabled={isSaving}
-                  className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 flex items-center"
+                  className="px-4 py-2 bg-blue-600 dark:bg-blue-500 text-white rounded-md hover:bg-blue-700 dark:hover:bg-blue-600 disabled:opacity-50 flex items-center"
                 >
                   {isSaving && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
                   Update Permissions

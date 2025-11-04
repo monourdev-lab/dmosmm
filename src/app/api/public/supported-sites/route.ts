@@ -38,12 +38,11 @@ export async function GET(request: NextRequest) {
       where.icon = { not: null };
     }
 
-    // Fetch sites from database with admin-defined ordering
+    // Fetch sites from database with alphabetical ordering ONLY (ignore admin sortOrder)
     const sites = await prisma.siteManagement.findMany({
       where,
       orderBy: [
-        { sortOrder: 'asc' }, // Primary: admin-defined order
-        { name: 'asc' }       // Secondary: alphabetical by name
+        { name: 'asc' } // Alphabetical ensures user dashboard remains stable
       ],
       select: {
         siteId: true,

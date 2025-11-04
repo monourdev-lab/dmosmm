@@ -184,9 +184,12 @@ export async function GET(request: NextRequest) {
         }
       }
       
-      // Generate fallback thumbnail URL if no scraped image
-      if (!scrapedData?.image && id && id.length >= 6) {
-        thumbnailUrl = `https://t4.ftcdn.net/jpg/00/${id.substring(0, 2)}/${id.substring(2, 4)}/${id}_240_F_${id}_placeholder.jpg`;
+      // Ensure we always have a safe, reachable thumbnail when scraping fails
+      // Note: The previous fallback attempted to use an ftcdn pattern that doesn't
+      // correspond to Adobe Stock thumbnails and often results in 404s.
+      // Keep a generic, stable placeholder instead so the UI preview always shows.
+      if (!scrapedData?.image) {
+        thumbnailUrl = thumbnailUrl || 'https://images.unsplash.com/photo-1551434678-e076c223a692?w=400&h=300&fit=crop';
       }
       
       return NextResponse.json({

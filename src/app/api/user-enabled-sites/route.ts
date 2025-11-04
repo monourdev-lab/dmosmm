@@ -28,15 +28,14 @@ export async function GET(request: NextRequest) {
     
     const disabledSiteIds = new Set(userDisabledSites.map(p => p.siteId));
     
-    // Fetch sites from database with admin-defined ordering
+    // Fetch sites from database with alphabetical ordering ONLY (ignore admin sortOrder)
     const sitesFromDB = await prisma.siteManagement.findMany({
       where: {
         isActive: true,
         status: 'ONLINE' // Only show online sites
       },
       orderBy: [
-        { sortOrder: 'asc' }, // Primary: admin-defined order
-        { name: 'asc' }       // Secondary: alphabetical by name
+        { name: 'asc' }
       ],
       select: {
         siteId: true,

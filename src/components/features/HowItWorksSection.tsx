@@ -1,53 +1,54 @@
 'use client';
 
 import { Search, CreditCard, Download, ArrowLeft } from 'lucide-react';
-
-const steps = [
-  {
-    number: 1,
-    icon: Search,
-    title: 'ضع رابط الملف',
-    description: 'انسخ رابط الملف من أي موقع مدعوم والصقه في خانة البحث',
-    details: 'ندعم أكثر من 25 موقع شهير',
-    color: 'bg-blue-500',
-    lightColor: 'bg-blue-50',
-    textColor: 'text-blue-600'
-  },
-  {
-    number: 2,
-    icon: CreditCard,
-    title: 'ادفع بأمان',
-    description: 'اختر باقة الاعتمادات المناسبة وادفع بأمان عبر PayPal أو Stripe',
-    details: 'دفع آمن 100% مع ضمان استرداد المال',
-    color: 'bg-green-500',
-    lightColor: 'bg-green-50',
-    textColor: 'text-green-600'
-  },
-  {
-    number: 3,
-    icon: Download,
-    title: 'حمل فوراً',
-    description: 'احصل على ملفك بأعلى جودة متاحة في أقل من 30 ثانية',
-    details: 'تحميل سريع ومباشر بدون انتظار',
-    color: 'bg-purple-500',
-    lightColor: 'bg-purple-50',
-    textColor: 'text-purple-600'
-  },
-];
-
+import {useTranslations} from 'next-intl';
 
 export default function HowItWorksSection() {
+  const t = useTranslations('HomePage.how_it_works_section');
+
+  const steps = [
+    {
+      number: 1,
+      icon: Search,
+      title: t('steps.0.title'),
+      description: t('steps.0.description'),
+      details: t('steps.0.details'),
+      color: 'bg-blue-500',
+      lightColor: 'bg-blue-50',
+      textColor: 'text-blue-600'
+    },
+    {
+      number: 2,
+      icon: CreditCard,
+      title: t('steps.1.title'),
+      description: t('steps.1.description'),
+      details: t('steps.1.details'),
+      color: 'bg-green-500',
+      lightColor: 'bg-green-50',
+      textColor: 'text-green-600'
+    },
+    {
+      number: 3,
+      icon: Download,
+      title: t('steps.2.title'),
+      description: t('steps.2.description'),
+      details: t('steps.2.details'),
+      color: 'bg-purple-500',
+      lightColor: 'bg-purple-50',
+      textColor: 'text-purple-600'
+    },
+  ];
+
   return (
     <section className="py-16 md:py-24 bg-white dark:bg-gray-900 transition-colors duration-300">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="text-center mb-16">
           <h2 className="text-3xl md:text-4xl font-bold text-accent-900 dark:text-white mb-6">
-            كيف يعمل
-            <span className="text-primary-600 dark:text-primary-400"> دكان مصمم؟</span>
+            {t('heading')}
           </h2>
           <p className="text-xl text-accent-600 dark:text-gray-300 max-w-3xl mx-auto">
-            خطوات بسيطة للحصول على ملفاتك المفضلة بأقل تكلفة وأسرع وقت
+            {t('subheading')}
           </p>
         </div>
 

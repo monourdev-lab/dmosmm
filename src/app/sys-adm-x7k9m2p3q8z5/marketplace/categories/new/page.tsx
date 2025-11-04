@@ -29,11 +29,11 @@ export default function NewCategoryPage() {
     try {
       const token = localStorage.getItem('adminToken')
       if (!token) {
-        router.push('/admin/login')
+        router.push('/sys-adm-x7k9m2p3q8z5/login')
         return
       }
       
-      const response = await fetch('/api/admin/marketplace/categories', {
+      const response = await fetch('/api/sys-adm-x7k9m2p3q8z5/marketplace/categories', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -48,7 +48,7 @@ export default function NewCategoryPage() {
       }
 
       alert('تم إنشاء الفئة بنجاح')
-      router.push('/admin/marketplace')
+      router.push('/sys-adm-x7k9m2p3q8z5/marketplace')
     } catch (error) {
       console.error('Error creating category:', error)
       alert(`فشل في إنشاء الفئة: ${(error as Error).message}`)
@@ -71,7 +71,7 @@ export default function NewCategoryPage() {
       {/* Header */}
       <div className="flex items-center gap-4 mb-6">
         <button
-          onClick={() => router.push('/admin/marketplace')}
+          onClick={() => router.push('/sys-adm-x7k9m2p3q8z5/marketplace')}
           className="flex items-center gap-2 text-gray-600 hover:text-gray-900"
         >
           <ArrowLeft className="w-5 h-5" />
@@ -216,7 +216,7 @@ export default function NewCategoryPage() {
           <div className="flex items-center justify-end gap-4 pt-6 border-t border-gray-200">
             <button
               type="button"
-              onClick={() => router.push('/admin/marketplace')}
+              onClick={() => router.push('/sys-adm-x7k9m2p3q8z5/marketplace')}
               className="px-6 py-2 text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
             >
               إلغاء

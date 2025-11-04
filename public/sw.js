@@ -58,7 +58,10 @@ class BackgroundDownloadManager {
 
     // Handle fetch events for API calls
     self.addEventListener('fetch', (event) => {
-      if (event.request.url.includes('/api/download') && event.request.method === 'POST') {
+      // Only intercept download requests that are specifically marked for background processing
+      if (event.request.url.includes('/api/download') && 
+          event.request.method === 'POST' && 
+          event.request.headers.get('X-Background-Download') === 'true') {
         event.respondWith(this.handleDownloadRequest(event.request));
       }
     });
@@ -216,14 +219,14 @@ class BackgroundDownloadManager {
   async downloadFile(task, signal) {
     try {
       // Make API call to download endpoint
-      const response = await fetch('/api/download/process', {
+      const response = await fetch('/api/download', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
           url: task.url,
-          provider: task.provider,
+          source: task.provider,
           imageId: task.imageId,
           queueId: task.queueId,
           taskId: task.id

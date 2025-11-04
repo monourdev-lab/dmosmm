@@ -47,14 +47,19 @@ export const metadata: Metadata = {
 import SessionProvider from '@/components/providers/SessionProvider';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import PriceAlertsInitializer from '@/components/system/PriceAlertsInitializer';
+import ConsoleSilencer from '@/components/utils/ConsoleSilencer';
+import { NextIntlClientProvider } from 'next-intl';
+import { getLocale, getMessages } from 'next-intl/server';
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const locale = await getLocale();
+  const messages = await getMessages();
   return (
-    <html lang="ar" dir="rtl" className="scroll-smooth">
+    <html lang={locale} dir="rtl" className="scroll-smooth">
       <head>
         <link rel="icon" href="/favicon.ico" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -63,21 +68,25 @@ export default function RootLayout({
         <meta name="viewport" content="width=device-width, initial-scale=1" />
       </head>
       <body className="font-arabic bg-white dark:bg-gray-900 text-accent-900 dark:text-gray-100 antialiased transition-colors duration-300">
-        <ThemeProvider>
-          <SessionProvider>
-            <PriceAlertsInitializer />
-            <div className="min-h-screen flex flex-col">
-              {children}
-            </div>
-          </SessionProvider>
-        </ThemeProvider>
-        
-        {/* Analytics Scripts */}
+        {/* Silences browser console logs unless explicitly enabled via env */}
+        <ConsoleSilencer />
+        <NextIntlClientProvider locale={locale} messages={messages}>
+          <ThemeProvider>
+            <SessionProvider>
+              <PriceAlertsInitializer />
+              <div className="min-h-screen flex flex-col">
+                {children}
+              </div>
+            </SessionProvider>
+          </ThemeProvider>
+        </NextIntlClientProvider>
+
+        {/* Analytics Scripts (no console logging) */}
         <script
           dangerouslySetInnerHTML={{
             __html: `
-              // Google Analytics or other analytics code
-              console.log('DokanMosmm - دكان مصمم loaded');
+              // Google Analytics or other analytics code can go here.
+              // Ensure it does not emit console logs in production.
             `,
           }}
         />

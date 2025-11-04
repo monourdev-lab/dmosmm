@@ -16,7 +16,8 @@ const validateApiKey = () => {
 const getHeaders = () => {
   const apiKey = validateApiKey(); // Validate API key when headers are requested
   return {
-    'X-Api-Key': apiKey,
+    // Use provider's expected header name consistently
+    'X-API-KEY': apiKey,
     'Content-Type': 'application/json',
   };
 };
@@ -47,16 +48,23 @@ export const parseStockUrl = (url: string): { site: string | null; id: string | 
     if (hostname.includes('adobestock.com') || hostname.includes('stock.adobe.com')) {
       // Common patterns:
       // https://stock.adobe.com/images/beautiful-landscape/123456789
-      // https://stock.adobe.com/uk/images/grey-plane-map-of-the-world-on-white-background/499605625
-      // https://stock.adobe.com/fr/images/some-title/123456
+      // https://stock.adobe.com/uk/images/.../499605625
+      // https://stock.adobe.com/fr/images/.../123456
       // https://stock.adobe.com/photo/mountain-landscape/123456789
-      const match = url.match(/stock\.adobe\.com\/(?:[a-z]{2}\/)?(?:photo|image|video|images|illustrations|vectors)\/[^\/]*?\/?([0-9]+)(?:\/|\?|$)/) ||
-                   url.match(/stock\.adobe\.com\/.*?\/([0-9]{6,})/) ||
-                   url.match(/stock\.adobe\.com\/([0-9]{6,})/) ||
-                   url.match(/adobestock\.com\/.*?([0-9]{6,})/) ||
-                   url.match(/([0-9]{6,})/);
+      // Also support: https://stock.adobe.com/stock-photo/id/1083339567
+      const match =
+        // Standard image/video paths with ID segment
+        url.match(/stock\.adobe\.com\/(?:[a-z]{2}\/)?(?:photo|image|video|images|illustrations|vectors)\/[^\/]*?\/?([0-9]+)(?:[\/?#]|$)/) ||
+        // New stock-* paths that include /id/<ID>
+        url.match(/stock\.adobe\.com\/(?:[a-z]{2}\/)?stock-[^\/]+\/(?:id|ID)\/([0-9]+)(?:[\/?#]|$)/) ||
+        // Generic: any path segment that ends with digits (no trailing slash required)
+        url.match(/stock\.adobe\.com\/.*?\/([0-9]{6,})(?:[\/?#]|$)/) ||
+        // Fallbacks
+        url.match(/stock\.adobe\.com\/([0-9]{6,})(?:[\/?#]|$)/) ||
+        url.match(/adobestock\.com\/.*?([0-9]{6,})(?:[\/?#]|$)/) ||
+        url.match(/([0-9]{6,})(?:$|[\/?#])/);
       const id = match ? match[1] : null;
-      logger.debug('Adobe Stock ID extracted', { id, pattern: 'enhanced' });
+      logger.debug('Adobe Stock ID extracted', { id, pattern: 'enhanced+stock-id' });
       return { site: 'adobestock', id };
     }
     
@@ -513,18 +521,25 @@ export interface DownloadResponse {
 
 // Download a file using the local API (handles credit deduction and logging)
 export const downloadFile = async (
-  url: string, 
-  provider: string, 
-  imageId?: string, 
-  selectedPlan?: 'credit' | 'monthly', 
-  subscriptionId?: string
+  url: string,
+  provider: string,
+  imageId?: string,
+  selectedPlan?: 'credit' | 'monthly',
+  subscriptionId?: string,
+  captchaToken?: string
 ) => {
   try {
+    const headers: HeadersInit = {
+      'Content-Type': 'application/json',
+    };
+
+    if (captchaToken) {
+      headers['X-Captcha-Token'] = captchaToken;
+    }
+
     const response = await fetch('/api/download', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers,
       body: JSON.stringify({ 
         url, 
         source: provider, 

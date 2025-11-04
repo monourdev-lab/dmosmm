@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 import { adminMiddleware, isAdminAuthSuccess } from '@/app/middleware/admin';
 import { prisma } from '@/lib/prisma';
 import { getUserBalance } from '@/services/stockApi';
@@ -199,13 +200,25 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       success: true,
       data: dashboardData
+    }, {
+      headers: {
+        'Cache-Control': 'no-store, no-cache, must-revalidate',
+        'Pragma': 'no-cache',
+        'Expires': '0'
+      }
     });
 
   } catch (error) {
     console.error('Dashboard data fetch error:', error);
     return NextResponse.json(
       { error: 'Failed to fetch dashboard data' },
-      { status: 500 }
+      { status: 500,
+        headers: {
+          'Cache-Control': 'no-store, no-cache, must-revalidate',
+          'Pragma': 'no-cache',
+          'Expires': '0'
+        }
+      }
     );
   }
 }

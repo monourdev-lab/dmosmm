@@ -6,13 +6,14 @@ import { prisma } from '@/lib/prisma';
 import { getProviderCreditCost, getProviderInfo } from '@/config/providerCredits';
 import type { ApiResponse, DownloadRequest } from '@/types';
 import { checkRateLimit, validate, securityHeaders, securityLogger, rateLimitConfigs } from '@/lib/security';
+import { assessThreatLevel, verifyCaptcha } from '@/lib/security/captcha';
 import { isSiteEnabledForUser } from '@/lib/userSitePermissions';
 
 // CORS headers for browser extension
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-DMOSMM-Timestamp, X-DMOSMM-Nonce, X-DMOSMM-Version, User-Agent, Origin',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-DMOSMM-Timestamp, X-DMOSMM-Nonce, X-DMOSMM-Version, User-Agent, Origin, X-Captcha-Token',
   'Access-Control-Allow-Credentials': 'false',
   'Access-Control-Max-Age': '86400',
 };
@@ -79,6 +80,87 @@ export async function POST(request: NextRequest) {
         error: 'Authentication required',
         message: 'يجب تسجيل الدخول لتحميل الملفات'
       } as ApiResponse<null>, { status: 401, headers: corsHeaders });
+    }
+
+    // Server-side risk assessment and optional CAPTCHA enforcement
+    const riskAssessment = assessThreatLevel(request, userEmail, '/api/download');
+    
+    // Exempt premium users (active subscription or sufficient credits) from CAPTCHA
+    try {
+      const isPremium = await isPremiumUser(userEmail);
+      if (isPremium) {
+        riskAssessment.requiresCaptcha = false;
+      }
+    } catch (e) {
+      console.error('Premium check failed, continuing with default risk rules:', e);
+    }
+    if (riskAssessment.blockRequest) {
+      // Log critical security event
+      securityLogger.logSecurityEvent({
+        type: 'UNAUTHORIZED_ACCESS',
+        severity: 'HIGH',
+        user: userEmail,
+        ip: request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || 'unknown',
+        userAgent: request.headers.get('user-agent') || 'unknown',
+        details: { endpoint: '/api/download', reason: 'Risk assessment blocked request' }
+      });
+
+      const response = NextResponse.json({
+        success: false,
+        error: 'Access denied',
+        message: 'تم رفض الطلب لأسباب أمنية'
+      } as ApiResponse<null>, { status: 403, headers: corsHeaders });
+      Object.entries(securityHeaders).forEach(([key, value]) => {
+        response.headers.set(key, value);
+      });
+      return response;
+    }
+
+    if (riskAssessment.requiresCaptcha) {
+      const captchaToken = request.headers.get('x-captcha-token') || request.headers.get('X-Captcha-Token');
+      if (!captchaToken) {
+        // Missing CAPTCHA token
+        securityLogger.logSecurityEvent({
+          type: 'INVALID_INPUT',
+          severity: 'MEDIUM',
+          user: userEmail,
+          ip: request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || 'unknown',
+          userAgent: request.headers.get('user-agent') || 'unknown',
+          details: { endpoint: '/api/download', error: 'Missing CAPTCHA token' }
+        });
+        const response = NextResponse.json({
+          success: false,
+          error: 'Captcha required',
+          message: 'يرجى إكمال التحقق الأمني (CAPTCHA)'
+        } as ApiResponse<null>, { status: 403, headers: corsHeaders });
+        Object.entries(securityHeaders).forEach(([key, value]) => {
+          response.headers.set(key, value);
+        });
+        return response;
+      }
+
+      const clientIP = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+                       request.headers.get('x-real-ip') || 'unknown';
+      const verification = await verifyCaptcha(captchaToken, 'download', clientIP || undefined);
+      if (!verification.success) {
+        securityLogger.logSecurityEvent({
+          type: 'UNAUTHORIZED_ACCESS',
+          severity: 'MEDIUM',
+          user: userEmail,
+          ip: clientIP,
+          userAgent: request.headers.get('user-agent') || 'unknown',
+          details: { endpoint: '/api/download', error: 'CAPTCHA verification failed', score: verification.score }
+        });
+        const response = NextResponse.json({
+          success: false,
+          error: 'Captcha verification failed',
+          message: 'فشل التحقق الأمني، يرجى المحاولة مرة أخرى'
+        } as ApiResponse<null>, { status: 403, headers: corsHeaders });
+        Object.entries(securityHeaders).forEach(([key, value]) => {
+          response.headers.set(key, value);
+        });
+        return response;
+      }
     }
 
     // Rate limiting for downloads
@@ -156,7 +238,9 @@ export async function POST(request: NextRequest) {
     }
     
     const validatedData = downloadValidation.data!;
-    const { url, source: provider, imageId, selectedPlan, subscriptionId } = validatedData;
+    const { url, source: provider, imageId, selectedPlan } = validatedData;
+    // subscriptionId may not be part of the validation schema in all builds
+    const subscriptionId = (validatedData as any)?.subscriptionId as string | undefined;
     
     // Log only in development
     if (process.env.NODE_ENV === 'development') {
@@ -461,6 +545,38 @@ async function checkUserCredits(userIdentifier: string, requiredCredits: number 
   }
 }
 
+// Determine if a user is premium: active subscription or positive credit balance
+async function isPremiumUser(userIdentifier: string): Promise<boolean> {
+  try {
+    const user = await prisma.user.findFirst({
+      where: {
+        OR: [
+          { id: userIdentifier },
+          { email: userIdentifier }
+        ]
+      },
+      include: {
+        userSubscriptions: {
+          where: { status: 'ACTIVE' },
+          orderBy: { createdAt: 'desc' },
+          take: 1
+        }
+      }
+    });
+
+    if (!user) return false;
+
+    const activeSub = user.userSubscriptions?.[0] || null;
+    const subNotExpired = activeSub ? (!activeSub.endDate || new Date(activeSub.endDate) > new Date()) : false;
+    const hasCredits = (user.credits || 0) > 0;
+
+    return Boolean(subNotExpired || hasCredits);
+  } catch (error) {
+    console.error('Error checking premium status:', error);
+    return false;
+  }
+}
+
 async function processDownload(url: string, provider: string, imageId?: string): Promise<{success: boolean; downloadUrl?: string; expiresAt?: Date; taskId?: string; stockInfo?: any; fileName?: string; fileExtension?: string; error?: string; isTimeout?: boolean; isProviderIssue?: boolean; elapsedTime?: number}> {
   try {
     console.log('Processing download for:', { url, provider, imageId });
@@ -494,7 +610,9 @@ async function processDownload(url: string, provider: string, imageId?: string):
     }
     
     // Step 1: Order the stock download
+    console.log('📤 Ordering stock download for:', { site, id, url });
     const orderResponse = await orderStock(site, id, url);
+    console.log('📋 Order response:', orderResponse);
     if (!orderResponse.success || !orderResponse.task_id) {
       console.error('Order failed:', orderResponse);
       
@@ -518,13 +636,18 @@ async function processDownload(url: string, provider: string, imageId?: string):
     let attempts = 0;
     const startTime = Date.now();
     
+    console.log('🔄 Starting polling process for task:', orderResponse.task_id);
     while (attempts < maxAttempts) {
+      console.log(`🔍 Status check attempt ${attempts + 1}/${maxAttempts} for task:`, orderResponse.task_id);
       const statusResponse = await checkOrderStatus(orderResponse.task_id);
+      console.log('📊 Status response:', statusResponse);
       
       if (statusResponse.success) {
         if (statusResponse.status === 'ready') {
+          console.log('✅ Task ready, generating download link...');
           // Step 3: Generate download link
           const downloadResponse = await generateDownloadLink(orderResponse.task_id);
+          console.log('⬇️ Download response:', downloadResponse);
           
           if (downloadResponse.success && downloadResponse.downloadLink) {
             // TRUST THE API - Use exactly what the download API returns

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { 
   Shield, Lock, Eye, AlertTriangle, Users, Activity, 
   Settings, FileText, Download, CheckCircle, XCircle,
@@ -299,6 +299,23 @@ export default function SecurityPage() {
   const [error, setError] = useState<string | null>(null);
   const [settingsFormData, setSettingsFormData] = useState<SecuritySettingsData['settings'] | null>(null);
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const pathname = usePathname();
+
+  // Sync active tab with ?tab= query param and path segment
+  useEffect(() => {
+    const tabParam = searchParams.get('tab');
+    if (tabParam && tabs.some(t => t.id === tabParam)) {
+      setActiveTab(tabParam);
+      return;
+    }
+    // Fallback: derive from last path segment if present
+    const segments = pathname.split('/').filter(Boolean);
+    const last = segments[segments.length - 1];
+    if (last && tabs.some(t => t.id === last)) {
+      setActiveTab(last);
+    }
+  }, [searchParams, pathname]);
 
   useEffect(() => {
     fetchSecurityData();
@@ -659,21 +676,21 @@ export default function SecurityPage() {
 
   const getSeverityColor = (severity: string) => {
     switch (severity) {
-      case 'critical': return 'text-red-800 bg-red-100';
-      case 'high': return 'text-orange-800 bg-orange-100';
-      case 'medium': return 'text-yellow-800 bg-yellow-100';
-      case 'low': return 'text-green-800 bg-green-100';
-      default: return 'text-gray-800 bg-gray-100';
+      case 'critical': return 'text-red-800 dark:text-red-300 bg-red-100 dark:bg-red-900/30';
+      case 'high': return 'text-orange-800 dark:text-orange-300 bg-orange-100 dark:bg-orange-900/30';
+      case 'medium': return 'text-yellow-800 dark:text-yellow-300 bg-yellow-100 dark:bg-yellow-900/30';
+      case 'low': return 'text-green-800 dark:text-green-300 bg-green-100 dark:bg-green-900/30';
+      default: return 'text-gray-800 dark:text-gray-300 bg-gray-100 dark:bg-gray-700';
     }
   };
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'resolved': return 'text-green-800 bg-green-100';
-      case 'blocked': return 'text-red-800 bg-red-100';
-      case 'investigating': return 'text-yellow-800 bg-yellow-100';
-      case 'allowed': return 'text-blue-800 bg-blue-100';
-      default: return 'text-gray-800 bg-gray-100';
+      case 'resolved': return 'text-green-800 dark:text-green-300 bg-green-100 dark:bg-green-900/30';
+      case 'blocked': return 'text-red-800 dark:text-red-300 bg-red-100 dark:bg-red-900/30';
+      case 'investigating': return 'text-yellow-800 dark:text-yellow-300 bg-yellow-100 dark:bg-yellow-900/30';
+      case 'allowed': return 'text-blue-800 dark:text-blue-300 bg-blue-100 dark:bg-blue-900/30';
+      default: return 'text-gray-800 dark:text-gray-300 bg-gray-100 dark:bg-gray-700';
     }
   };
 
@@ -690,7 +707,7 @@ export default function SecurityPage() {
   if (loading) {
     return (
       <div className="flex justify-center items-center min-h-96">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 dark:border-blue-400"></div>
       </div>
     );
   }
@@ -698,10 +715,10 @@ export default function SecurityPage() {
   if (error) {
     return (
       <div className="text-center py-12">
-        <div className="text-red-600 text-lg mb-4">{error}</div>
+        <div className="text-red-600 dark:text-red-400 text-lg mb-4">{error}</div>
         <button 
           onClick={fetchSecurityData}
-          className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+          className="bg-blue-600 dark:bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-700 dark:hover:bg-blue-600"
         >
           إعادة المحاولة
         </button>
@@ -713,69 +730,69 @@ export default function SecurityPage() {
     <div className="space-y-6">
       {/* Security Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div className="bg-white p-6 rounded-lg shadow-sm border">
+        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm border dark:border-gray-700">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-medium text-gray-600">محاولات تسجيل الدخول</p>
-              <p className="text-2xl font-semibold text-gray-900">{securityStats?.totalLoginAttempts}</p>
+              <p className="text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-400">محاولات تسجيل الدخول</p>
+              <p className="text-2xl font-semibold text-gray-900 dark:text-white dark:text-white">{securityStats?.totalLoginAttempts}</p>
             </div>
-            <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
-              <Users className="w-6 h-6 text-blue-600" />
+            <div className="w-12 h-12 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center">
+              <Users className="w-6 h-6 text-blue-600 dark:text-blue-400" />
             </div>
           </div>
           <div className="mt-4">
-            <span className="text-sm text-red-600">
+            <span className="text-sm text-red-600 dark:text-red-400">
               {securityStats?.failedLogins} فاشلة
             </span>
           </div>
         </div>
 
-        <div className="bg-white p-6 rounded-lg shadow-sm border">
+        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm border dark:border-gray-700">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-medium text-gray-600">الجلسات النشطة</p>
-              <p className="text-2xl font-semibold text-gray-900">{securityStats?.activeAdminSessions}</p>
+              <p className="text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-400">الجلسات النشطة</p>
+              <p className="text-2xl font-semibold text-gray-900 dark:text-white dark:text-white">{securityStats?.activeAdminSessions}</p>
             </div>
-            <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
-              <Activity className="w-6 h-6 text-green-600" />
+            <div className="w-12 h-12 bg-green-100 dark:bg-green-900/30 rounded-lg flex items-center justify-center">
+              <Activity className="w-6 h-6 text-green-600 dark:text-green-400" />
             </div>
           </div>
           <div className="mt-4">
-            <span className="text-sm text-green-600">
+            <span className="text-sm text-green-600 dark:text-green-400">
               نشطة الآن
             </span>
           </div>
         </div>
 
-        <div className="bg-white p-6 rounded-lg shadow-sm border">
+        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm border dark:border-gray-700">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-medium text-gray-600">أنشطة مشبوهة</p>
-              <p className="text-2xl font-semibold text-gray-900">{securityStats?.suspiciousActivities}</p>
+              <p className="text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-400">أنشطة مشبوهة</p>
+              <p className="text-2xl font-semibold text-gray-900 dark:text-white dark:text-white">{securityStats?.suspiciousActivities}</p>
             </div>
-            <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
-              <AlertTriangle className="w-6 h-6 text-orange-600" />
+            <div className="w-12 h-12 bg-orange-100 dark:bg-orange-900/30 rounded-lg flex items-center justify-center">
+              <AlertTriangle className="w-6 h-6 text-orange-600 dark:text-orange-400" />
             </div>
           </div>
           <div className="mt-4">
-            <span className="text-sm text-orange-600">
+            <span className="text-sm text-orange-600 dark:text-orange-400">
               تتطلب مراجعة
             </span>
           </div>
         </div>
 
-        <div className="bg-white p-6 rounded-lg shadow-sm border">
+        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm border dark:border-gray-700">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-medium text-gray-600">عناوين محظورة</p>
-              <p className="text-2xl font-semibold text-gray-900">{securityStats?.blockedIPs}</p>
+              <p className="text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-400">عناوين محظورة</p>
+              <p className="text-2xl font-semibold text-gray-900 dark:text-white dark:text-white">{securityStats?.blockedIPs}</p>
             </div>
-            <div className="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
-              <XCircle className="w-6 h-6 text-red-600" />
+            <div className="w-12 h-12 bg-red-100 dark:bg-red-900/30 rounded-lg flex items-center justify-center">
+              <XCircle className="w-6 h-6 text-red-600 dark:text-red-400" />
             </div>
           </div>
           <div className="mt-4">
-            <span className="text-sm text-red-600">
+            <span className="text-sm text-red-600 dark:text-red-400">
               محظورة حالياً
             </span>
           </div>
@@ -783,23 +800,23 @@ export default function SecurityPage() {
       </div>
 
       {/* Recent Security Events */}
-      <div className="bg-white rounded-lg shadow-sm border">
-        <div className="p-6 border-b border-gray-200">
-          <h3 className="text-lg font-medium text-gray-900">الأحداث الأمنية الأخيرة</h3>
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border dark:border-gray-700">
+        <div className="p-6 border-b border-gray-200 dark:border-gray-700 dark:border-gray-700">
+          <h3 className="text-lg font-medium text-gray-900 dark:text-white dark:text-white">الأحداث الأمنية الأخيرة</h3>
         </div>
-        <div className="divide-y divide-gray-200">
+        <div className="divide-y divide-gray-200 dark:divide-gray-700 dark:divide-gray-700">
           {recentEvents.map((event) => {
             const StatusIcon = getStatusIcon(event.status);
             return (
-              <div key={event.id} className="p-6 hover:bg-gray-50">
+              <div key={event.id} className="p-6 hover:bg-gray-50 dark:hover:bg-gray-700/50 dark:hover:bg-gray-700/50">
                 <div className="flex items-start justify-between">
                   <div className="flex items-start space-x-3 space-x-reverse">
                     <div className={`p-2 rounded-full ${getSeverityColor(event.severity)}`}>
                       <StatusIcon className="w-4 h-4" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-gray-900">{event.description}</p>
-                      <div className="mt-1 flex items-center gap-4 text-xs text-gray-500">
+                      <p className="text-sm font-medium text-gray-900 dark:text-white dark:text-white">{event.description}</p>
+                      <div className="mt-1 flex items-center gap-4 text-xs text-gray-500 dark:text-gray-400 dark:text-gray-400">
                         <span>IP: {event.ipAddress}</span>
                         <span>{new Date(event.timestamp).toLocaleString('ar-SA')}</span>
                       </div>
@@ -822,41 +839,41 @@ export default function SecurityPage() {
 
       {/* Quick Actions */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-white p-6 rounded-lg shadow-sm border">
+        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm border dark:border-gray-700">
           <div className="flex items-center gap-3 mb-4">
-            <Key className="w-5 h-5 text-blue-600" />
-            <h3 className="text-sm font-medium text-gray-900">المصادقة الثنائية</h3>
+            <Key className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+            <h3 className="text-sm font-medium text-gray-900 dark:text-white dark:text-white">المصادقة الثنائية</h3>
           </div>
-          <p className="text-sm text-gray-600 mb-4">
+          <p className="text-sm text-gray-600 dark:text-gray-400 dark:text-gray-400 mb-4">
             {securityStats?.twoFactorEnabled} من المديرين مفعلين للمصادقة الثنائية
           </p>
-          <button className="text-blue-600 text-sm font-medium hover:text-blue-700">
+          <button className="text-blue-600 dark:text-blue-400 text-sm font-medium hover:text-blue-700 dark:hover:text-blue-300">
             إدارة المصادقة الثنائية ←
           </button>
         </div>
 
-        <div className="bg-white p-6 rounded-lg shadow-sm border">
+        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm border dark:border-gray-700">
           <div className="flex items-center gap-3 mb-4">
-            <Globe className="w-5 h-5 text-green-600" />
-            <h3 className="text-sm font-medium text-gray-900">حماية البيانات</h3>
+            <Globe className="w-5 h-5 text-green-600 dark:text-green-400" />
+            <h3 className="text-sm font-medium text-gray-900 dark:text-white dark:text-white">حماية البيانات</h3>
           </div>
-          <p className="text-sm text-gray-600 mb-4">
+          <p className="text-sm text-gray-600 dark:text-gray-400 dark:text-gray-400 mb-4">
             {securityStats?.gdprRequests} طلبات حماية بيانات معلقة
           </p>
-          <button className="text-green-600 text-sm font-medium hover:text-green-700">
+          <button className="text-green-600 dark:text-green-400 text-sm font-medium hover:text-green-700 dark:hover:text-green-300">
             مراجعة الطلبات ←
           </button>
         </div>
 
-        <div className="bg-white p-6 rounded-lg shadow-sm border">
+        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm border dark:border-gray-700">
           <div className="flex items-center gap-3 mb-4">
-            <Download className="w-5 h-5 text-purple-600" />
-            <h3 className="text-sm font-medium text-gray-900">تصدير البيانات</h3>
+            <Download className="w-5 h-5 text-purple-600 dark:text-purple-400" />
+            <h3 className="text-sm font-medium text-gray-900 dark:text-white dark:text-white">تصدير البيانات</h3>
           </div>
-          <p className="text-sm text-gray-600 mb-4">
+          <p className="text-sm text-gray-600 dark:text-gray-400 dark:text-gray-400 mb-4">
             {securityStats?.dataExportRequests} طلبات تصدير بيانات جديدة
           </p>
-          <button className="text-purple-600 text-sm font-medium hover:text-purple-700">
+          <button className="text-purple-600 dark:text-purple-400 text-sm font-medium hover:text-purple-700 dark:hover:text-purple-300">
             معالجة الطلبات ←
           </button>
         </div>
@@ -868,8 +885,8 @@ export default function SecurityPage() {
     if (!apiSecurityData) {
       return (
         <div className="flex justify-center items-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-          <span className="mr-3 text-gray-600">جاري تحميل بيانات مراقبة API...</span>
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 dark:border-blue-400"></div>
+          <span className="mr-3 text-gray-600 dark:text-gray-400 dark:text-gray-400">جاري تحميل بيانات مراقبة API...</span>
         </div>
       );
     }
@@ -878,13 +895,13 @@ export default function SecurityPage() {
       <div className="space-y-6">
         {/* Time Range Selector */}
         <div className="flex items-center justify-between">
-          <h3 className="text-lg font-medium text-gray-900">مراقبة أمان API</h3>
+          <h3 className="text-lg font-medium text-gray-900 dark:text-white dark:text-white">مراقبة أمان API</h3>
           <div className="flex items-center gap-2">
-            <label className="text-sm text-gray-600">فترة المراقبة:</label>
+            <label className="text-sm text-gray-600 dark:text-gray-400 dark:text-gray-400">فترة المراقبة:</label>
             <select 
               value={monitoringTimeRange} 
               onChange={(e) => setMonitoringTimeRange(e.target.value)}
-              className="px-3 py-1 border border-gray-300 rounded text-sm"
+              className="px-3 py-1 border border-gray-300 dark:border-gray-600 dark:border-gray-600 rounded text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white dark:text-white"
             >
               <option value="1h">آخر ساعة</option>
               <option value="24h">آخر 24 ساعة</option>
@@ -893,7 +910,7 @@ export default function SecurityPage() {
             </select>
             <button 
               onClick={fetchApiSecurityData}
-              className="p-2 text-gray-600 hover:text-gray-900"
+              className="p-2 text-gray-600 dark:text-gray-400 dark:text-gray-400 hover:text-gray-900 dark:text-white dark:hover:text-gray-200"
             >
               <RefreshCw className="w-4 h-4" />
             </button>
@@ -902,93 +919,93 @@ export default function SecurityPage() {
 
         {/* Real-time Metrics */}
         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
-          <div className="bg-white p-4 rounded-lg shadow-sm border">
+          <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-sm border dark:border-gray-700">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs text-gray-600">طلبات/دقيقة</p>
-                <p className="text-lg font-semibold text-gray-900">{apiSecurityData.realTimeMetrics.requestsPerMinute}</p>
+                <p className="text-xs text-gray-600 dark:text-gray-400 dark:text-gray-400">طلبات/دقيقة</p>
+                <p className="text-lg font-semibold text-gray-900 dark:text-white dark:text-white">{apiSecurityData.realTimeMetrics.requestsPerMinute}</p>
               </div>
-              <Zap className="w-5 h-5 text-blue-500" />
+              <Zap className="w-5 h-5 text-blue-500 dark:text-blue-400" />
             </div>
           </div>
-          <div className="bg-white p-4 rounded-lg shadow-sm border">
+          <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-sm border dark:border-gray-700">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs text-gray-600">زمن الاستجابة</p>
-                <p className="text-lg font-semibold text-gray-900">{apiSecurityData.realTimeMetrics.averageLatency}ms</p>
+                <p className="text-xs text-gray-600 dark:text-gray-400 dark:text-gray-400">زمن الاستجابة</p>
+                <p className="text-lg font-semibold text-gray-900 dark:text-white dark:text-white">{apiSecurityData.realTimeMetrics.averageLatency}ms</p>
               </div>
-              <Clock className="w-5 h-5 text-green-500" />
+              <Clock className="w-5 h-5 text-green-500 dark:text-green-400" />
             </div>
           </div>
-          <div className="bg-white p-4 rounded-lg shadow-sm border">
+          <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-sm border dark:border-gray-700">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs text-gray-600">معدل الأخطاء</p>
-                <p className="text-lg font-semibold text-gray-900">{apiSecurityData.realTimeMetrics.errorRate}%</p>
+                <p className="text-xs text-gray-600 dark:text-gray-400 dark:text-gray-400">معدل الأخطاء</p>
+                <p className="text-lg font-semibold text-gray-900 dark:text-white dark:text-white">{apiSecurityData.realTimeMetrics.errorRate}%</p>
               </div>
-              <AlertTriangle className="w-5 h-5 text-yellow-500" />
+              <AlertTriangle className="w-5 h-5 text-yellow-500 dark:text-yellow-400" />
             </div>
           </div>
-          <div className="bg-white p-4 rounded-lg shadow-sm border">
+          <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-sm border dark:border-gray-700">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs text-gray-600">الاتصالات النشطة</p>
-                <p className="text-lg font-semibold text-gray-900">{apiSecurityData.realTimeMetrics.activeConnections}</p>
+                <p className="text-xs text-gray-600 dark:text-gray-400 dark:text-gray-400">الاتصالات النشطة</p>
+                <p className="text-lg font-semibold text-gray-900 dark:text-white dark:text-white">{apiSecurityData.realTimeMetrics.activeConnections}</p>
               </div>
-              <Wifi className="w-5 h-5 text-purple-500" />
+              <Wifi className="w-5 h-5 text-purple-500 dark:text-purple-400" />
             </div>
           </div>
-          <div className="bg-white p-4 rounded-lg shadow-sm border">
+          <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-sm border dark:border-gray-700">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs text-gray-600">تجاوز الحدود</p>
-                <p className="text-lg font-semibold text-gray-900">{apiSecurityData.realTimeMetrics.rateLimitHits}</p>
+                <p className="text-xs text-gray-600 dark:text-gray-400 dark:text-gray-400">تجاوز الحدود</p>
+                <p className="text-lg font-semibold text-gray-900 dark:text-white dark:text-white">{apiSecurityData.realTimeMetrics.rateLimitHits}</p>
               </div>
-              <Ban className="w-5 h-5 text-orange-500" />
+              <Ban className="w-5 h-5 text-orange-500 dark:text-orange-400" />
             </div>
           </div>
-          <div className="bg-white p-4 rounded-lg shadow-sm border">
+          <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-sm border dark:border-gray-700">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs text-gray-600">هجمات محظورة</p>
-                <p className="text-lg font-semibold text-gray-900">{apiSecurityData.realTimeMetrics.blockedAttacks}</p>
+                <p className="text-xs text-gray-600 dark:text-gray-400 dark:text-gray-400">هجمات محظورة</p>
+                <p className="text-lg font-semibold text-gray-900 dark:text-white dark:text-white">{apiSecurityData.realTimeMetrics.blockedAttacks}</p>
               </div>
-              <Shield className="w-5 h-5 text-red-500" />
+              <Shield className="w-5 h-5 text-red-500 dark:text-red-400" />
             </div>
           </div>
         </div>
 
         {/* Main Overview Stats */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <div className="bg-white p-6 rounded-lg shadow-sm border">
+          <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm border dark:border-gray-700">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">إجمالي الطلبات</p>
-                <p className="text-2xl font-semibold text-gray-900">{apiSecurityData.overview.totalRequests.toLocaleString()}</p>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">إجمالي الطلبات</p>
+                <p className="text-2xl font-semibold text-gray-900 dark:text-white">{apiSecurityData.overview.totalRequests.toLocaleString()}</p>
               </div>
               <Server className="w-8 h-8 text-blue-500" />
             </div>
             <div className="mt-4">
-              <span className="text-sm text-gray-500">متوسط زمن الاستجابة: {apiSecurityData.overview.averageResponseTime}ms</span>
+              <span className="text-sm text-gray-500 dark:text-gray-400">متوسط زمن الاستجابة: {apiSecurityData.overview.averageResponseTime}ms</span>
             </div>
           </div>
-          <div className="bg-white p-6 rounded-lg shadow-sm border">
+          <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm border dark:border-gray-700">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">طلبات محظورة</p>
-                <p className="text-2xl font-semibold text-gray-900">{apiSecurityData.overview.blockedRequests.toLocaleString()}</p>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">طلبات محظورة</p>
+                <p className="text-2xl font-semibold text-gray-900 dark:text-white">{apiSecurityData.overview.blockedRequests.toLocaleString()}</p>
               </div>
               <XCircle className="w-8 h-8 text-red-500" />
             </div>
             <div className="mt-4">
-              <span className="text-sm text-red-600">{((apiSecurityData.overview.blockedRequests / apiSecurityData.overview.totalRequests) * 100).toFixed(1)}% من إجمالي الطلبات</span>
+              <span className="text-sm text-red-600 dark:text-red-400">{((apiSecurityData.overview.blockedRequests / apiSecurityData.overview.totalRequests) * 100).toFixed(1)}% من إجمالي الطلبات</span>
             </div>
           </div>
-          <div className="bg-white p-6 rounded-lg shadow-sm border">
+          <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm border dark:border-gray-700">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">IP مشبوهة</p>
-                <p className="text-2xl font-semibold text-gray-900">{apiSecurityData.overview.suspiciousIPs}</p>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">IP مشبوهة</p>
+                <p className="text-2xl font-semibold text-gray-900 dark:text-white">{apiSecurityData.overview.suspiciousIPs}</p>
               </div>
               <AlertTriangle className="w-8 h-8 text-orange-500" />
             </div>
@@ -996,16 +1013,16 @@ export default function SecurityPage() {
               <span className="text-sm text-orange-600">من {apiSecurityData.overview.uniqueIPs} IP فريد</span>
             </div>
           </div>
-          <div className="bg-white p-6 rounded-lg shadow-sm border">
+          <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm border dark:border-gray-700">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">التوزيع الجغرافي</p>
-                <p className="text-2xl font-semibold text-gray-900">{apiSecurityData.overview.geographicSpread}</p>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">التوزيع الجغرافي</p>
+                <p className="text-2xl font-semibold text-gray-900 dark:text-white">{apiSecurityData.overview.geographicSpread}</p>
               </div>
               <Globe className="w-8 h-8 text-green-500" />
             </div>
             <div className="mt-4">
-              <span className="text-sm text-green-600">دولة نشطة</span>
+              <span className="text-sm text-green-600 dark:text-green-400">دولة نشطة</span>
             </div>
           </div>
         </div>
@@ -1013,33 +1030,33 @@ export default function SecurityPage() {
         {/* Two Column Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Top Endpoints */}
-          <div className="bg-white rounded-lg shadow-sm border">
-            <div className="p-6 border-b border-gray-200">
-              <h3 className="text-lg font-medium text-gray-900">أهم نقاط النهاية</h3>
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border dark:border-gray-700">
+            <div className="p-6 border-b border-gray-200 dark:border-gray-700">
+              <h3 className="text-lg font-medium text-gray-900 dark:text-white">أهم نقاط النهاية</h3>
             </div>
-            <div className="divide-y divide-gray-200">
+            <div className="divide-y divide-gray-200 dark:divide-gray-700">
               {apiSecurityData.topEndpoints.map((endpoint, index) => {
                 const getRiskColor = (risk: string) => {
                   switch (risk) {
-                    case 'high': return 'text-red-600 bg-red-100';
+                    case 'high': return 'text-red-600 dark:text-red-300 bg-red-100 dark:bg-red-900/30';
                     case 'medium': return 'text-yellow-600 bg-yellow-100';
-                    case 'low': return 'text-green-600 bg-green-100';
-                    default: return 'text-gray-600 bg-gray-100';
+                    case 'low': return 'text-green-600 dark:text-green-300 bg-green-100 dark:bg-green-900/30';
+                    default: return 'text-gray-600 dark:text-gray-400 bg-gray-100';
                   }
                 };
                 return (
-                  <div key={index} className="p-4 hover:bg-gray-50">
+                  <div key={index} className="p-4 hover:bg-gray-50 dark:hover:bg-gray-700/50">
                     <div className="flex items-center justify-between">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
                           <span className="px-2 py-1 text-xs font-medium bg-blue-100 text-blue-800 rounded">
                             {endpoint.method}
                           </span>
-                          <span className="text-sm font-medium text-gray-900 truncate">
+                          <span className="text-sm font-medium text-gray-900 dark:text-white truncate">
                             {endpoint.endpoint}
                           </span>
                         </div>
-                        <div className="mt-1 flex items-center gap-4 text-xs text-gray-500">
+                        <div className="mt-1 flex items-center gap-4 text-xs text-gray-500 dark:text-gray-400">
                           <span>{endpoint.requests.toLocaleString()} طلب</span>
                           <span>{endpoint.blocked.toLocaleString()} محظور</span>
                           <span>{endpoint.avgResponseTime}ms</span>
@@ -1057,33 +1074,33 @@ export default function SecurityPage() {
           </div>
 
           {/* Suspicious IPs */}
-          <div className="bg-white rounded-lg shadow-sm border">
-            <div className="p-6 border-b border-gray-200">
-              <h3 className="text-lg font-medium text-gray-900">IP مشبوهة</h3>
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border dark:border-gray-700">
+            <div className="p-6 border-b border-gray-200 dark:border-gray-700">
+              <h3 className="text-lg font-medium text-gray-900 dark:text-white">IP مشبوهة</h3>
             </div>
-            <div className="divide-y divide-gray-200">
+            <div className="divide-y divide-gray-200 dark:divide-gray-700">
               {apiSecurityData.suspiciousIPs.map((ip, index) => {
                 const getRiskLevel = (score: number) => {
-                  if (score >= 80) return { color: 'text-red-600 bg-red-100', label: 'عالي' };
+                  if (score >= 80) return { color: 'text-red-600 dark:text-red-300 bg-red-100 dark:bg-red-900/30', label: 'عالي' };
                   if (score >= 60) return { color: 'text-orange-600 bg-orange-100', label: 'متوسط' };
                   return { color: 'text-yellow-600 bg-yellow-100', label: 'منخفض' };
                 };
                 const risk = getRiskLevel(ip.riskScore);
                 return (
-                  <div key={index} className="p-4 hover:bg-gray-50">
+                  <div key={index} className="p-4 hover:bg-gray-50 dark:hover:bg-gray-700/50">
                     <div className="flex items-start justify-between">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="text-sm font-medium text-gray-900">{ip.ipAddress}</span>
+                          <span className="text-sm font-medium text-gray-900 dark:text-white">{ip.ipAddress}</span>
                           <MapPin className="w-4 h-4 text-gray-400" />
-                          <span className="text-xs text-gray-500">{ip.country}</span>
+                          <span className="text-xs text-gray-500 dark:text-gray-400">{ip.country}</span>
                         </div>
-                        <div className="mt-1 text-xs text-gray-500">
+                        <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">
                           <span>{ip.requestCount} طلب ({ip.blockedRequests} محظور)</span>
                         </div>
                         <div className="mt-2 flex flex-wrap gap-1">
                           {ip.threats.map((threat, i) => (
-                            <span key={i} className="px-2 py-1 text-xs bg-red-100 text-red-700 rounded">
+                            <span key={i} className="px-2 py-1 text-xs bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 rounded">
                               {threat}
                             </span>
                           ))}
@@ -1095,7 +1112,7 @@ export default function SecurityPage() {
                         </span>
                         <button 
                           onClick={() => blockIP(ip.ipAddress, ip.threats.join(', '))}
-                          className="p-1 text-red-600 hover:bg-red-50 rounded"
+                          className="p-1 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 rounded"
                           disabled={ip.status === 'blocked'}
                         >
                           <Ban className="w-4 h-4" />
@@ -1110,16 +1127,16 @@ export default function SecurityPage() {
         </div>
 
         {/* Geographic Distribution */}
-        <div className="bg-white rounded-lg shadow-sm border">
-          <div className="p-6 border-b border-gray-200">
-            <h3 className="text-lg font-medium text-gray-900">التوزيع الجغرافي للطلبات</h3>
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border dark:border-gray-700">
+          <div className="p-6 border-b border-gray-200 dark:border-gray-700">
+            <h3 className="text-lg font-medium text-gray-900 dark:text-white">التوزيع الجغرافي للطلبات</h3>
           </div>
           <div className="p-6">
             <div className="space-y-3">
               {apiSecurityData.geographicDistribution.map((country, index) => (
                 <div key={index} className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <span className="text-sm font-medium text-gray-900 min-w-32">{country.country}</span>
+                    <span className="text-sm font-medium text-gray-900 dark:text-white min-w-32">{country.country}</span>
                     <div className="flex-1 bg-gray-200 rounded-full h-2 max-w-48">
                       <div 
                         className="bg-blue-500 h-2 rounded-full" 
@@ -1128,9 +1145,9 @@ export default function SecurityPage() {
                     </div>
                   </div>
                   <div className="flex items-center gap-4 text-sm">
-                    <span className="text-gray-600">{country.requests.toLocaleString()} طلب</span>
-                    <span className="text-gray-500">{country.percentage}%</span>
-                    <span className="text-red-600">{country.blocked} محظور</span>
+                    <span className="text-gray-600 dark:text-gray-400">{country.requests.toLocaleString()} طلب</span>
+                    <span className="text-gray-500 dark:text-gray-400">{country.percentage}%</span>
+                    <span className="text-red-600 dark:text-red-400">{country.blocked} محظور</span>
                   </div>
                 </div>
               ))}
@@ -1146,8 +1163,8 @@ export default function SecurityPage() {
       <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
         <Settings className="w-8 h-8 text-gray-400" />
       </div>
-      <h3 className="text-lg font-medium text-gray-900 mb-2">قريباً</h3>
-      <p className="text-gray-600">
+      <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">قريباً</h3>
+      <p className="text-gray-600 dark:text-gray-400">
         قسم {tabName} قيد التطوير وسيكون متاحاً قريباً
       </p>
     </div>
@@ -1158,7 +1175,7 @@ export default function SecurityPage() {
       return (
         <div className="flex justify-center items-center py-12">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-          <span className="mr-3 text-gray-600">جاري تحميل بيانات الخصوصية...</span>
+          <span className="mr-3 text-gray-600 dark:text-gray-400">جاري تحميل بيانات الخصوصية...</span>
         </div>
       );
     }
@@ -1187,13 +1204,13 @@ export default function SecurityPage() {
       <div className="space-y-6">
         {/* Time Range Selector */}
         <div className="flex items-center justify-between">
-          <h3 className="text-lg font-medium text-gray-900">إدارة الخصوصية</h3>
+          <h3 className="text-lg font-medium text-gray-900 dark:text-white">إدارة الخصوصية</h3>
           <div className="flex items-center gap-2">
-            <label className="text-sm text-gray-600">الفترة الزمنية:</label>
+            <label className="text-sm text-gray-600 dark:text-gray-400">الفترة الزمنية:</label>
             <select 
               value={privacyTimeRange} 
               onChange={(e) => setPrivacyTimeRange(e.target.value)}
-              className="px-3 py-1 border border-gray-300 rounded text-sm"
+              className="px-3 py-1 border border-gray-300 dark:border-gray-600 rounded text-sm"
             >
               <option value="24h">آخر 24 ساعة</option>
               <option value="7d">آخر 7 أيام</option>
@@ -1202,7 +1219,7 @@ export default function SecurityPage() {
             </select>
             <button 
               onClick={fetchPrivacyData}
-              className="p-2 text-gray-600 hover:text-gray-900"
+              className="p-2 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:text-white"
             >
               <RefreshCw className="w-4 h-4" />
             </button>
@@ -1211,28 +1228,28 @@ export default function SecurityPage() {
 
         {/* Privacy Stats */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          <div className="bg-white p-6 rounded-lg shadow-sm border">
+          <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm border dark:border-gray-700">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">إجمالي المستخدمين</p>
-                <p className="text-2xl font-semibold text-gray-900">{privacyData.overview.totalUsers.toLocaleString()}</p>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">إجمالي المستخدمين</p>
+                <p className="text-2xl font-semibold text-gray-900 dark:text-white">{privacyData.overview.totalUsers.toLocaleString()}</p>
               </div>
               <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
-                <Users className="w-6 h-6 text-blue-600" />
+                <Users className="w-6 h-6 text-blue-600 dark:text-blue-400" />
               </div>
             </div>
             <div className="mt-4">
-              <span className="text-sm text-blue-600">
+              <span className="text-sm text-blue-600 dark:text-blue-400">
                 مع {privacyData.overview.consentRecords} سجل موافقة
               </span>
             </div>
           </div>
 
-          <div className="bg-white p-6 rounded-lg shadow-sm border">
+          <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm border dark:border-gray-700">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">طلبات البيانات</p>
-                <p className="text-2xl font-semibold text-gray-900">{privacyData.overview.dataExportRequests + privacyData.overview.dataDeletionRequests}</p>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">طلبات البيانات</p>
+                <p className="text-2xl font-semibold text-gray-900 dark:text-white">{privacyData.overview.dataExportRequests + privacyData.overview.dataDeletionRequests}</p>
               </div>
               <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
                 <FileDown className="w-6 h-6 text-purple-600" />
@@ -1248,26 +1265,26 @@ export default function SecurityPage() {
             </div>
           </div>
 
-          <div className="bg-white p-6 rounded-lg shadow-sm border">
+          <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm border dark:border-gray-700">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">نسبة الامتثال</p>
-                <p className="text-2xl font-semibold text-gray-900">{privacyData.overview.complianceScore}%</p>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">نسبة الامتثال</p>
+                <p className="text-2xl font-semibold text-gray-900 dark:text-white">{privacyData.overview.complianceScore}%</p>
               </div>
               <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
-                <CheckCircle className="w-6 h-6 text-green-600" />
+                <CheckCircle className="w-6 h-6 text-green-600 dark:text-green-400" />
               </div>
             </div>
             <div className="mt-2">
               <div className="w-full bg-gray-200 rounded-full h-2.5">
                 <div 
-                  className={`h-2.5 rounded-full ${privacyData.overview.complianceScore > 80 ? 'bg-green-600' : privacyData.overview.complianceScore > 60 ? 'bg-yellow-500' : 'bg-red-600'}`} 
+                  className={`h-2.5 rounded-full ${privacyData.overview.complianceScore > 80 ? 'bg-green-600 dark:bg-green-500' : privacyData.overview.complianceScore > 60 ? 'bg-yellow-500 dark:bg-yellow-400' : 'bg-red-600 dark:bg-red-500'}`} 
                   style={{ width: `${privacyData.overview.complianceScore}%` }}
                 ></div>
               </div>
             </div>
             <div className="mt-1">
-              <span className="text-sm text-green-600">
+              <span className="text-sm text-green-600 dark:text-green-400">
                 {privacyData.overview.privacySettings} إعداد خصوصية نشط
               </span>
             </div>
@@ -1277,9 +1294,9 @@ export default function SecurityPage() {
         {/* Two Column Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Recent Requests */}
-          <div className="bg-white rounded-lg shadow-sm border">
-            <div className="p-6 border-b border-gray-200 flex justify-between items-center">
-              <h3 className="text-lg font-medium text-gray-900">طلبات البيانات الأخيرة</h3>
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border dark:border-gray-700">
+            <div className="p-6 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
+              <h3 className="text-lg font-medium text-gray-900 dark:text-white">طلبات البيانات الأخيرة</h3>
               <div className="flex items-center gap-2">
                 <button 
                   onClick={() => {
@@ -1292,18 +1309,18 @@ export default function SecurityPage() {
                 </button>
               </div>
             </div>
-            <div className="divide-y divide-gray-200">
+            <div className="divide-y divide-gray-200 dark:divide-gray-700">
               {privacyData.recentRequests.length > 0 ? (
                 privacyData.recentRequests.map((request) => (
-                  <div key={request.id} className="p-4 hover:bg-gray-50">
+                  <div key={request.id} className="p-4 hover:bg-gray-50 dark:hover:bg-gray-700/50">
                     <div className="flex items-start justify-between">
                       <div className="flex items-start space-x-3 space-x-reverse">
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2">
-                            <span className="text-sm font-medium text-gray-900">{request.user.name}</span>
-                            <span className="text-xs text-gray-500">{request.user.email}</span>
+                            <span className="text-sm font-medium text-gray-900 dark:text-white">{request.user.name}</span>
+                            <span className="text-xs text-gray-500 dark:text-gray-400">{request.user.email}</span>
                           </div>
-                          <div className="mt-1 flex items-center gap-4 text-xs text-gray-500">
+                          <div className="mt-1 flex items-center gap-4 text-xs text-gray-500 dark:text-gray-400">
                             <span>نوع الطلب: {request.type === 'data_export' ? 'تصدير بيانات' : 'حذف بيانات'}</span>
                             <span>تاريخ الطلب: {new Date(request.requestedAt).toLocaleString('ar-SA')}</span>
                           </div>
@@ -1319,7 +1336,7 @@ export default function SecurityPage() {
                         {request.status === 'pending' && (
                           <button 
                             onClick={() => handlePrivacyAction('approve_deletion', undefined, request.id)}
-                            className="p-1 text-green-600 hover:bg-green-50 rounded"
+                            className="p-1 text-green-600 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/30 rounded"
                           >
                             <CheckCircle className="w-4 h-4" />
                           </button>
@@ -1329,7 +1346,7 @@ export default function SecurityPage() {
                   </div>
                 ))
               ) : (
-                <div className="p-6 text-center text-gray-500">
+                <div className="p-6 text-center text-gray-500 dark:text-gray-400">
                   لا توجد طلبات بيانات حديثة
                 </div>
               )}
@@ -1337,22 +1354,22 @@ export default function SecurityPage() {
           </div>
 
           {/* Privacy Notifications */}
-          <div className="bg-white rounded-lg shadow-sm border">
-            <div className="p-6 border-b border-gray-200">
-              <h3 className="text-lg font-medium text-gray-900">إشعارات الخصوصية</h3>
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border dark:border-gray-700">
+            <div className="p-6 border-b border-gray-200 dark:border-gray-700">
+              <h3 className="text-lg font-medium text-gray-900 dark:text-white">إشعارات الخصوصية</h3>
             </div>
-            <div className="divide-y divide-gray-200">
+            <div className="divide-y divide-gray-200 dark:divide-gray-700">
               {privacyData.privacyNotifications.length > 0 ? (
                 privacyData.privacyNotifications.map((notification) => (
-                  <div key={notification.id} className="p-4 hover:bg-gray-50">
+                  <div key={notification.id} className="p-4 hover:bg-gray-50 dark:hover:bg-gray-700/50">
                     <div className="flex items-start justify-between">
                       <div className="flex items-start space-x-3 space-x-reverse">
                         <div className={`p-2 rounded-full ${getSeverityColor(notification.severity)}`}>
                           <AlertTriangle className="w-4 h-4" />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium text-gray-900">{notification.message}</p>
-                          <div className="mt-1 flex items-center gap-4 text-xs text-gray-500">
+                          <p className="text-sm font-medium text-gray-900 dark:text-white">{notification.message}</p>
+                          <div className="mt-1 flex items-center gap-4 text-xs text-gray-500 dark:text-gray-400">
                             <span>النوع: {notification.type}</span>
                             <span>{new Date(notification.createdAt).toLocaleString('ar-SA')}</span>
                           </div>
@@ -1370,7 +1387,7 @@ export default function SecurityPage() {
                   </div>
                 ))
               ) : (
-                <div className="p-6 text-center text-gray-500">
+                <div className="p-6 text-center text-gray-500 dark:text-gray-400">
                   لا توجد إشعارات خصوصية حديثة
                 </div>
               )}
@@ -1379,30 +1396,30 @@ export default function SecurityPage() {
         </div>
 
         {/* Privacy Actions */}
-        <div className="bg-white rounded-lg shadow-sm border overflow-hidden">
-          <div className="p-6 border-b border-gray-200">
-            <h3 className="text-lg font-medium text-gray-900">إجراءات الخصوصية</h3>
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border dark:border-gray-700 overflow-hidden">
+          <div className="p-6 border-b border-gray-200 dark:border-gray-700">
+            <h3 className="text-lg font-medium text-gray-900 dark:text-white">إجراءات الخصوصية</h3>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 divide-x-0 md:divide-x divide-gray-200 rtl:divide-x-reverse">
+          <div className="grid grid-cols-1 md:grid-cols-3 divide-x-0 md:divide-x divide-gray-200 dark:divide-gray-700 rtl:divide-x-reverse">
             <div className="p-6 flex flex-col">
               <div className="flex items-center gap-3 mb-4">
-                <User className="w-5 h-5 text-blue-600" />
-                <h3 className="text-sm font-medium text-gray-900">البحث عن مستخدم</h3>
+                <User className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                <h3 className="text-sm font-medium text-gray-900 dark:text-white">البحث عن مستخدم</h3>
               </div>
-              <p className="text-sm text-gray-600 mb-4">
+              <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
                 البحث عن مستخدم لإدارة خصوصية بياناته وإعداداته
               </p>
               <div className="flex items-center gap-2 mb-3">
                 <input 
                   type="text" 
                   placeholder="البحث بالاسم أو البريد الإلكتروني" 
-                  className="flex-1 px-3 py-2 border border-gray-300 rounded text-sm"
+                  className="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded text-sm"
                 />
-                <button className="p-2 bg-blue-100 text-blue-600 rounded hover:bg-blue-200">
+                <button className="p-2 bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded hover:bg-blue-200">
                   <Search className="w-4 h-4" />
                 </button>
               </div>
-              <button className="text-blue-600 text-sm font-medium hover:text-blue-700 mt-auto">
+              <button className="text-blue-600 dark:text-blue-400 text-sm font-medium hover:text-blue-700 dark:hover:text-blue-300 mt-auto">
                 عرض كافة المستخدمين ←
               </button>
             </div>
@@ -1410,21 +1427,21 @@ export default function SecurityPage() {
             <div className="p-6 flex flex-col">
               <div className="flex items-center gap-3 mb-4">
                 <Archive className="w-5 h-5 text-purple-600" />
-                <h3 className="text-sm font-medium text-gray-900">تصدير البيانات</h3>
+                <h3 className="text-sm font-medium text-gray-900 dark:text-white">تصدير البيانات</h3>
               </div>
-              <p className="text-sm text-gray-600 mb-4">
+              <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
                 تصدير بيانات المستخدمين بما يتوافق مع متطلبات GDPR
               </p>
               <div className="space-y-2 mb-3">
-                <button className="w-full px-3 py-2 text-sm bg-purple-100 text-purple-700 rounded hover:bg-purple-200 text-right">
+                <button className="w-full px-3 py-2 text-sm bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded hover:bg-purple-200 text-right">
                   تصدير بيانات مستخدم محدد
                 </button>
-                <button className="w-full px-3 py-2 text-sm bg-purple-100 text-purple-700 rounded hover:bg-purple-200 text-right">
+                <button className="w-full px-3 py-2 text-sm bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded hover:bg-purple-200 text-right">
                   تصدير بيانات مجمعة
                 </button>
               </div>
               <div className="mt-auto">
-                <span className="text-sm text-gray-600">
+                <span className="text-sm text-gray-600 dark:text-gray-400">
                   {privacyData.consentStats.pendingRequests} طلب معلق
                 </span>
               </div>
@@ -1433,9 +1450,9 @@ export default function SecurityPage() {
             <div className="p-6 flex flex-col">
               <div className="flex items-center gap-3 mb-4">
                 <UserX className="w-5 h-5 text-red-600" />
-                <h3 className="text-sm font-medium text-gray-900">حذف البيانات</h3>
+                <h3 className="text-sm font-medium text-gray-900 dark:text-white">حذف البيانات</h3>
               </div>
-              <p className="text-sm text-gray-600 mb-4">
+              <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
                 حذف بيانات المستخدمين نهائياً حسب طلبهم أو وفقاً للسياسات
               </p>
               <div className="space-y-2 mb-3">
@@ -1444,16 +1461,16 @@ export default function SecurityPage() {
                     const userId = prompt('أدخل معرف المستخدم:');
                     if (userId) handlePrivacyAction('delete_data', userId, undefined, 'طلب المستخدم');
                   }}
-                  className="w-full px-3 py-2 text-sm bg-red-100 text-red-700 rounded hover:bg-red-200 text-right"
+                  className="w-full px-3 py-2 text-sm bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 rounded hover:bg-red-200 text-right"
                 >
                   طلب حذف بيانات مستخدم
                 </button>
-                <button className="w-full px-3 py-2 text-sm bg-red-100 text-red-700 rounded hover:bg-red-200 text-right">
+                <button className="w-full px-3 py-2 text-sm bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 rounded hover:bg-red-200 text-right">
                   مراجعة طلبات الحذف
                 </button>
               </div>
               <div className="mt-auto">
-                <span className="text-sm text-gray-600">
+                <span className="text-sm text-gray-600 dark:text-gray-400">
                   {privacyData.consentStats.withdrawnConsents} موافقة مسحوبة
                 </span>
               </div>
@@ -1468,8 +1485,8 @@ export default function SecurityPage() {
     if (auditLoading || !auditData) {
       return (
         <div className="flex justify-center items-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-          <span className="mr-3 text-gray-600">جاري تحميل سجلات التدقيق...</span>
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 dark:border-blue-400"></div>
+          <span className="mr-3 text-gray-600 dark:text-gray-400">جاري تحميل سجلات التدقيق...</span>
         </div>
       );
     }
@@ -1498,43 +1515,43 @@ export default function SecurityPage() {
     const getEventTypeColor = (eventType: string) => {
       switch (eventType) {
         case 'security_violation':
-          return 'text-red-600 bg-red-100';
+          return 'text-red-600 dark:text-red-300 bg-red-100 dark:bg-red-900/30';
         case 'admin_login':
         case 'admin_logout':
-          return 'text-blue-600 bg-blue-100';
+          return 'text-blue-600 dark:text-blue-300 bg-blue-100 dark:bg-blue-900/30';
         case 'data_export':
         case 'data_deletion':
-          return 'text-purple-600 bg-purple-100';
+          return 'text-purple-600 dark:text-purple-300 bg-purple-100 dark:bg-purple-900/30';
         case 'user_deleted':
-          return 'text-orange-600 bg-orange-100';
+          return 'text-orange-600 dark:text-orange-300 bg-orange-100 dark:bg-orange-900/30';
         default:
-          return 'text-gray-600 bg-gray-100';
+          return 'text-gray-600 dark:text-gray-400 bg-gray-100 dark:bg-gray-700';
       }
     };
 
     const getSeverityColor = (severity: string) => {
       switch (severity) {
-        case 'critical': return 'text-red-800 bg-red-100';
-        case 'high': return 'text-orange-800 bg-orange-100';
-        case 'medium': return 'text-yellow-800 bg-yellow-100';
-        case 'low': return 'text-green-800 bg-green-100';
-        default: return 'text-gray-800 bg-gray-100';
+        case 'critical': return 'text-red-800 dark:text-red-300 bg-red-100 dark:bg-red-900/30';
+        case 'high': return 'text-orange-800 dark:text-orange-300 bg-orange-100 dark:bg-orange-900/30';
+        case 'medium': return 'text-yellow-800 dark:text-yellow-300 bg-yellow-100 dark:bg-yellow-900/30';
+        case 'low': return 'text-green-800 dark:text-green-300 bg-green-100 dark:bg-green-900/30';
+        default: return 'text-gray-800 dark:text-gray-300 bg-gray-100 dark:bg-gray-700';
       }
     };
 
     return (
       <div className="space-y-6">
         {/* Filters and Controls */}
-        <div className="bg-white rounded-lg shadow-sm border p-4">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border dark:border-gray-700 p-4">
           <div className="flex flex-col lg:flex-row gap-4 items-start lg:items-center justify-between">
-            <h3 className="text-lg font-medium text-gray-900">سجلات التدقيق الأمني</h3>
+            <h3 className="text-lg font-medium text-gray-900 dark:text-white">سجلات التدقيق الأمني</h3>
             
             <div className="flex flex-wrap gap-3 items-center">
               {/* Time Range */}
               <select 
                 value={auditTimeRange} 
                 onChange={(e) => setAuditTimeRange(e.target.value)}
-                className="px-3 py-2 border border-gray-300 rounded text-sm"
+                className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
               >
                 <option value="24h">آخر 24 ساعة</option>
                 <option value="7d">آخر 7 أيام</option>
@@ -1547,7 +1564,7 @@ export default function SecurityPage() {
               <select 
                 value={auditFilters.eventType} 
                 onChange={(e) => setAuditFilters({...auditFilters, eventType: e.target.value})}
-                className="px-3 py-2 border border-gray-300 rounded text-sm"
+                className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
               >
                 <option value="all">كافة الأحداث</option>
                 {auditData.filters.eventTypes.map(type => (
@@ -1569,7 +1586,7 @@ export default function SecurityPage() {
               <select 
                 value={auditFilters.severity} 
                 onChange={(e) => setAuditFilters({...auditFilters, severity: e.target.value})}
-                className="px-3 py-2 border border-gray-300 rounded text-sm"
+                className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
               >
                 <option value="all">كافة المستويات</option>
                 <option value="critical">حرج</option>
@@ -1582,7 +1599,7 @@ export default function SecurityPage() {
               <select 
                 value={auditFilters.adminId} 
                 onChange={(e) => setAuditFilters({...auditFilters, adminId: e.target.value})}
-                className="px-3 py-2 border border-gray-300 rounded text-sm"
+                className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
               >
                 <option value="">كافة المديرين</option>
                 {auditData.filters.availableAdmins.map(admin => (
@@ -1599,16 +1616,16 @@ export default function SecurityPage() {
                   placeholder="بحث في السجلات..." 
                   value={auditFilters.search}
                   onChange={(e) => setAuditFilters({...auditFilters, search: e.target.value})}
-                  className="px-3 py-2 border border-gray-300 rounded text-sm w-48"
+                  className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded text-sm w-48 bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
                 />
-                <button className="p-2 bg-blue-100 text-blue-600 rounded hover:bg-blue-200">
+                <button className="p-2 bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded hover:bg-blue-200">
                   <Search className="w-4 h-4" />
                 </button>
               </div>
 
               <button 
                 onClick={fetchAuditData}
-                className="p-2 text-gray-600 hover:text-gray-900"
+                className="p-2 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:text-white"
               >
                 <RefreshCw className="w-4 h-4" />
               </button>
@@ -1618,94 +1635,94 @@ export default function SecurityPage() {
 
         {/* Summary Stats */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <div className="bg-white p-6 rounded-lg shadow-sm border">
+          <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm border dark:border-gray-700">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">إجمالي الأحداث</p>
-                <p className="text-2xl font-semibold text-gray-900">{auditData.summary.totalEvents.toLocaleString()}</p>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">إجمالي الأحداث</p>
+                <p className="text-2xl font-semibold text-gray-900 dark:text-white">{auditData.summary.totalEvents.toLocaleString()}</p>
               </div>
-              <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
-                <Activity className="w-6 h-6 text-blue-600" />
+              <div className="w-12 h-12 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center">
+                <Activity className="w-6 h-6 text-blue-600 dark:text-blue-400" />
               </div>
             </div>
           </div>
 
-          <div className="bg-white p-6 rounded-lg shadow-sm border">
+          <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm border dark:border-gray-700">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">أحداث حرجة</p>
-                <p className="text-2xl font-semibold text-gray-900">{auditData.summary.actionStats?.security_violation || 0}</p>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">أحداث حرجة</p>
+                <p className="text-2xl font-semibold text-gray-900 dark:text-white">{auditData.summary.actionStats?.security_violation || 0}</p>
               </div>
-              <div className="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
-                <AlertTriangle className="w-6 h-6 text-red-600" />
+              <div className="w-12 h-12 bg-red-100 dark:bg-red-900/30 rounded-lg flex items-center justify-center">
+                <AlertTriangle className="w-6 h-6 text-red-600 dark:text-red-400" />
               </div>
             </div>
           </div>
 
-          <div className="bg-white p-6 rounded-lg shadow-sm border">
+          <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm border dark:border-gray-700">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">المديرين النشطين</p>
-                <p className="text-2xl font-semibold text-gray-900">{auditData.summary.topAdmins.length}</p>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">المديرين النشطين</p>
+                <p className="text-2xl font-semibold text-gray-900 dark:text-white">{auditData.summary.topAdmins.length}</p>
               </div>
-              <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
-                <User className="w-6 h-6 text-green-600" />
+              <div className="w-12 h-12 bg-green-100 dark:bg-green-900/30 rounded-lg flex items-center justify-center">
+                <User className="w-6 h-6 text-green-600 dark:text-green-400" />
               </div>
             </div>
           </div>
 
-          <div className="bg-white p-6 rounded-lg shadow-sm border">
+          <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm border dark:border-gray-700">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">أحداث أمنية</p>
-                <p className="text-2xl font-semibold text-gray-900">{auditData.summary.actionStats?.security_violation || 0}</p>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">أحداث أمنية</p>
+                <p className="text-2xl font-semibold text-gray-900 dark:text-white">{auditData.summary.actionStats?.security_violation || 0}</p>
               </div>
-              <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
-                <Shield className="w-6 h-6 text-orange-600" />
+              <div className="w-12 h-12 bg-orange-100 dark:bg-orange-900/30 rounded-lg flex items-center justify-center">
+                <Shield className="w-6 h-6 text-orange-600 dark:text-orange-400" />
               </div>
             </div>
           </div>
         </div>
 
         {/* Audit Logs Table */}
-        <div className="bg-white rounded-lg shadow-sm border overflow-hidden">
-          <div className="p-6 border-b border-gray-200">
-            <h3 className="text-lg font-medium text-gray-900">سجل الأحداث التفصيلي</h3>
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border dark:border-gray-700 overflow-hidden">
+          <div className="p-6 border-b border-gray-200 dark:border-gray-700">
+            <h3 className="text-lg font-medium text-gray-900 dark:text-white">سجل الأحداث التفصيلي</h3>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-gray-50">
+              <thead className="bg-gray-50 dark:bg-gray-900">
                 <tr>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     الحدث
                   </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     المستوى
                   </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     المدير
                   </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     التفاصيل
                   </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     التوقيت
                   </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     IP Address
                   </th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
+              <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
                 {auditData.auditLogs.map((log) => (
-                  <tr key={log.id} className="hover:bg-gray-50">
+                  <tr key={log.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center gap-3">
                         <div className={`p-2 rounded-full ${getEventTypeColor(log.eventType)}`}>
                           {getEventTypeIcon(log.eventType)}
                         </div>
                         <div>
-                          <div className="text-sm font-medium text-gray-900">
+                          <div className="text-sm font-medium text-gray-900 dark:text-white">
                             {log.eventType === 'admin_login' ? 'تسجيل دخول مدير' :
                              log.eventType === 'admin_logout' ? 'تسجيل خروج مدير' :
                              log.eventType === 'user_created' ? 'إنشاء مستخدم' :
@@ -1716,7 +1733,7 @@ export default function SecurityPage() {
                              log.eventType === 'data_deletion' ? 'حذف بيانات' :
                              log.eventType}
                           </div>
-                          <div className="text-xs text-gray-500 max-w-xs truncate">
+                          <div className="text-xs text-gray-500 dark:text-gray-400 max-w-xs truncate">
                             {log.description}
                           </div>
                         </div>
@@ -1733,8 +1750,8 @@ export default function SecurityPage() {
                     <td className="px-6 py-4 whitespace-nowrap">
                       {log.admin ? (
                         <div className="text-sm">
-                          <div className="font-medium text-gray-900">{log.admin.name}</div>
-                          <div className="text-gray-500 text-xs">{log.admin.email}</div>
+                          <div className="font-medium text-gray-900 dark:text-white">{log.admin.name}</div>
+                          <div className="text-gray-500 dark:text-gray-400 text-xs">{log.admin.email}</div>
                         </div>
                       ) : (
                         <span className="text-gray-400 text-sm">نظام</span>
@@ -1742,20 +1759,20 @@ export default function SecurityPage() {
                     </td>
                     <td className="px-6 py-4">
                       {log.details && (
-                        <div className="text-sm text-gray-600 max-w-xs">
+                        <div className="text-sm text-gray-600 dark:text-gray-400 max-w-xs">
                           <details className="cursor-pointer">
-                            <summary className="text-blue-600 hover:text-blue-800">عرض التفاصيل</summary>
-                            <div className="mt-2 text-xs bg-gray-50 p-2 rounded max-h-20 overflow-y-auto">
+                            <summary className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300">عرض التفاصيل</summary>
+                            <div className="mt-2 text-xs bg-gray-50 dark:bg-gray-700 p-2 rounded max-h-20 overflow-y-auto text-gray-900 dark:text-white">
                               {log.details}
                             </div>
                           </details>
                         </div>
                       )}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
                       {new Date(log.createdAt).toLocaleString('ar-SA')}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 font-mono">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400 font-mono">
                       {log.ipAddress}
                     </td>
                   </tr>
@@ -1766,16 +1783,16 @@ export default function SecurityPage() {
           
           {/* Pagination */}
           {auditData.pagination.totalPages > 1 && (
-            <div className="px-6 py-3 border-t border-gray-200 bg-gray-50">
+            <div className="px-6 py-3 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
               <div className="flex items-center justify-between">
-                <div className="text-sm text-gray-700">
+                <div className="text-sm text-gray-700 dark:text-gray-300 dark:text-gray-300">
                   عرض {((auditData.pagination.currentPage - 1) * 20) + 1} إلى {Math.min(auditData.pagination.currentPage * 20, auditData.pagination.totalCount)} من أصل {auditData.pagination.totalCount} سجل
                 </div>
                 <div className="flex items-center gap-2">
                   <button 
                     onClick={() => setAuditPage(auditPage - 1)}
                     disabled={!auditData.pagination.hasPrev}
-                    className="px-3 py-1 border border-gray-300 rounded text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-100"
+                    className="px-3 py-1 border border-gray-300 dark:border-gray-600 rounded text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-100 dark:hover:bg-gray-700 bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
                   >
                     السابق
                   </button>
@@ -1785,7 +1802,7 @@ export default function SecurityPage() {
                   <button 
                     onClick={() => setAuditPage(auditPage + 1)}
                     disabled={!auditData.pagination.hasNext}
-                    className="px-3 py-1 border border-gray-300 rounded text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-100"
+                    className="px-3 py-1 border border-gray-300 dark:border-gray-600 rounded text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-100 dark:hover:bg-gray-700 bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
                   >
                     التالي
                   </button>
@@ -1797,20 +1814,20 @@ export default function SecurityPage() {
 
         {/* Critical Events Sidebar */}
         {auditData.summary.criticalEvents && auditData.summary.criticalEvents.length > 0 && (
-          <div className="bg-white rounded-lg shadow-sm border">
-            <div className="p-6 border-b border-gray-200">
-              <h3 className="text-lg font-medium text-gray-900 flex items-center gap-2">
-                <AlertTriangle className="w-5 h-5 text-red-600" />
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border dark:border-gray-700">
+            <div className="p-6 border-b border-gray-200 dark:border-gray-700">
+              <h3 className="text-lg font-medium text-gray-900 dark:text-white flex items-center gap-2">
+                <AlertTriangle className="w-5 h-5 text-red-600 dark:text-red-400" />
                 الأحداث الحرجة الأخيرة
               </h3>
             </div>
-            <div className="divide-y divide-gray-200 max-h-80 overflow-y-auto">
+            <div className="divide-y divide-gray-200 dark:divide-gray-700 max-h-80 overflow-y-auto">
               {auditData.summary.criticalEvents.map((event) => (
                 <div key={event.id} className="p-4 hover:bg-red-50">
                   <div className="flex items-start justify-between">
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-red-800">{event.description}</p>
-                      <div className="mt-1 flex items-center gap-4 text-xs text-gray-500">
+                      <div className="mt-1 flex items-center gap-4 text-xs text-gray-500 dark:text-gray-400">
                         <span>النوع: {event.eventType}</span>
                         <span>الوقت: {new Date(event.createdAt).toLocaleString('ar-SA')}</span>
                         {event.admin && (
@@ -1832,8 +1849,8 @@ export default function SecurityPage() {
     if (twoFactorLoading || !twoFactorData) {
       return (
         <div className="flex justify-center items-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-          <span className="mr-3 text-gray-600">جاري تحميل بيانات المصادقة الثنائية...</span>
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 dark:border-blue-400"></div>
+          <span className="mr-3 text-gray-600 dark:text-gray-400">جاري تحميل بيانات المصادقة الثنائية...</span>
         </div>
       );
     }
@@ -1841,20 +1858,20 @@ export default function SecurityPage() {
     return (
       <div className="space-y-6">
         {/* 2FA Status */}
-        <div className="bg-white rounded-lg shadow-sm border">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border dark:border-gray-700">
           <div className="p-6">
             <div className="flex items-center justify-between mb-6">
               <div className="flex items-center gap-3">
                 <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${
-                  twoFactorData.enabled ? 'bg-green-100' : 'bg-yellow-100'
+                  twoFactorData.enabled ? 'bg-green-100 dark:bg-green-900/30' : 'bg-yellow-100 dark:bg-yellow-900/30'
                 }`}>
                   <Smartphone className={`w-6 h-6 ${
-                    twoFactorData.enabled ? 'text-green-600' : 'text-yellow-600'
+                    twoFactorData.enabled ? 'text-green-600 dark:text-green-400' : 'text-yellow-600 dark:text-yellow-400'
                   }`} />
                 </div>
                 <div>
-                  <h3 className="text-lg font-medium text-gray-900">المصادقة الثنائية (2FA)</h3>
-                  <p className="text-sm text-gray-600">
+                  <h3 className="text-lg font-medium text-gray-900 dark:text-white">المصادقة الثنائية (2FA)</h3>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">
                     {twoFactorData.enabled 
                       ? 'تم تفعيل المصادقة الثنائية لحسابك' 
                       : 'يُنصح بتفعيل المصادقة الثنائية لحماية إضافية'
@@ -1865,8 +1882,8 @@ export default function SecurityPage() {
               <div className="flex items-center gap-2">
                 <span className={`px-3 py-1 rounded-full text-sm font-medium ${
                   twoFactorData.enabled 
-                    ? 'bg-green-100 text-green-800' 
-                    : 'bg-yellow-100 text-yellow-800'
+                    ? 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300' 
+                    : 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300'
                 }`}>
                   {twoFactorData.enabled ? 'مُفعّل' : 'غير مُفعّل'}
                 </span>
@@ -1881,27 +1898,27 @@ export default function SecurityPage() {
                   // Show QR Code for setup
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <div>
-                      <h4 className="text-sm font-medium text-gray-900 mb-3">امسح رمز QR</h4>
-                      <div className="bg-white p-4 border rounded-lg">
+                      <h4 className="text-sm font-medium text-gray-900 dark:text-white mb-3">امسح رمز QR</h4>
+                      <div className="bg-white dark:bg-gray-700 p-4 border dark:border-gray-600 rounded-lg">
                         <img src={twoFactorData.qrCode} alt="QR Code" className="mx-auto" />
                       </div>
-                      <p className="text-xs text-gray-600 mt-2">
+                      <p className="text-xs text-gray-600 dark:text-gray-400 mt-2">
                         استخدم تطبيق مثل Google Authenticator أو Authy لمسح هذا الرمز
                       </p>
                     </div>
                     <div>
-                      <h4 className="text-sm font-medium text-gray-900 mb-3">أو أدخل المفتاح يدوياً</h4>
-                      <div className="bg-gray-50 p-3 rounded border">
-                        <code className="text-sm font-mono break-all">{twoFactorData.manualEntryKey}</code>
+                      <h4 className="text-sm font-medium text-gray-900 dark:text-white mb-3">أو أدخل المفتاح يدوياً</h4>
+                      <div className="bg-gray-50 dark:bg-gray-700 p-3 rounded border dark:border-gray-600">
+                        <code className="text-sm font-mono break-all text-gray-900 dark:text-white">{twoFactorData.manualEntryKey}</code>
                         <button 
                           onClick={() => navigator.clipboard.writeText(twoFactorData.manualEntryKey!)}
-                          className="mr-2 p-1 text-gray-500 hover:text-gray-700"
+                          className="mr-2 p-1 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-300"
                         >
                           <Copy className="w-4 h-4" />
                         </button>
                       </div>
                       <div className="mt-4">
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 dark:text-gray-300 mb-2">
                           أدخل الرمز المكون من 6 أرقام
                         </label>
                         <div className="flex gap-2">
@@ -1910,13 +1927,13 @@ export default function SecurityPage() {
                             value={verificationToken}
                             onChange={(e) => setVerificationToken(e.target.value)}
                             placeholder="123456" 
-                            className="flex-1 px-3 py-2 border border-gray-300 rounded text-center font-mono"
+                            className="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded text-center font-mono bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
                             maxLength={6}
                           />
                           <button 
                             onClick={() => handle2FAAction('enable', verificationToken)}
                             disabled={verificationToken.length !== 6}
-                            className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="px-4 py-2 bg-green-600 dark:bg-green-500 text-white rounded hover:bg-green-700 dark:hover:bg-green-600 disabled:opacity-50 disabled:cursor-not-allowed"
                           >
                             تفعيل 2FA
                           </button>
@@ -1927,14 +1944,14 @@ export default function SecurityPage() {
                 ) : (
                   // Start setup
                   <div className="text-center py-8">
-                    <Smartphone className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-                    <h4 className="text-lg font-medium text-gray-900 mb-2">تفعيل المصادقة الثنائية</h4>
-                    <p className="text-gray-600 mb-4">
+                    <Smartphone className="w-16 h-16 text-gray-400 dark:text-gray-500 mx-auto mb-4" />
+                    <h4 className="text-lg font-medium text-gray-900 dark:text-white mb-2">تفعيل المصادقة الثنائية</h4>
+                    <p className="text-gray-600 dark:text-gray-400 mb-4">
                       احمِ حسابك بطبقة أمان إضافية باستخدام المصادقة الثنائية
                     </p>
                     <button 
                       onClick={fetch2FAData}
-                      className="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700"
+                      className="bg-blue-600 dark:bg-blue-500 text-white px-6 py-2 rounded hover:bg-blue-700 dark:hover:bg-blue-600"
                     >
                       بدء الإعداد
                     </button>
@@ -1945,30 +1962,30 @@ export default function SecurityPage() {
               // Manage 2FA
               <div className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                  <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4">
                     <div className="flex items-center gap-3">
-                      <CheckCircle className="w-5 h-5 text-green-600" />
+                      <CheckCircle className="w-5 h-5 text-green-600 dark:text-green-400" />
                       <div>
-                        <div className="text-sm font-medium text-green-800">مُفعّل</div>
-                        <div className="text-xs text-green-600">المصادقة الثنائية نشطة</div>
+                        <div className="text-sm font-medium text-green-800 dark:text-green-300">مُفعّل</div>
+                        <div className="text-xs text-green-600 dark:text-green-400">المصادقة الثنائية نشطة</div>
                       </div>
                     </div>
                   </div>
-                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                  <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
                     <div className="flex items-center gap-3">
-                      <Key className="w-5 h-5 text-blue-600" />
+                      <Key className="w-5 h-5 text-blue-600 dark:text-blue-400" />
                       <div>
-                        <div className="text-sm font-medium text-blue-800">{twoFactorData.backupCodesRemaining} رموز</div>
-                        <div className="text-xs text-blue-600">رموز احتياطية متبقية</div>
+                        <div className="text-sm font-medium text-blue-800 dark:text-blue-300">{twoFactorData.backupCodesRemaining} رموز</div>
+                        <div className="text-xs text-blue-600 dark:text-blue-400">رموز احتياطية متبقية</div>
                       </div>
                     </div>
                   </div>
-                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                  <div className="bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg p-4">
                     <div className="flex items-center gap-3">
-                      <Clock className="w-5 h-5 text-gray-600" />
+                      <Clock className="w-5 h-5 text-gray-600 dark:text-gray-400" />
                       <div>
-                        <div className="text-sm font-medium text-gray-800">نشط</div>
-                        <div className="text-xs text-gray-600">منذ التفعيل</div>
+                        <div className="text-sm font-medium text-gray-800 dark:text-gray-300">نشط</div>
+                        <div className="text-xs text-gray-600 dark:text-gray-400">منذ التفعيل</div>
                       </div>
                     </div>
                   </div>
@@ -1981,7 +1998,7 @@ export default function SecurityPage() {
                       const token = prompt('أدخل الرمز الحالي للمصادقة الثنائية:');
                       if (token) handle2FAAction('regenerate_backup_codes', token);
                     }}
-                    className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+                    className="flex items-center gap-2 px-4 py-2 bg-blue-600 dark:bg-blue-500 text-white rounded hover:bg-blue-700 dark:hover:bg-blue-600"
                   >
                     <RotateCw className="w-4 h-4" />
                     إعادة توليد الرموز الاحتياطية
@@ -2000,7 +2017,7 @@ export default function SecurityPage() {
                         }
                       }
                     }}
-                    className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700"
+                    className="flex items-center gap-2 px-4 py-2 bg-red-600 dark:bg-red-500 text-white rounded hover:bg-red-700 dark:hover:bg-red-600"
                   >
                     <Power className="w-4 h-4" />
                     إلغاء تفعيل 2FA
@@ -2013,25 +2030,25 @@ export default function SecurityPage() {
 
         {/* Backup Codes Modal */}
         {showBackupCodes && twoFactorData.enabled && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-            <div className="bg-white rounded-lg max-w-md w-full">
+          <div className="fixed inset-0 bg-black bg-opacity-50 dark:bg-opacity-70 flex items-center justify-center p-4 z-50">
+            <div className="bg-white dark:bg-gray-800 rounded-lg max-w-md w-full border dark:border-gray-700">
               <div className="p-6">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-lg font-medium text-gray-900">الرموز الاحتياطية</h3>
+                  <h3 className="text-lg font-medium text-gray-900 dark:text-white">الرموز الاحتياطية</h3>
                   <button 
                     onClick={() => setShowBackupCodes(false)}
-                    className="text-gray-400 hover:text-gray-600"
+                    className="text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-400"
                   >
                     <XCircle className="w-5 h-5" />
                   </button>
                 </div>
                 <div className="mb-4">
-                  <p className="text-sm text-gray-600 mb-3">
+                  <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
                     احفظ هذه الرموز في مكان آمن. يمكنك استخدامها للدخول إذا فقدت هاتفك.
                   </p>
-                  <div className="bg-gray-50 p-3 rounded border">
+                  <div className="bg-gray-50 dark:bg-gray-700 p-3 rounded border dark:border-gray-600">
                     {twoFactorData.backupCodes?.map((code, index) => (
-                      <div key={index} className="font-mono text-sm text-center py-1">
+                      <div key={index} className="font-mono text-sm text-center py-1 text-gray-900 dark:text-white">
                         {code}
                       </div>
                     ))}
@@ -2044,13 +2061,13 @@ export default function SecurityPage() {
                       navigator.clipboard.writeText(codes!);
                       alert('تم نسخ الرموز');
                     }}
-                    className="flex-1 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+                    className="flex-1 px-4 py-2 bg-blue-600 dark:bg-blue-500 text-white rounded hover:bg-blue-700 dark:hover:bg-blue-600"
                   >
                     نسخ الرموز
                   </button>
                   <button 
                     onClick={() => setShowBackupCodes(false)}
-                    className="flex-1 px-4 py-2 bg-gray-300 text-gray-700 rounded hover:bg-gray-400"
+                    className="flex-1 px-4 py-2 bg-gray-300 dark:bg-gray-600 text-gray-700 dark:text-gray-300 dark:text-gray-300 rounded hover:bg-gray-400 dark:hover:bg-gray-500"
                   >
                     إغلاق
                   </button>
@@ -2068,7 +2085,7 @@ export default function SecurityPage() {
       return (
         <div className="flex justify-center items-center py-12">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-          <span className="mr-3 text-gray-600">جاري تحميل إعدادات الأمان...</span>
+          <span className="mr-3 text-gray-600 dark:text-gray-400">جاري تحميل إعدادات الأمان...</span>
         </div>
       );
     }
@@ -2094,7 +2111,7 @@ export default function SecurityPage() {
       return (
         <div className="flex justify-center items-center py-12">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-          <span className="mr-3 text-gray-600">جاري تحميل إعدادات الأمان...</span>
+          <span className="mr-3 text-gray-600 dark:text-gray-400">جاري تحميل إعدادات الأمان...</span>
         </div>
       );
     }
@@ -2103,55 +2120,55 @@ export default function SecurityPage() {
       <div className="space-y-6">
         {/* Stats Overview */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-          <div className="bg-white p-6 rounded-lg shadow-sm border">
+          <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm border dark:border-gray-700">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">الجلسات النشطة</p>
-                <p className="text-2xl font-semibold text-gray-900">{stats.activeSessions}</p>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">الجلسات النشطة</p>
+                <p className="text-2xl font-semibold text-gray-900 dark:text-white">{stats.activeSessions}</p>
               </div>
-              <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
-                <Users className="w-6 h-6 text-green-600" />
+              <div className="w-12 h-12 bg-green-100 dark:bg-green-900/30 rounded-lg flex items-center justify-center">
+                <Users className="w-6 h-6 text-green-600 dark:text-green-400" />
               </div>
             </div>
           </div>
 
-          <div className="bg-white p-6 rounded-lg shadow-sm border">
+          <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm border dark:border-gray-700">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">IP محظورة</p>
-                <p className="text-2xl font-semibold text-gray-900">{stats.blockedIPs}</p>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">IP محظورة</p>
+                <p className="text-2xl font-semibold text-gray-900 dark:text-white">{stats.blockedIPs}</p>
               </div>
-              <div className="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
-                <Ban className="w-6 h-6 text-red-600" />
+              <div className="w-12 h-12 bg-red-100 dark:bg-red-900/30 rounded-lg flex items-center justify-center">
+                <Ban className="w-6 h-6 text-red-600 dark:text-red-400" />
               </div>
             </div>
           </div>
 
-          <div className="bg-white p-6 rounded-lg shadow-sm border">
+          <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm border dark:border-gray-700">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">أحداث أمنية</p>
-                <p className="text-2xl font-semibold text-gray-900">{stats.recentEventsCount}</p>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">أحداث أمنية</p>
+                <p className="text-2xl font-semibold text-gray-900 dark:text-white">{stats.recentEventsCount}</p>
               </div>
-              <div className="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center">
-                <AlertTriangle className="w-6 h-6 text-yellow-600" />
+              <div className="w-12 h-12 bg-yellow-100 dark:bg-yellow-900/30 rounded-lg flex items-center justify-center">
+                <AlertTriangle className="w-6 h-6 text-yellow-600 dark:text-yellow-400" />
               </div>
             </div>
           </div>
 
-          <div className="bg-white p-6 rounded-lg shadow-sm border">
+          <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm border dark:border-gray-700">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">وضع الصيانة</p>
-                <p className="text-lg font-semibold text-gray-900">
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">وضع الصيانة</p>
+                <p className="text-lg font-semibold text-gray-900 dark:text-white">
                   {settings.securityFeatures.maintenanceMode ? 'مُفعّل' : 'غير مُفعّل'}
                 </p>
               </div>
               <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${
-                settings.securityFeatures.maintenanceMode ? 'bg-red-100' : 'bg-green-100'
+                settings.securityFeatures.maintenanceMode ? 'bg-red-100 dark:bg-red-900/30' : 'bg-green-100 dark:bg-green-900/30'
               }`}>
                 <Wrench className={`w-6 h-6 ${
-                  settings.securityFeatures.maintenanceMode ? 'text-red-600' : 'text-green-600'
+                  settings.securityFeatures.maintenanceMode ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'
                 }`} />
               </div>
             </div>
@@ -2161,34 +2178,34 @@ export default function SecurityPage() {
         {/* Settings Categories */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Password Policy */}
-          <div className="bg-white rounded-lg shadow-sm border">
-            <div className="p-6 border-b border-gray-200">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border dark:border-gray-700">
+            <div className="p-6 border-b border-gray-200 dark:border-gray-700">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <Key className="w-5 h-5 text-blue-600" />
-                  <h3 className="text-lg font-medium text-gray-900">سياسة كلمات المرور</h3>
+                  <Key className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                  <h3 className="text-lg font-medium text-gray-900 dark:text-white">سياسة كلمات المرور</h3>
                 </div>
               </div>
             </div>
             <div className="p-6 space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="text-sm font-medium text-gray-700">الحد الأدنى للطول</label>
+                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300 dark:text-gray-300">الحد الأدنى للطول</label>
                 <input 
                     type="number" 
                     value={currentSettings.passwordPolicy.minLength}
                     onChange={(e) => updateFormData('passwordPolicy', 'minLength', parseInt(e.target.value))}
-                    className="mt-1 w-full px-3 py-2 border border-gray-300 rounded text-sm"
+                    className="mt-1 w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
                     min={6} max={50}
                   />
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-700">منع إعادة الاستخدام</label>
+                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300 dark:text-gray-300">منع إعادة الاستخدام</label>
                 <input 
                     type="number" 
                     value={currentSettings.passwordPolicy.preventReuse}
                     onChange={(e) => updateFormData('passwordPolicy', 'preventReuse', parseInt(e.target.value))}
-                    className="mt-1 w-full px-3 py-2 border border-gray-300 rounded text-sm"
+                    className="mt-1 w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
                     min={0} max={10}
                   />
                 </div>
@@ -2200,7 +2217,7 @@ export default function SecurityPage() {
                     checked={currentSettings.passwordPolicy.requireUppercase}
                     onChange={(e) => updateFormData('passwordPolicy', 'requireUppercase', e.target.checked)}
                   />
-                  <span className="text-sm text-gray-700">يتطلب أحرف كبيرة</span>
+                  <span className="text-sm text-gray-700 dark:text-gray-300 dark:text-gray-300">يتطلب أحرف كبيرة</span>
                 </label>
                 <label className="flex items-center gap-2">
                   <input 
@@ -2208,7 +2225,7 @@ export default function SecurityPage() {
                     checked={currentSettings.passwordPolicy.requireLowercase}
                     onChange={(e) => updateFormData('passwordPolicy', 'requireLowercase', e.target.checked)}
                   />
-                  <span className="text-sm text-gray-700">يتطلب أحرف صغيرة</span>
+                  <span className="text-sm text-gray-700 dark:text-gray-300 dark:text-gray-300">يتطلب أحرف صغيرة</span>
                 </label>
                 <label className="flex items-center gap-2">
                   <input 
@@ -2216,7 +2233,7 @@ export default function SecurityPage() {
                     checked={currentSettings.passwordPolicy.requireNumbers}
                     onChange={(e) => updateFormData('passwordPolicy', 'requireNumbers', e.target.checked)}
                   />
-                  <span className="text-sm text-gray-700">يتطلب أرقام</span>
+                  <span className="text-sm text-gray-700 dark:text-gray-300 dark:text-gray-300">يتطلب أرقام</span>
                 </label>
                 <label className="flex items-center gap-2">
                   <input 
@@ -2224,39 +2241,39 @@ export default function SecurityPage() {
                     checked={currentSettings.passwordPolicy.requireSpecialChars}
                     onChange={(e) => updateFormData('passwordPolicy', 'requireSpecialChars', e.target.checked)}
                   />
-                  <span className="text-sm text-gray-700">يتطلب رموز خاصة</span>
+                  <span className="text-sm text-gray-700 dark:text-gray-300 dark:text-gray-300">يتطلب رموز خاصة</span>
                 </label>
               </div>
             </div>
           </div>
 
           {/* Session Management */}
-          <div className="bg-white rounded-lg shadow-sm border">
-            <div className="p-6 border-b border-gray-200">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border dark:border-gray-700">
+            <div className="p-6 border-b border-gray-200 dark:border-gray-700">
               <div className="flex items-center gap-3">
-                <Clock className="w-5 h-5 text-green-600" />
-                <h3 className="text-lg font-medium text-gray-900">إدارة الجلسات</h3>
+                <Clock className="w-5 h-5 text-green-600 dark:text-green-400" />
+                <h3 className="text-lg font-medium text-gray-900 dark:text-white">إدارة الجلسات</h3>
               </div>
             </div>
             <div className="p-6 space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="text-sm font-medium text-gray-700">انتهاء الجلسة (دقيقة)</label>
+                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300 dark:text-gray-300">انتهاء الجلسة (دقيقة)</label>
                 <input 
                     type="number" 
                     value={currentSettings.sessionManagement.sessionTimeout}
                     onChange={(e) => updateFormData('sessionManagement', 'sessionTimeout', parseInt(e.target.value))}
-                    className="mt-1 w-full px-3 py-2 border border-gray-300 rounded text-sm"
+                    className="mt-1 w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
                     min={15} max={1440}
                   />
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-700">الحد الأقصى للجلسات</label>
+                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300 dark:text-gray-300">الحد الأقصى للجلسات</label>
                 <input 
                     type="number" 
                     value={currentSettings.sessionManagement.maxConcurrentSessions}
                     onChange={(e) => updateFormData('sessionManagement', 'maxConcurrentSessions', parseInt(e.target.value))}
-                    className="mt-1 w-full px-3 py-2 border border-gray-300 rounded text-sm"
+                    className="mt-1 w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
                     min={1} max={10}
                   />
                 </div>
@@ -2268,7 +2285,7 @@ export default function SecurityPage() {
                     checked={currentSettings.sessionManagement.requireReauthForSensitive}
                     onChange={(e) => updateFormData('sessionManagement', 'requireReauthForSensitive', e.target.checked)}
                   />
-                  <span className="text-sm text-gray-700">إعادة مصادقة للعمليات الحساسة</span>
+                  <span className="text-sm text-gray-700 dark:text-gray-300 dark:text-gray-300">إعادة مصادقة للعمليات الحساسة</span>
                 </label>
                 <label className="flex items-center gap-2">
                   <input 
@@ -2276,23 +2293,23 @@ export default function SecurityPage() {
                     checked={currentSettings.sessionManagement.logoutOnBrowserClose}
                     onChange={(e) => updateFormData('sessionManagement', 'logoutOnBrowserClose', e.target.checked)}
                   />
-                  <span className="text-sm text-gray-700">تسجيل خروج عند إغلاق المتصفح</span>
+                  <span className="text-sm text-gray-700 dark:text-gray-300 dark:text-gray-300">تسجيل خروج عند إغلاق المتصفح</span>
                 </label>
               </div>
             </div>
           </div>
 
           {/* Security Features */}
-          <div className="bg-white rounded-lg shadow-sm border">
-            <div className="p-6 border-b border-gray-200">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border dark:border-gray-700">
+            <div className="p-6 border-b border-gray-200 dark:border-gray-700">
               <div className="flex items-center gap-3">
-                <Shield className="w-5 h-5 text-purple-600" />
-                <h3 className="text-lg font-medium text-gray-900">ميزات الأمان</h3>
+                <Shield className="w-5 h-5 text-purple-600 dark:text-purple-400" />
+                <h3 className="text-lg font-medium text-gray-900 dark:text-white">ميزات الأمان</h3>
               </div>
             </div>
             <div className="p-6 space-y-3">
               <label className="flex items-center justify-between">
-                <span className="text-sm text-gray-700">حماية من الهجمات العنيفة</span>
+                <span className="text-sm text-gray-700 dark:text-gray-300 dark:text-gray-300">حماية من الهجمات العنيفة</span>
                 <input 
                   type="checkbox" 
                   checked={currentSettings.securityFeatures.bruteForceProtection} 
@@ -2301,7 +2318,7 @@ export default function SecurityPage() {
                 />
               </label>
               <label className="flex items-center justify-between">
-                <span className="text-sm text-gray-700">تحديد معدل الطلبات</span>
+                <span className="text-sm text-gray-700 dark:text-gray-300 dark:text-gray-300">تحديد معدل الطلبات</span>
                 <input 
                   type="checkbox" 
                   checked={currentSettings.securityFeatures.rateLimiting} 
@@ -2310,7 +2327,7 @@ export default function SecurityPage() {
                 />
               </label>
               <label className="flex items-center justify-between">
-                <span className="text-sm text-gray-700">حظر IP التلقائي</span>
+                <span className="text-sm text-gray-700 dark:text-gray-300 dark:text-gray-300">حظر IP التلقائي</span>
                 <input 
                   type="checkbox" 
                   checked={currentSettings.securityFeatures.ipBlocking} 
@@ -2319,7 +2336,7 @@ export default function SecurityPage() {
                 />
               </label>
               <label className="flex items-center justify-between">
-                <span className="text-sm text-gray-700">كشف النشاط المشبوه</span>
+                <span className="text-sm text-gray-700 dark:text-gray-300 dark:text-gray-300">كشف النشاط المشبوه</span>
                 <input 
                   type="checkbox" 
                   checked={currentSettings.securityFeatures.suspiciousActivityDetection} 
@@ -2328,7 +2345,7 @@ export default function SecurityPage() {
                 />
               </label>
               <label className="flex items-center justify-between">
-                <span className="text-sm text-gray-700">إشعارات البريد الإلكتروني</span>
+                <span className="text-sm text-gray-700 dark:text-gray-300 dark:text-gray-300">إشعارات البريد الإلكتروني</span>
                 <input 
                   type="checkbox" 
                   checked={currentSettings.securityFeatures.emailNotifications} 
@@ -2337,7 +2354,7 @@ export default function SecurityPage() {
                 />
               </label>
               <label className="flex items-center justify-between">
-                <span className="text-sm text-gray-700">وضع الصيانة</span>
+                <span className="text-sm text-gray-700 dark:text-gray-300 dark:text-gray-300">وضع الصيانة</span>
                 <input 
                   type="checkbox" 
                   checked={currentSettings.securityFeatures.maintenanceMode} 
@@ -2359,41 +2376,41 @@ export default function SecurityPage() {
           </div>
 
           {/* API Security */}
-          <div className="bg-white rounded-lg shadow-sm border">
-            <div className="p-6 border-b border-gray-200">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border dark:border-gray-700">
+            <div className="p-6 border-b border-gray-200 dark:border-gray-700">
               <div className="flex items-center gap-3">
-                <Server className="w-5 h-5 text-orange-600" />
-                <h3 className="text-lg font-medium text-gray-900">أمان API</h3>
+                <Server className="w-5 h-5 text-orange-600 dark:text-orange-400" />
+                <h3 className="text-lg font-medium text-gray-900 dark:text-white">أمان API</h3>
               </div>
             </div>
             <div className="p-6 space-y-4">
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="text-xs font-medium text-gray-700">طلبات/دقيقة</label>
+                  <label className="text-xs font-medium text-gray-700 dark:text-gray-300 dark:text-gray-300">طلبات/دقيقة</label>
                 <input 
                     type="number" 
                     value={currentSettings.apiSecurity.rateLimitPerMinute}
                     onChange={(e) => updateFormData('apiSecurity', 'rateLimitPerMinute', parseInt(e.target.value))}
-                    className="mt-1 w-full px-2 py-1 border border-gray-300 rounded text-xs"
+                    className="mt-1 w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded text-xs bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
                     min={1} max={1000}
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-medium text-gray-700">طلبات/ساعة</label>
+                  <label className="text-xs font-medium text-gray-700 dark:text-gray-300 dark:text-gray-300">طلبات/ساعة</label>
                 <input 
                     type="number" 
                     value={currentSettings.apiSecurity.rateLimitPerHour}
                     onChange={(e) => updateFormData('apiSecurity', 'rateLimitPerHour', parseInt(e.target.value))}
-                    className="mt-1 w-full px-2 py-1 border border-gray-300 rounded text-xs"
+                    className="mt-1 w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded text-xs bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-medium text-gray-700">طلبات/يوم</label>
+                  <label className="text-xs font-medium text-gray-700 dark:text-gray-300 dark:text-gray-300">طلبات/يوم</label>
                 <input 
                     type="number" 
                     value={currentSettings.apiSecurity.rateLimitPerDay}
                     onChange={(e) => updateFormData('apiSecurity', 'rateLimitPerDay', parseInt(e.target.value))}
-                    className="mt-1 w-full px-2 py-1 border border-gray-300 rounded text-xs"
+                    className="mt-1 w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded text-xs bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
                   />
                 </div>
               </div>
@@ -2404,7 +2421,7 @@ export default function SecurityPage() {
                     checked={currentSettings.apiSecurity.requireApiKey}
                     onChange={(e) => updateFormData('apiSecurity', 'requireApiKey', e.target.checked)}
                   />
-                  <span className="text-sm text-gray-700">يتطلب مفتاح API</span>
+                  <span className="text-sm text-gray-700 dark:text-gray-300 dark:text-gray-300">يتطلب مفتاح API</span>
                 </label>
                 <label className="flex items-center gap-2">
                   <input 
@@ -2412,7 +2429,7 @@ export default function SecurityPage() {
                     checked={currentSettings.apiSecurity.corsEnabled}
                     onChange={(e) => updateFormData('apiSecurity', 'corsEnabled', e.target.checked)}
                   />
-                  <span className="text-sm text-gray-700">تمكين CORS</span>
+                  <span className="text-sm text-gray-700 dark:text-gray-300 dark:text-gray-300">تمكين CORS</span>
                 </label>
                 <label className="flex items-center gap-2">
                   <input 
@@ -2420,7 +2437,7 @@ export default function SecurityPage() {
                     checked={currentSettings.apiSecurity.logAllRequests}
                     onChange={(e) => updateFormData('apiSecurity', 'logAllRequests', e.target.checked)}
                   />
-                  <span className="text-sm text-gray-700">تسجيل جميع الطلبات</span>
+                  <span className="text-sm text-gray-700 dark:text-gray-300 dark:text-gray-300">تسجيل جميع الطلبات</span>
                 </label>
               </div>
             </div>
@@ -2428,9 +2445,9 @@ export default function SecurityPage() {
         </div>
 
         {/* Quick Actions */}
-        <div className="bg-white rounded-lg shadow-sm border">
-          <div className="p-6 border-b border-gray-200">
-            <h3 className="text-lg font-medium text-gray-900">إجراءات سريعة</h3>
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border dark:border-gray-700">
+          <div className="p-6 border-b border-gray-200 dark:border-gray-700">
+            <h3 className="text-lg font-medium text-gray-900 dark:text-white">إجراءات سريعة</h3>
           </div>
           <div className="p-6">
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -2440,7 +2457,7 @@ export default function SecurityPage() {
                     handleSecurityAction('clear_blocked_ips');
                   }
                 }}
-                className="flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+                className="flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 dark:bg-blue-500 text-white rounded hover:bg-blue-700 dark:hover:bg-blue-600"
               >
                 <Ban className="w-4 h-4" />
                 إلغاء حظر جميع IP
@@ -2451,7 +2468,7 @@ export default function SecurityPage() {
                     handleSecurityAction('force_logout_all');
                   }
                 }}
-                className="flex items-center justify-center gap-2 px-4 py-2 bg-orange-600 text-white rounded hover:bg-orange-700"
+                className="flex items-center justify-center gap-2 px-4 py-2 bg-orange-600 dark:bg-orange-500 text-white rounded hover:bg-orange-700 dark:hover:bg-orange-600"
               >
                 <LogOut className="w-4 h-4" />
                 إنهاء جميع الجلسات
@@ -2462,14 +2479,14 @@ export default function SecurityPage() {
                     handleSecurityAction('reset_failed_attempts');
                   }
                 }}
-                className="flex items-center justify-center gap-2 px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700"
+                className="flex items-center justify-center gap-2 px-4 py-2 bg-green-600 dark:bg-green-500 text-white rounded hover:bg-green-700 dark:hover:bg-green-600"
               >
                 <RotateCw className="w-4 h-4" />
                 إعادة تعيين المحاولات
               </button>
               <button 
                 onClick={fetchSecuritySettingsData}
-                className="flex items-center justify-center gap-2 px-4 py-2 bg-gray-600 text-white rounded hover:bg-gray-700"
+                className="flex items-center justify-center gap-2 px-4 py-2 bg-gray-600 dark:bg-gray-500 text-white rounded hover:bg-gray-700 dark:hover:bg-gray-600"
               >
                 <RefreshCw className="w-4 h-4" />
                 تحديث البيانات
@@ -2484,35 +2501,39 @@ export default function SecurityPage() {
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="bg-white rounded-lg shadow-sm border p-6">
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border dark:border-gray-700 p-6">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">الأمان والخصوصية</h1>
-            <p className="text-gray-600 mt-1">
+            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">الأمان والخصوصية</h1>
+            <p className="text-gray-600 dark:text-gray-400 mt-1">
               إدارة أمان النظام وحماية خصوصية المستخدمين
             </p>
           </div>
           <div className="flex items-center gap-2">
             <div className="w-3 h-3 bg-green-400 rounded-full"></div>
-            <span className="text-sm text-gray-600">النظام آمن</span>
+            <span className="text-sm text-gray-600 dark:text-gray-400">النظام آمن</span>
           </div>
         </div>
       </div>
 
       {/* Tabs Navigation */}
-      <div className="bg-white rounded-lg shadow-sm border">
-        <div className="border-b border-gray-200">
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border dark:border-gray-700">
+        <div className="border-b border-gray-200 dark:border-gray-700">
           <nav className="-mb-px flex space-x-8 px-6" dir="ltr">
             {tabs.map((tab) => {
               const Icon = tab.icon;
               return (
                 <button
                   key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
+                  onClick={() => {
+                    setActiveTab(tab.id);
+                    // Update URL for deep linking
+                    router.replace(`${pathname}?tab=${tab.id}`);
+                  }}
                   className={`flex items-center gap-2 py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
                     activeTab === tab.id
-                      ? 'border-blue-500 text-blue-600'
-                      : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                      ? 'border-blue-500 dark:border-blue-400 text-blue-600 dark:text-blue-400'
+                      : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600'
                   }`}
                 >
                   <Icon className="w-4 h-4" />

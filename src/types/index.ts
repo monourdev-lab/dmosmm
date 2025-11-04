@@ -61,7 +61,8 @@ export interface DownloadRequest {
   url: string;
   userId?: string;
   userEmail?: string;
-  provider: string;
+  source: string;
   imageId?: string;
   selectedPlan?: 'credit' | 'monthly';
+  subscriptionId?: string;
 }

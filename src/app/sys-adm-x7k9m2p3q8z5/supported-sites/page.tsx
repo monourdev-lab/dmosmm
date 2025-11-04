@@ -152,7 +152,22 @@ export default function SiteManagementPage() {
   const [viewMode, setViewMode] = useState<ViewMode>('list');
   const [selectedSites, setSelectedSites] = useState<string[]>([]);
   const [editingSite, setEditingSite] = useState<string | null>(null);
-  const [showNewSiteModal, setShowNewSiteModal] = useState(false);
+const [showNewSiteModal, setShowNewSiteModal] = useState(false);
+// حالة نموذج إضافة موقع جديد
+const [newSite, setNewSite] = useState({
+  siteId: '',
+  name: '',
+  domain: '',
+  category: 'DESIGN' as 'DESIGN' | 'FILEHOST' | 'CLOUD' | 'TORRENT',
+  creditsRequired: 1,
+});
+const resetNewSite = () => setNewSite({
+  siteId: '',
+  name: '',
+  domain: '',
+  category: 'DESIGN' as 'DESIGN' | 'FILEHOST' | 'CLOUD' | 'TORRENT',
+  creditsRequired: 1,
+});
   const [showBulkModal, setShowBulkModal] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
   const [expandedSiteId, setExpandedSiteId] = useState<string | null>(null);
@@ -870,7 +885,114 @@ export default function SiteManagementPage() {
           </p>
         </div>
 
-        <div className="overflow-x-auto">
+        {viewMode === 'grid' ? (
+          <div className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filteredSites.map((site) => (
+              <div key={site.siteId} className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 bg-white dark:bg-gray-800 transition-colors">
+                <div className="flex items-center gap-3 mb-3">
+                  {site.icon ? (
+                    <img src={site.icon} alt={site.name} className="w-10 h-10 rounded-lg object-cover border border-gray-200 dark:border-gray-600" />
+                  ) : (
+                    <div className="w-10 h-10 bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center border border-gray-200 dark:border-gray-600">
+                      <ImageIcon className="w-5 h-5 text-gray-400 dark:text-gray-500" />
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <div className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{site.name}</div>
+                      {site.isFeatured && (
+                        <Star className="w-4 h-4 text-yellow-500 fill-current" />
+                      )}
+                    </div>
+                    <div className="text-xs text-gray-500 dark:text-gray-400 truncate">{site.siteId} • {site.domain || 'لا يوجد نطاق'}</div>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between mb-3">
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300">
+                    {getCategoryLabel(site.category)}
+                  </span>
+                  <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${getStatusBadge(site.status).className}`}>
+                    {getStatusBadge(site.status).label}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <button
+                    onClick={() => setEditingSite(site.siteId)}
+                    className="flex items-center gap-2 hover:bg-gray-100 dark:hover:bg-gray-700 px-2 py-1 rounded transition-colors"
+                  >
+                    <span className="font-bold text-lg text-gray-900 dark:text-gray-100">{site.creditsRequired}</span>
+                    <span className="text-xs text-gray-500 dark:text-gray-400">نقطة</span>
+                    <Edit className="w-3 h-3 text-gray-400" />
+                  </button>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => updateSite(site.siteId, { isFeatured: !site.isFeatured })}
+                      className={`flex items-center justify-center w-8 h-8 ${site.isFeatured ? 'text-yellow-500 hover:text-yellow-600' : 'text-gray-400 hover:text-yellow-500'}`}
+                      title={site.isFeatured ? 'إزالة من المميز' : 'جعل مميز'}
+                    >
+                      <Star className={`h-4 w-4 ${site.isFeatured ? 'fill-current' : ''}`} />
+                    </button>
+                    <button
+                      onClick={() => updateSite(site.siteId, { isActive: !site.isActive, status: site.isActive ? 'OFFLINE' : 'ONLINE' })}
+                      className={`flex items-center justify-center w-8 h-8 ${site.isActive ? 'text-green-600 hover:text-green-800 dark:text-green-400 dark:hover:text-green-200' : 'text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-200'}`}
+                      title={site.isActive ? 'إلغاء تنشيط' : 'تنشيط'}
+                    >
+                      {site.isActive ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                    <button
+                      onClick={() => deleteSite(site.siteId, false)}
+                      className="flex items-center justify-center w-8 h-8 text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-200"
+                      title="حذف الموقع"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+
+                {editingSite === site.siteId && (
+                  <div className="mt-3 flex items-center gap-2">
+                    <input
+                      type="number"
+                      min="0.1"
+                      max="50"
+                      step="0.1"
+                      defaultValue={site.creditsRequired}
+                      className="w-24 px-2 py-1 border border-gray-300 dark:border-gray-600 rounded text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          const target = e.target as HTMLInputElement;
+                          updateSitePricing(site.siteId, parseFloat(target.value));
+                        }
+                        if (e.key === 'Escape') {
+                          setEditingSite(null);
+                        }
+                      }}
+                      autoFocus
+                    />
+                    <button
+                      onClick={(e) => {
+                        const input = (e.currentTarget.parentElement?.querySelector('input') as HTMLInputElement);
+                        if (input) {
+                          updateSitePricing(site.siteId, parseFloat(input.value));
+                        }
+                      }}
+                      className="flex items-center justify-center w-8 h-8 text-green-600 hover:text-green-800 dark:text-green-400 dark:hover:text-green-200"
+                    >
+                      <Save className="h-4 w-4" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+            {filteredSites.length === 0 && (
+              <div className="p-8 text-center text-gray-500 dark:text-gray-400">لا توجد مواقع مطابقة</div>
+            )}
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
           <table className="w-full">
             <thead className="bg-gray-50 dark:bg-gray-700 border-b border-gray-200 dark:border-gray-600 transition-colors">
               <tr>
@@ -1244,6 +1366,95 @@ export default function SiteManagementPage() {
             </div>
           )}
         </div>
+        )}
+      {/* New Site Modal */}
+      {showNewSiteModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg w-full max-w-lg p-6 border border-gray-200 dark:border-gray-700">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">إضافة موقع جديد</h3>
+              <button onClick={() => { setShowNewSiteModal(false); resetNewSite(); }} className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">
+                <span aria-hidden="true">&times;</span>
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">معرف الموقع</label>
+                <input
+                  type="text"
+                  value={newSite.siteId || ''}
+                  onChange={(e) => setNewSite({ ...newSite, siteId: e.target.value })}
+                  placeholder="مثال: vecteezy"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">اسم الموقع</label>
+                <input
+                  type="text"
+                  value={newSite.name || ''}
+                  onChange={(e) => setNewSite({ ...newSite, name: e.target.value })}
+                  placeholder="اسم الموقع"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">النطاق (اختياري)</label>
+                <input
+                  type="url"
+                  value={newSite.domain || ''}
+                  onChange={(e) => setNewSite({ ...newSite, domain: e.target.value })}
+                  placeholder="https://example.com"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">الفئة</label>
+                <select
+                  value={newSite.category || 'DESIGN'}
+                  onChange={(e) => setNewSite({ ...newSite, category: e.target.value as any })}
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                >
+                  <option value="DESIGN">تصميم</option>
+                  <option value="FILEHOST">استضافة ملفات</option>
+                  <option value="CLOUD">سحابة</option>
+                  <option value="TORRENT">تورنت</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">النقاط المطلوبة</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  min={0.1}
+                  max={50}
+                  value={newSite.creditsRequired || 1}
+                  onChange={(e) => setNewSite({ ...newSite, creditsRequired: parseFloat(e.target.value) })}
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                />
+              </div>
+            </div>
+
+            <div className="mt-6 flex items-center justify-end gap-2">
+              <button
+                onClick={() => { setShowNewSiteModal(false); resetNewSite(); }}
+                className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
+              >
+                إلغاء
+              </button>
+              <button
+                onClick={async () => { await createSite(newSite); resetNewSite(); setShowNewSiteModal(false); }}
+                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg"
+                disabled={!newSite.siteId || !newSite.name}
+              >
+                إنشاء
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       </div>
     </div>
   );

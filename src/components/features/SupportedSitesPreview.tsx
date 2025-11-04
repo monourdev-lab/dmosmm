@@ -63,15 +63,6 @@ const staticCategories = [
     logo: '📷'
   },
   {
-    name: 'Unsplash',
-    domain: 'unsplash.com',
-    category: 'design',
-    premium: false,
-    status: 'online',
-    description: 'أجمل الصور المجانية',
-    logo: '🌅'
-  },
-  {
     name: 'Vecteezy',
     domain: 'vecteezy.com',
     category: 'design',
@@ -99,7 +90,6 @@ const getSiteLogo = (siteName: string, domain: string): string => {
     'gettyimages.com': '📸',
     'stock.adobe.com': '🎪',
     'pexels.com': '📷',
-    'unsplash.com': '🌅',
     'vecteezy.com': '📐',
     'elements.envato.com': '🎨',
     'pixabay.com': '🖼️',

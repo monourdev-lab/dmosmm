@@ -138,7 +138,8 @@ export default function AdminDashboardPage() {
       
       // Fetch real system stats from the new API
       const response = await fetch('/api/admin/system/stats', {
-        headers: { 'Authorization': `Bearer ${token}` }
+        headers: { 'Authorization': `Bearer ${token}` },
+        cache: 'no-store' // Ensure we don't get cached data
       });
       
       if (response.ok) {
@@ -158,22 +159,25 @@ export default function AdminDashboardPage() {
               status: systemData.memory.usage > 90 ? 'critical' : systemData.memory.usage > 70 ? 'warning' : 'good'
             },
             database: { 
-              responseTime: 45, // You could add actual DB response time in the stats API
+              responseTime: systemData.database.responseTime, 
               connections: systemData.database.connections,
               status: systemData.database.status === 'connected' ? 'good' : 'critical'
             },
             api: { 
-              responseTime: 120, // You could add actual API response time
-              successRate: 99.5, // You could add actual success rate
-              status: 'good'
+              responseTime: systemData.api.responseTime,
+              successRate: systemData.api.successRate,
+              status: systemData.api.successRate > 99 ? 'good' : systemData.api.successRate > 95 ? 'warning' : 'critical'
             },
             storage: { 
               usage: systemData.storage.used, 
               total: systemData.storage.total,
-              status: (systemData.storage.used / systemData.storage.total) > 0.9 ? 'critical' : 
-                     (systemData.storage.used / systemData.storage.total) > 0.8 ? 'warning' : 'good'
+              status: (systemData.storage.usage) > 90 ? 'critical' : 
+                     (systemData.storage.usage) > 80 ? 'warning' : 'good'
             }
           });
+          
+          // Update last updated timestamp
+          setLastUpdated(new Date().toLocaleTimeString());
         }
       } else {
         // Fallback to basic health data if API fails

@@ -60,32 +60,52 @@ export default function FilePreviewCard({ preview }: FilePreviewCardProps) {
     }
 
     try {
+      console.log('🚀 Starting download process...');
       setIsDownloading(true);
+      
+      console.log('📤 Sending download request:', {
+        url: preview.url || preview.id,
+        source: preview.provider,
+        imageId: preview.id
+      });
       
       const response = await fetch('/api/download', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           url: preview.url || preview.id,
-          provider: preview.provider,
+          source: preview.provider,
           imageId: preview.id
         })
       });
       
+      console.log('📡 Response received:', {
+        ok: response.ok,
+        status: response.status,
+        statusText: response.statusText
+      });
+      
       const result = await response.json();
+      console.log('📄 Response data:', result);
       
       if (result.success && result.data?.downloadUrl) {
+        console.log('✅ Download successful! Opening:', result.data.downloadUrl);
         // Open download in new tab
-        window.open(result.data.downloadUrl, '_blank');
+        const newTab = window.open(result.data.downloadUrl, '_blank');
+        console.log('🆕 New tab opened:', !!newTab);
+        
         // Refresh user credits after successful download
         refreshCredits();
+        console.log('🔄 Credits refreshed');
       } else {
+        console.error('❌ Download failed:', result);
         alert(`فشل التحميل: ${result.message || 'حدث خطأ غير متوقع'}`);
       }
     } catch (error) {
-      console.error('Download error:', error);
+      console.error('💥 Download error:', error);
       alert('حدث خطأ أثناء التحميل. يرجى المحاولة مرة أخرى.');
     } finally {
+      console.log('🏁 Download process finished, setting loading to false');
       setIsDownloading(false);
     }
   };

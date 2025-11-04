@@ -1,9 +1,16 @@
+const withNextIntl = require('next-intl/plugin')();
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // Enable asset prefix for tunneled access
   assetPrefix: process.env.NODE_ENV === 'production' ? undefined : undefined,
   // Ensure assets work with tunnels
   trailingSlash: false,
+  
+  // Redirects configuration
+  async redirects() {
+    return [];
+  },
   
   
   // Webpack configuration to handle cache errors gracefully
@@ -52,11 +59,7 @@ const nextConfig = {
     remotePatterns: [
       {
         protocol: 'https',
-        hostname: 'images.unsplash.com',
-      },
-      {
-        protocol: 'https',
-        hostname: 'source.unsplash.com',
+        hostname: 'placehold.co',
       },
       {
         protocol: 'https',
@@ -140,4 +143,4 @@ const nextConfig = {
   },
 };
 
-module.exports = nextConfig;
+module.exports = withNextIntl(nextConfig);

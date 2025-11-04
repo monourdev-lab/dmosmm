@@ -213,16 +213,16 @@ export default function FAQPage() {
   return (
     <>
       <Header />
-      <main className="min-h-screen">
+      <main className="min-h-screen dark:bg-gray-900 transition-colors">
         {/* Hero Section */}
-        <section className="bg-gradient-to-br from-primary-50 to-secondary-50 py-16 md:py-24">
+        <section className="bg-gradient-to-br from-primary-50 to-secondary-50 dark:from-gray-900 dark:to-gray-800 py-16 md:py-24 transition-colors">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center mb-12">
-              <h1 className="text-4xl md:text-6xl font-bold text-accent-900 mb-6">
+              <h1 className="text-4xl md:text-6xl font-bold text-accent-900 dark:text-gray-100 mb-6 transition-colors">
                 الأسئلة
                 <span className="text-primary-500"> الشائعة</span>
               </h1>
-              <p className="text-xl md:text-2xl text-accent-600 max-w-3xl mx-auto mb-8">
+              <p className="text-xl md:text-2xl text-accent-600 dark:text-gray-300 max-w-3xl mx-auto mb-8 transition-colors">
                 إجابات شاملة لجميع أسئلتك حول منصة دكان مصمم
               </p>
 
@@ -234,9 +234,9 @@ export default function FAQPage() {
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     placeholder="ابحث في الأسئلة الشائعة..."
-                    className="w-full px-6 py-4 pr-14 border border-accent-300 rounded-2xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-right bg-white shadow-lg"
+                    className="w-full px-6 py-4 pr-14 border border-accent-300 dark:border-gray-600 rounded-2xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-right bg-white dark:bg-gray-800 dark:text-gray-100 shadow-lg transition-colors"
                   />
-                  <Search className="absolute right-4 top-1/2 transform -translate-y-1/2 text-accent-400" size={24} />
+                  <Search className="absolute right-4 top-1/2 transform -translate-y-1/2 text-accent-400 dark:text-gray-400" size={24} />
                 </div>
               </div>
             </div>
@@ -244,16 +244,16 @@ export default function FAQPage() {
         </section>
 
         {/* FAQ Content */}
-        <section className="py-16">
+        <section className="py-16 dark:bg-gray-900 transition-colors">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             {/* Show search results */}
             {searchTerm.trim() ? (
               <div>
                 <div className="mb-8">
-                  <h2 className="text-2xl font-bold text-accent-900 mb-4">
+                  <h2 className="text-2xl font-bold text-accent-900 dark:text-gray-100 mb-4 transition-colors">
                     نتائج البحث ({filteredAllQuestions.length})
                   </h2>
-                  <p className="text-accent-600">
+                  <p className="text-accent-600 dark:text-gray-300 transition-colors">
                     البحث عن: "{searchTerm}"
                   </p>
                 </div>
@@ -263,29 +263,29 @@ export default function FAQPage() {
                     {filteredAllQuestions.map((faq) => (
                       <div
                         key={faq.id}
-                        className="bg-white rounded-2xl border border-accent-200 shadow-sm overflow-hidden"
+                        className="bg-white dark:bg-gray-800 rounded-2xl border border-accent-200 dark:border-gray-700 shadow-sm overflow-hidden transition-colors"
                       >
                         <button
                           onClick={() => toggleQuestion(faq.id)}
-                          className="w-full px-6 py-6 text-right hover:bg-accent-50 transition-colors focus:outline-none focus:bg-accent-50"
+                          className="w-full px-6 py-6 text-right hover:bg-accent-50 dark:hover:bg-gray-700 transition-colors focus:outline-none focus:bg-accent-50 dark:focus:bg-gray-700"
                         >
                           <div className="flex items-center justify-between">
-                            <div className="text-accent-600">
+                            <div className="text-accent-600 dark:text-gray-400 transition-colors">
                               {openQuestions.includes(faq.id) ? (
                                 <ChevronUp size={20} />
                               ) : (
                                 <ChevronDown size={20} />
                               )}
                             </div>
-                            <h3 className="text-lg font-semibold text-accent-900 text-right flex-1 mr-4">
+                            <h3 className="text-lg font-semibold text-accent-900 dark:text-gray-100 text-right flex-1 mr-4 transition-colors">
                               {faq.question}
                             </h3>
                           </div>
                         </button>
                         
                         {openQuestions.includes(faq.id) && (
-                          <div className="px-6 pb-6 border-t border-accent-100">
-                            <p className="text-accent-700 leading-relaxed pt-4">
+                          <div className="px-6 pb-6 border-t border-accent-100 dark:border-gray-700 transition-colors">
+                            <p className="text-accent-700 dark:text-gray-300 leading-relaxed pt-4 transition-colors">
                               {faq.answer}
                             </p>
                           </div>
@@ -295,11 +295,11 @@ export default function FAQPage() {
                   </div>
                 ) : (
                   <div className="text-center py-12">
-                    <div className="text-6xl text-accent-300 mb-4">🔍</div>
-                    <h3 className="text-xl font-semibold text-accent-900 mb-2">
+                    <div className="text-6xl text-accent-300 dark:text-gray-700 mb-4 transition-colors">🔍</div>
+                    <h3 className="text-xl font-semibold text-accent-900 dark:text-gray-100 mb-2 transition-colors">
                       لا توجد نتائج
                     </h3>
-                    <p className="text-accent-600">
+                    <p className="text-accent-600 dark:text-gray-300 transition-colors">
                       جرب استخدام كلمات مختلفة أو تصفح الفئات أدناه
                     </p>
                   </div>
@@ -317,14 +317,14 @@ export default function FAQPage() {
                         onClick={() => setActiveCategory(category.id)}
                         className={`p-6 rounded-2xl border transition-all duration-300 ${
                           activeCategory === category.id
-                            ? 'bg-white border-primary-200 shadow-lg -translate-y-1'
-                            : 'bg-white border-accent-200 hover:border-accent-300 hover:shadow-md'
+                            ? 'bg-white dark:bg-gray-800 border-primary-200 dark:border-gray-700 shadow-lg -translate-y-1'
+                            : 'bg-white dark:bg-gray-800 border-accent-200 dark:border-gray-700 hover:border-accent-300 dark:hover:border-gray-600 hover:shadow-md'
                         }`}
                       >
-                        <div className={`w-12 h-12 ${category.bgColor} rounded-full flex items-center justify-center mx-auto mb-4`}>
-                          <Icon className={category.color} size={24} />
+                        <div className={`w-12 h-12 ${category.bgColor} dark:bg-gray-700 rounded-full flex items-center justify-center mx-auto mb-4 transition-colors`}>
+                          <Icon className={`${category.color} dark:text-gray-200`} size={24} />
                         </div>
-                        <h3 className="font-semibold text-accent-900 text-sm text-center">
+                        <h3 className="font-semibold text-accent-900 dark:text-gray-100 text-sm text-center transition-colors">
                           {category.name}
                         </h3>
                       </button>
@@ -334,7 +334,7 @@ export default function FAQPage() {
 
                 {/* FAQ Questions for Active Category */}
                 <div>
-                  <h2 className="text-2xl font-bold text-accent-900 mb-8">
+                  <h2 className="text-2xl font-bold text-accent-900 dark:text-gray-100 mb-8 transition-colors">
                     {faqCategories.find(cat => cat.id === activeCategory)?.name}
                   </h2>
 
@@ -342,29 +342,29 @@ export default function FAQPage() {
                     {faqData[activeCategory as keyof typeof faqData].map((faq) => (
                       <div
                         key={faq.id}
-                        className="bg-white rounded-2xl border border-accent-200 shadow-sm overflow-hidden hover:shadow-md transition-shadow"
+                        className="bg-white dark:bg-gray-800 rounded-2xl border border-accent-200 dark:border-gray-700 shadow-sm overflow-hidden hover:shadow-md transition-shadow transition-colors"
                       >
                         <button
                           onClick={() => toggleQuestion(faq.id)}
-                          className="w-full px-6 py-6 text-right hover:bg-accent-50 transition-colors focus:outline-none focus:bg-accent-50"
+                          className="w-full px-6 py-6 text-right hover:bg-accent-50 dark:hover:bg-gray-700 transition-colors focus:outline-none focus:bg-accent-50 dark:focus:bg-gray-700"
                         >
                           <div className="flex items-center justify-between">
-                            <div className="text-accent-600">
+                            <div className="text-accent-600 dark:text-gray-400 transition-colors">
                               {openQuestions.includes(faq.id) ? (
                                 <ChevronUp size={20} />
                               ) : (
                                 <ChevronDown size={20} />
                               )}
                             </div>
-                            <h3 className="text-lg font-semibold text-accent-900 text-right flex-1 mr-4">
+                            <h3 className="text-lg font-semibold text-accent-900 dark:text-gray-100 text-right flex-1 mr-4 transition-colors">
                               {faq.question}
                             </h3>
                           </div>
                         </button>
                         
                         {openQuestions.includes(faq.id) && (
-                          <div className="px-6 pb-6 border-t border-accent-100 animate-slide-down">
-                            <p className="text-accent-700 leading-relaxed pt-4">
+                          <div className="px-6 pb-6 border-t border-accent-100 dark:border-gray-700 animate-slide-down transition-colors">
+                            <p className="text-accent-700 dark:text-gray-300 leading-relaxed pt-4 transition-colors">
                               {faq.answer}
                             </p>
                           </div>
@@ -379,24 +379,24 @@ export default function FAQPage() {
         </section>
 
         {/* Contact Support */}
-        <section className="py-16 bg-accent-50">
+        <section className="py-16 bg-accent-50 dark:bg-gray-900 transition-colors">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center mb-12">
-              <h2 className="text-3xl font-bold text-accent-900 mb-4">
+              <h2 className="text-3xl font-bold text-accent-900 dark:text-gray-100 mb-4 transition-colors">
                 لم تجد إجابة لسؤالك؟
               </h2>
-              <p className="text-xl text-accent-600">
+              <p className="text-xl text-accent-600 dark:text-gray-300 transition-colors">
                 فريق الدعم الفني متاح 24/7 لمساعدتك
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-4xl mx-auto">
-              <div className="bg-white rounded-2xl p-6 shadow-lg border border-accent-100 text-center">
-                <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <MessageCircle className="text-blue-600" size={24} />
+              <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-lg border border-accent-100 dark:border-gray-700 text-center transition-colors">
+                <div className="w-16 h-16 bg-blue-100 dark:bg-gray-700 rounded-full flex items-center justify-center mx-auto mb-4 transition-colors">
+                  <MessageCircle className="text-blue-600 dark:text-blue-400" size={24} />
                 </div>
-                <h3 className="font-bold text-accent-900 mb-2">تواصل معنا</h3>
-                <p className="text-accent-600 text-sm mb-4">
+                <h3 className="font-bold text-accent-900 dark:text-gray-100 mb-2 transition-colors">تواصل معنا</h3>
+                <p className="text-accent-600 dark:text-gray-300 text-sm mb-4 transition-colors">
                   أرسل لنا رسالة وسنرد عليك خلال ساعة واحدة
                 </p>
                 <a
@@ -407,12 +407,12 @@ export default function FAQPage() {
                 </a>
               </div>
 
-              <div className="bg-white rounded-2xl p-6 shadow-lg border border-accent-100 text-center">
-                <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <MessageCircle className="text-green-600" size={24} />
+              <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-lg border border-accent-100 dark:border-gray-700 text-center transition-colors">
+                <div className="w-16 h-16 bg-green-100 dark:bg-gray-700 rounded-full flex items-center justify-center mx-auto mb-4 transition-colors">
+                  <MessageCircle className="text-green-600 dark:text-green-400" size={24} />
                 </div>
-                <h3 className="font-bold text-accent-900 mb-2">واتساب</h3>
-                <p className="text-accent-600 text-sm mb-4">
+                <h3 className="font-bold text-accent-900 dark:text-gray-100 mb-2 transition-colors">واتساب</h3>
+                <p className="text-accent-600 dark:text-gray-300 text-sm mb-4 transition-colors">
                   دردشة مباشرة مع فريق الدعم الفني
                 </p>
                 <a
@@ -425,12 +425,12 @@ export default function FAQPage() {
                 </a>
               </div>
 
-              <div className="bg-white rounded-2xl p-6 shadow-lg border border-accent-100 text-center">
-                <div className="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Mail className="text-purple-600" size={24} />
+              <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-lg border border-accent-100 dark:border-gray-700 text-center transition-colors">
+                <div className="w-16 h-16 bg-purple-100 dark:bg-gray-700 rounded-full flex items-center justify-center mx-auto mb-4 transition-colors">
+                  <Mail className="text-purple-600 dark:text-purple-400" size={24} />
                 </div>
-                <h3 className="font-bold text-accent-900 mb-2">البريد الإلكتروني</h3>
-                <p className="text-accent-600 text-sm mb-4">
+                <h3 className="font-bold text-accent-900 dark:text-gray-100 mb-2 transition-colors">البريد الإلكتروني</h3>
+                <p className="text-accent-600 dark:text-gray-300 text-sm mb-4 transition-colors">
                   أرسل استفسارك عبر البريد الإلكتروني
                 </p>
                 <a

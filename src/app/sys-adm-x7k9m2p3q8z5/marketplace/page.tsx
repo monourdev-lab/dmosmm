@@ -86,15 +86,15 @@ export default function AdminMarketplacePage() {
       
       const token = localStorage.getItem('adminToken')
       if (!token) {
-        router.push('/admin/login')
+        router.push('/sys-adm-x7k9m2p3q8z5/login')
         return
       }
 
       const [categoriesRes, productsRes] = await Promise.all([
-        fetch('/api/admin/marketplace/categories', {
+        fetch('/api/sys-adm-x7k9m2p3q8z5/marketplace/categories', {
           headers: { 'Authorization': `Bearer ${token}` }
         }),
-        fetch('/api/admin/marketplace/products', {
+        fetch('/api/sys-adm-x7k9m2p3q8z5/marketplace/products', {
           headers: { 'Authorization': `Bearer ${token}` }
         })
       ])
@@ -138,8 +138,8 @@ export default function AdminMarketplacePage() {
       }
       
       const url = type === 'category' 
-        ? `/api/admin/marketplace/categories/${id}`
-        : `/api/admin/marketplace/products/${id}`
+        ? `/api/sys-adm-x7k9m2p3q8z5/marketplace/categories/${id}`
+        : `/api/sys-adm-x7k9m2p3q8z5/marketplace/products/${id}`
 
       let requestBody: any = { isActive: !currentStatus }
       
@@ -229,8 +229,8 @@ export default function AdminMarketplacePage() {
       }
       
       const url = type === 'category' 
-        ? `/api/admin/marketplace/categories/${id}`
-        : `/api/admin/marketplace/products/${id}`
+        ? `/api/sys-adm-x7k9m2p3q8z5/marketplace/categories/${id}`
+        : `/api/sys-adm-x7k9m2p3q8z5/marketplace/products/${id}`
 
       const response = await fetch(url, {
         method: 'DELETE',
@@ -258,7 +258,7 @@ export default function AdminMarketplacePage() {
   if (loading) {
     return (
       <div className="flex justify-center items-center min-h-96">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 dark:border-blue-400"></div>
       </div>
     )
   }
@@ -266,10 +266,10 @@ export default function AdminMarketplacePage() {
   if (error) {
     return (
       <div className="text-center py-12">
-        <div className="text-red-600 text-lg mb-4">{error}</div>
+        <div className="text-red-600 dark:text-red-400 text-lg mb-4">{error}</div>
         <button 
           onClick={fetchData}
-          className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+          className="bg-blue-600 dark:bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-700 dark:hover:bg-blue-600"
         >
           إعادة المحاولة
         </button>
@@ -290,22 +290,22 @@ export default function AdminMarketplacePage() {
       {/* Header */}
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">إدارة السوق</h1>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">إدارة السوق</h1>
           <div className="flex items-center gap-4 mt-2">
             <div className="flex items-center gap-2 text-sm">
-              <CheckCircle className="w-4 h-4 text-green-500" />
-              <span className="text-gray-600">متوفر: {inStockCount}</span>
+              <CheckCircle className="w-4 h-4 text-green-500 dark:text-green-400" />
+              <span className="text-gray-600 dark:text-gray-400">متوفر: {inStockCount}</span>
             </div>
             <div className="flex items-center gap-2 text-sm">
-              <AlertTriangle className="w-4 h-4 text-yellow-500" />
-              <span className="text-gray-600">مخزون منخفض: {lowStockCount}</span>
+              <AlertTriangle className="w-4 h-4 text-yellow-500 dark:text-yellow-400" />
+              <span className="text-gray-600 dark:text-gray-400">مخزون منخفض: {lowStockCount}</span>
             </div>
             <div className="flex items-center gap-2 text-sm">
-              <AlertTriangle className="w-4 h-4 text-red-500" />
-              <span className="text-gray-600">نفد المخزون: {outOfStockCount}</span>
+              <AlertTriangle className="w-4 h-4 text-red-500 dark:text-red-400" />
+              <span className="text-gray-600 dark:text-gray-400">نفد المخزون: {outOfStockCount}</span>
             </div>
             {outOfStockCount > 0 && (
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800 animate-pulse">
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300 animate-pulse">
                 <Archive className="w-3 h-3 mr-1" />
                 {outOfStockCount} منتج غير متاح
               </span>
@@ -314,14 +314,14 @@ export default function AdminMarketplacePage() {
         </div>
         <div className="flex gap-3">
           <button
-            onClick={() => router.push('/admin/marketplace/categories/new')}
-            className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700"
+            onClick={() => router.push('/sys-adm-x7k9m2p3q8z5/marketplace/categories/new')}
+            className="bg-green-600 dark:bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-700 dark:hover:bg-green-600"
           >
             إضافة فئة جديدة
           </button>
           <button
-            onClick={() => router.push('/admin/marketplace/products/new')}
-            className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700"
+            onClick={() => router.push('/sys-adm-x7k9m2p3q8z5/marketplace/products/new')}
+            className="bg-blue-600 dark:bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-700 dark:hover:bg-blue-600"
           >
             إضافة منتج جديد
           </button>
@@ -329,14 +329,14 @@ export default function AdminMarketplacePage() {
       </div>
 
       {/* Tabs */}
-      <div className="border-b border-gray-200">
+      <div className="border-b border-gray-200 dark:border-gray-700">
         <nav className="-mb-px flex space-x-8 space-x-reverse">
           <button
             onClick={() => setActiveTab('categories')}
             className={`py-2 px-1 border-b-2 font-medium text-sm ${
               activeTab === 'categories'
-                ? 'border-blue-500 text-blue-600'
-                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                ? 'border-blue-500 dark:border-blue-400 text-blue-600 dark:text-blue-400'
+                : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600'
             }`}
           >
             الفئات ({categories.length})
@@ -345,8 +345,8 @@ export default function AdminMarketplacePage() {
             onClick={() => setActiveTab('products')}
             className={`py-2 px-1 border-b-2 font-medium text-sm ${
               activeTab === 'products'
-                ? 'border-blue-500 text-blue-600'
-                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                ? 'border-blue-500 dark:border-blue-400 text-blue-600 dark:text-blue-400'
+                : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600'
             }`}
           >
             المنتجات ({products.length})
@@ -356,43 +356,43 @@ export default function AdminMarketplacePage() {
 
       {/* Categories Tab */}
       {activeTab === 'categories' && (
-        <div className="bg-white rounded-lg shadow overflow-hidden">
-          <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden border border-gray-200 dark:border-gray-700">
+          <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+            <thead className="bg-gray-50 dark:bg-gray-900">
               <tr>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                   الفئة
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                   المنتجات
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                   الترتيب
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                   الحالة
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                   الإجراءات
                 </th>
               </tr>
             </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
+            <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
               {categories.map((category) => (
-                <tr key={category.id}>
+                <tr key={category.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center">
                       <div className="text-2xl ml-3">{category.icon}</div>
                       <div>
-                        <div className="text-sm font-medium text-gray-900">{category.nameAr}</div>
-                        <div className="text-sm text-gray-500">{category.name}</div>
+                        <div className="text-sm font-medium text-gray-900 dark:text-white">{category.nameAr}</div>
+                        <div className="text-sm text-gray-500 dark:text-gray-400">{category.name}</div>
                       </div>
                     </div>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
                     {category._count.products} منتج
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
                     {category.sortOrder}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
@@ -401,8 +401,8 @@ export default function AdminMarketplacePage() {
                       disabled={actionLoading === `toggle-category-${category.id}`}
                       className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                         category.isActive
-                          ? 'bg-green-100 text-green-800'
-                          : 'bg-red-100 text-red-800'
+                          ? 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300'
+                          : 'bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300'
                       } ${
                         actionLoading === `toggle-category-${category.id}` ? 'opacity-50 cursor-not-allowed' : ''
                       }`}
@@ -414,7 +414,7 @@ export default function AdminMarketplacePage() {
                     <button
                       onClick={() => router.push(`/admin/marketplace/categories/${category.id}`)}
                       disabled={actionLoading !== null}
-                      className={`text-blue-600 hover:text-blue-900 ml-4 ${
+                      className={`text-blue-600 dark:text-blue-400 hover:text-blue-900 dark:hover:text-blue-300 ml-4 ${
                         actionLoading !== null ? 'opacity-50 cursor-not-allowed' : ''
                       }`}
                     >
@@ -423,7 +423,7 @@ export default function AdminMarketplacePage() {
                     <button
                       onClick={() => handleDelete('category', category.id, category.nameAr)}
                       disabled={actionLoading === `delete-category-${category.id}` || actionLoading !== null}
-                      className={`text-red-600 hover:text-red-900 ${
+                      className={`text-red-600 dark:text-red-400 hover:text-red-900 dark:hover:text-red-300 ${
                         actionLoading !== null ? 'opacity-50 cursor-not-allowed' : ''
                       }`}
                     >
@@ -439,59 +439,59 @@ export default function AdminMarketplacePage() {
 
       {/* Products Tab */}
       {activeTab === 'products' && (
-        <div className="bg-white rounded-lg shadow overflow-hidden">
-          <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden border border-gray-200 dark:border-gray-700">
+          <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+            <thead className="bg-gray-50 dark:bg-gray-900">
               <tr>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                   المنتج
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                   الفئة
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                   السعر
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                   الطلبات
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                   المخزون
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                   الحالة
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                   الإجراءات
                 </th>
               </tr>
             </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
+            <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
               {products.map((product) => (
-                <tr key={product.id}>
+                <tr key={product.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div>
-                      <div className="text-sm font-medium text-gray-900">{product.nameAr}</div>
-                      <div className="text-sm text-gray-500">{product.name}</div>
+                      <div className="text-sm font-medium text-gray-900 dark:text-white">{product.nameAr}</div>
+                      <div className="text-sm text-gray-500 dark:text-gray-400">{product.name}</div>
                       {product.isFeatured && (
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 mt-1">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300 mt-1">
                           مميز
                         </span>
                       )}
                     </div>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
                     {product.category.nameAr}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
                     <div>{formatPrice(product.price, product.currency)}</div>
                     {product.originalPrice && product.originalPrice > product.price && (
-                      <div className="text-xs text-gray-500 line-through">
+                      <div className="text-xs text-gray-500 dark:text-gray-400 line-through">
                         {formatPrice(product.originalPrice, product.currency)}
                       </div>
                     )}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
                     {product._count.orders} طلب
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
@@ -504,29 +504,29 @@ export default function AdminMarketplacePage() {
                         <div className="flex items-center gap-2">
                           {isOutOfStock ? (
                             <>
-                              <AlertTriangle className="w-4 h-4 text-red-500" />
-                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                              <AlertTriangle className="w-4 h-4 text-red-500 dark:text-red-400" />
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300">
                                 نفد المخزون
                               </span>
                             </>
                           ) : isLowStock ? (
                             <>
-                              <AlertTriangle className="w-4 h-4 text-yellow-500" />
+                              <AlertTriangle className="w-4 h-4 text-yellow-500 dark:text-yellow-400" />
                               <div className="flex flex-col">
-                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300">
                                   مخزون منخفض
                                 </span>
-                                <span className="text-xs text-gray-500 mt-1">{stockCount} متبقي</span>
+                                <span className="text-xs text-gray-500 dark:text-gray-400 mt-1">{stockCount} متبقي</span>
                               </div>
                             </>
                           ) : (
                             <>
-                              <CheckCircle className="w-4 h-4 text-green-500" />
+                              <CheckCircle className="w-4 h-4 text-green-500 dark:text-green-400" />
                               <div className="flex flex-col">
-                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300">
                                   متوفر
                                 </span>
-                                <span className="text-xs text-gray-500 mt-1">{stockCount} قطعة</span>
+                                <span className="text-xs text-gray-500 dark:text-gray-400 mt-1">{stockCount} قطعة</span>
                               </div>
                             </>
                           )}
@@ -541,8 +541,8 @@ export default function AdminMarketplacePage() {
                         disabled={actionLoading === `toggle-product-${product.id}`}
                         className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                           product.isActive
-                            ? 'bg-green-100 text-green-800'
-                            : 'bg-red-100 text-red-800'
+                            ? 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300'
+                            : 'bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300'
                         } ${
                           actionLoading === `toggle-product-${product.id}` ? 'opacity-50 cursor-not-allowed' : ''
                         }`}
@@ -552,7 +552,7 @@ export default function AdminMarketplacePage() {
                       
                       {/* Out of Stock Badge */}
                       {(product.stockCount || product.stock || 0) === 0 && (
-                        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-red-50 text-red-700 border border-red-200">
+                        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800">
                           <Archive className="w-3 h-3 mr-1" />
                           غير متاح
                         </span>
@@ -563,7 +563,7 @@ export default function AdminMarketplacePage() {
                     <button
                       onClick={() => router.push(`/admin/marketplace/products/${product.id}`)}
                       disabled={actionLoading !== null}
-                      className={`text-blue-600 hover:text-blue-900 ml-4 ${
+                      className={`text-blue-600 dark:text-blue-400 hover:text-blue-900 dark:hover:text-blue-300 ml-4 ${
                         actionLoading !== null ? 'opacity-50 cursor-not-allowed' : ''
                       }`}
                     >
@@ -572,7 +572,7 @@ export default function AdminMarketplacePage() {
                     <button
                       onClick={() => handleDelete('product', product.id, product.nameAr)}
                       disabled={actionLoading === `delete-product-${product.id}` || actionLoading !== null}
-                      className={`text-red-600 hover:text-red-900 ${
+                      className={`text-red-600 dark:text-red-400 hover:text-red-900 dark:hover:text-red-300 ${
                         actionLoading !== null ? 'opacity-50 cursor-not-allowed' : ''
                       }`}
                     >

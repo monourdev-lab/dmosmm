@@ -145,8 +145,8 @@ export default function AdminSettingsPage() {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
-          <span className="text-gray-600">جاري تحميل الإعدادات...</span>
+          <div className="w-8 h-8 border-4 border-blue-600 dark:border-blue-400 border-t-transparent rounded-full animate-spin"></div>
+          <span className="text-gray-600 dark:text-gray-400">جاري تحميل الإعدادات...</span>
         </div>
       </div>
     );
@@ -155,41 +155,41 @@ export default function AdminSettingsPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="bg-gradient-to-l from-blue-600 to-blue-700 rounded-lg p-6 text-white">
+      <div className="bg-gradient-to-l from-blue-600 to-blue-700 dark:from-blue-700 dark:to-blue-800 rounded-lg p-6 text-white">
         <div className="flex items-center gap-3">
           <Settings className="w-8 h-8" />
           <div>
             <h2 className="text-2xl font-bold mb-2">إعدادات النظام</h2>
-            <p className="text-blue-100">تخصيص وضبط سلوك النظام والميزات المختلفة</p>
+            <p className="text-blue-100 dark:text-blue-200">تخصيص وضبط سلوك النظام والميزات المختلفة</p>
           </div>
         </div>
       </div>
 
       {/* Messages */}
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-center gap-3">
-          <AlertTriangle className="w-5 h-5 text-red-500 flex-shrink-0" />
-          <span className="text-red-700">{error}</span>
+        <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4 flex items-center gap-3">
+          <AlertTriangle className="w-5 h-5 text-red-500 dark:text-red-400 flex-shrink-0" />
+          <span className="text-red-700 dark:text-red-300">{error}</span>
         </div>
       )}
 
       {successMessage && (
-        <div className="bg-green-50 border border-green-200 rounded-lg p-4 flex items-center gap-3">
-          <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />
-          <span className="text-green-700">{successMessage}</span>
+        <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4 flex items-center gap-3">
+          <CheckCircle className="w-5 h-5 text-green-500 dark:text-green-400 flex-shrink-0" />
+          <span className="text-green-700 dark:text-green-300">{successMessage}</span>
         </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* System Control */}
-        <div className="bg-white rounded-lg border border-gray-200 p-6">
+        <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
           <div className="flex items-center gap-3 mb-6">
-            <div className="p-2 bg-red-100 rounded-lg">
-              <Shield className="w-6 h-6 text-red-600" />
+            <div className="p-2 bg-red-100 dark:bg-red-900/30 rounded-lg">
+              <Shield className="w-6 h-6 text-red-600 dark:text-red-400" />
             </div>
             <div>
-              <h3 className="text-lg font-semibold text-gray-900">التحكم بالنظام</h3>
-              <p className="text-sm text-gray-600">إعدادات حيوية تؤثر على وظائف النظام الأساسية</p>
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">التحكم بالنظام</h3>
+              <p className="text-sm text-gray-600 dark:text-gray-400">إعدادات حيوية تؤثر على وظائف النظام الأساسية</p>
             </div>
           </div>
 
@@ -197,11 +197,11 @@ export default function AdminSettingsPage() {
             {/* Maintenance Mode */}
             <div className="flex items-center justify-between">
               <div className="flex-1">
-                <label className="text-sm font-medium text-gray-900">وضع الصيانة</label>
-                <p className="text-xs text-gray-600 mt-1">
+                <label className="text-sm font-medium text-gray-900 dark:text-white">وضع الصيانة</label>
+                <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
                   تعطيل الوصول للموقع للمستخدمين العاديين
                   {isRestricted('maintenanceMode') && (
-                    <span className="text-red-500 font-medium mr-2">• للمدير العام فقط</span>
+                    <span className="text-red-500 dark:text-red-400 font-medium mr-2">• للمدير العام فقط</span>
                   )}
                 </p>
               </div>
@@ -213,18 +213,18 @@ export default function AdminSettingsPage() {
                   disabled={isRestricted('maintenanceMode')}
                   className="sr-only peer"
                 />
-                <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed"></div>
+                <div className="w-11 h-6 bg-gray-200 dark:bg-gray-700 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-600 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-red-600 dark:peer-checked:bg-red-500 disabled:opacity-50 disabled:cursor-not-allowed"></div>
               </label>
             </div>
 
             {/* Registration Enabled */}
             <div className="flex items-center justify-between">
               <div className="flex-1">
-                <label className="text-sm font-medium text-gray-900">تفعيل التسجيل</label>
-                <p className="text-xs text-gray-600 mt-1">
+                <label className="text-sm font-medium text-gray-900 dark:text-white">تفعيل التسجيل</label>
+                <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
                   السماح للمستخدمين الجدد بالتسجيل في النظام
                   {isRestricted('registrationEnabled') && (
-                    <span className="text-red-500 font-medium mr-2">• للمدير العام فقط</span>
+                    <span className="text-red-500 dark:text-red-400 font-medium mr-2">• للمدير العام فقط</span>
                   )}
                 </p>
               </div>
@@ -236,31 +236,31 @@ export default function AdminSettingsPage() {
                   disabled={isRestricted('registrationEnabled')}
                   className="sr-only peer"
                 />
-                <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-600 disabled:opacity-50 disabled:cursor-not-allowed"></div>
+                <div className="w-11 h-6 bg-gray-200 dark:bg-gray-700 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-600 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-600 dark:peer-checked:bg-green-500 disabled:opacity-50 disabled:cursor-not-allowed"></div>
               </label>
             </div>
           </div>
         </div>
 
         {/* User Settings */}
-        <div className="bg-white rounded-lg border border-gray-200 p-6">
+        <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
           <div className="flex items-center gap-3 mb-6">
-            <div className="p-2 bg-blue-100 rounded-lg">
-              <Sliders className="w-6 h-6 text-blue-600" />
+            <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
+              <Sliders className="w-6 h-6 text-blue-600 dark:text-blue-400" />
             </div>
             <div>
-              <h3 className="text-lg font-semibold text-gray-900">إعدادات المستخدمين</h3>
-              <p className="text-sm text-gray-600">تحديد حدود وقيم افتراضية للمستخدمين</p>
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">إعدادات المستخدمين</h3>
+              <p className="text-sm text-gray-600 dark:text-gray-400">تحديد حدود وقيم افتراضية للمستخدمين</p>
             </div>
           </div>
 
           <div className="space-y-6">
             {/* Max Credits Per User */}
             <div>
-              <label className="block text-sm font-medium text-gray-900 mb-2">
+              <label className="block text-sm font-medium text-gray-900 dark:text-white mb-2">
                 الحد الأقصى للاعتمادات لكل مستخدم
                 {isRestricted('maxCreditsPerUser') && (
-                  <span className="text-red-500 font-medium mr-2">• للمدير العام فقط</span>
+                  <span className="text-red-500 dark:text-red-400 font-medium mr-2">• للمدير العام فقط</span>
                 )}
               </label>
               <input
@@ -269,13 +269,13 @@ export default function AdminSettingsPage() {
                 value={formData.maxCreditsPerUser}
                 onChange={(e) => handleInputChange('maxCreditsPerUser', parseInt(e.target.value) || 0)}
                 disabled={isRestricted('maxCreditsPerUser')}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
+                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent disabled:bg-gray-100 dark:disabled:bg-gray-800 disabled:cursor-not-allowed"
               />
             </div>
 
             {/* Default User Credits */}
             <div>
-              <label className="block text-sm font-medium text-gray-900 mb-2">
+              <label className="block text-sm font-medium text-gray-900 dark:text-white mb-2">
                 الاعتمادات الافتراضية للمستخدمين الجدد
               </label>
               <input
@@ -283,13 +283,13 @@ export default function AdminSettingsPage() {
                 min="0"
                 value={formData.defaultUserCredits}
                 onChange={(e) => handleInputChange('defaultUserCredits', parseInt(e.target.value) || 0)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent"
               />
             </div>
 
             {/* Max Downloads Per Day */}
             <div>
-              <label className="block text-sm font-medium text-gray-900 mb-2">
+              <label className="block text-sm font-medium text-gray-900 dark:text-white mb-2">
                 الحد الأقصى للتحميلات اليومية لكل مستخدم
               </label>
               <input
@@ -297,28 +297,28 @@ export default function AdminSettingsPage() {
                 min="1"
                 value={formData.maxDownloadsPerDay}
                 onChange={(e) => handleInputChange('maxDownloadsPerDay', parseInt(e.target.value) || 0)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent"
               />
             </div>
           </div>
         </div>
 
         {/* API Settings */}
-        <div className="bg-white rounded-lg border border-gray-200 p-6">
+        <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
           <div className="flex items-center gap-3 mb-6">
-            <div className="p-2 bg-purple-100 rounded-lg">
-              <Database className="w-6 h-6 text-purple-600" />
+            <div className="p-2 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
+              <Database className="w-6 h-6 text-purple-600 dark:text-purple-400" />
             </div>
             <div>
-              <h3 className="text-lg font-semibold text-gray-900">إعدادات API</h3>
-              <p className="text-sm text-gray-600">ضبط حدود استخدام واجهة برمجة التطبيقات</p>
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">إعدادات API</h3>
+              <p className="text-sm text-gray-600 dark:text-gray-400">ضبط حدود استخدام واجهة برمجة التطبيقات</p>
             </div>
           </div>
 
           <div className="space-y-6">
             {/* API Rate Limit */}
             <div>
-              <label className="block text-sm font-medium text-gray-900 mb-2">
+              <label className="block text-sm font-medium text-gray-900 dark:text-white mb-2">
                 حد معدل طلبات API (طلب في الساعة)
               </label>
               <input
@@ -326,9 +326,9 @@ export default function AdminSettingsPage() {
                 min="1"
                 value={formData.apiRateLimit}
                 onChange={(e) => handleInputChange('apiRateLimit', parseInt(e.target.value) || 0)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent"
               />
-              <p className="text-xs text-gray-500 mt-1">
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                 عدد الطلبات المسموحة لكل مستخدم في الساعة الواحدة
               </p>
             </div>
@@ -336,28 +336,28 @@ export default function AdminSettingsPage() {
         </div>
 
         {/* Communication Settings */}
-        <div className="bg-white rounded-lg border border-gray-200 p-6">
+        <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
           <div className="flex items-center gap-3 mb-6">
-            <div className="p-2 bg-green-100 rounded-lg">
-              <Bell className="w-6 h-6 text-green-600" />
+            <div className="p-2 bg-green-100 dark:bg-green-900/30 rounded-lg">
+              <Bell className="w-6 h-6 text-green-600 dark:text-green-400" />
             </div>
             <div>
-              <h3 className="text-lg font-semibold text-gray-900">إعدادات التواصل</h3>
-              <p className="text-sm text-gray-600">تخصيص الرسائل والإشعارات</p>
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">إعدادات التواصل</h3>
+              <p className="text-sm text-gray-600 dark:text-gray-400">تخصيص الرسائل والإشعارات</p>
             </div>
           </div>
 
           <div className="space-y-6">
             {/* System Message */}
             <div>
-              <label className="block text-sm font-medium text-gray-900 mb-2">
+              <label className="block text-sm font-medium text-gray-900 dark:text-white mb-2">
                 رسالة النظام العامة
               </label>
               <textarea
                 rows={3}
                 value={formData.systemMessage}
                 onChange={(e) => handleInputChange('systemMessage', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent"
                 placeholder="رسالة تظهر للمستخدمين في الصفحة الرئيسية..."
               />
             </div>
@@ -365,8 +365,8 @@ export default function AdminSettingsPage() {
             {/* Email Notifications */}
             <div className="flex items-center justify-between">
               <div className="flex-1">
-                <label className="text-sm font-medium text-gray-900">تفعيل الإشعارات البريدية</label>
-                <p className="text-xs text-gray-600 mt-1">
+                <label className="text-sm font-medium text-gray-900 dark:text-white">تفعيل الإشعارات البريدية</label>
+                <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
                   إرسال إشعارات للمديرين عند الأحداث المهمة
                 </p>
               </div>
@@ -377,7 +377,7 @@ export default function AdminSettingsPage() {
                   onChange={(e) => handleInputChange('emailNotifications', e.target.checked)}
                   className="sr-only peer"
                 />
-                <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-600"></div>
+                <div className="w-11 h-6 bg-gray-200 dark:bg-gray-700 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-600 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-600 dark:peer-checked:bg-green-500"></div>
               </label>
             </div>
           </div>
@@ -386,13 +386,13 @@ export default function AdminSettingsPage() {
 
       {/* Last Updated Info */}
       {settings && (
-        <div className="bg-gray-50 rounded-lg p-4">
-          <h4 className="text-sm font-medium text-gray-900 mb-3">آخر التحديثات</h4>
+        <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+          <h4 className="text-sm font-medium text-gray-900 dark:text-white mb-3">آخر التحديثات</h4>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
             {Object.entries(settings).map(([key, setting]) => (
               <div key={key} className="flex justify-between">
-                <span className="text-gray-600">{key}:</span>
-                <span className="text-gray-800">
+                <span className="text-gray-600 dark:text-gray-400">{key}:</span>
+                <span className="text-gray-800 dark:text-gray-300">
                   {setting.updatedAt 
                     ? new Date(setting.updatedAt).toLocaleString('ar-SA')
                     : 'لم يتم التحديث'
@@ -405,12 +405,12 @@ export default function AdminSettingsPage() {
       )}
 
       {/* Action Buttons */}
-      <div className="flex items-center justify-between bg-white rounded-lg border border-gray-200 p-6">
+      <div className="flex items-center justify-between bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
         <div className="flex items-center gap-4">
           <button
             onClick={fetchSettings}
             disabled={isLoading}
-            className="flex items-center gap-2 px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="flex items-center gap-2 px-4 py-2 text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
             تحديث
@@ -420,7 +420,7 @@ export default function AdminSettingsPage() {
         <button
           onClick={handleSave}
           disabled={isSaving || isLoading}
-          className="flex items-center gap-2 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          className="flex items-center gap-2 px-6 py-2 bg-blue-600 dark:bg-blue-500 text-white rounded-lg hover:bg-blue-700 dark:hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
           <Save className="w-4 h-4" />
           {isSaving ? 'جاري الحفظ...' : 'حفظ الإعدادات'}

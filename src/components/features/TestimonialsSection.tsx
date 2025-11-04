@@ -2,71 +2,74 @@
 
 import { Star, Quote } from 'lucide-react';
 import { useState, useEffect } from 'react';
-
-const testimonials = [
-  {
-    id: 1,
-    name: 'سارة أحمد',
-    role: 'مصممة جرافيك',
-    company: 'استوديو الإبداع',
-    content: 'دكان مصمم وفر علي الكثير من الوقت والمال. أحصل على ملفات عالية الجودة من Shutterstock وFreepik بأسعار رائعة. خدمة العملاء ممتازة والتحميل سريع جداً.',
-    rating: 5,
-    avatar: 'س',
-    color: 'bg-pink-500'
-  },
-  {
-    id: 2,
-    name: 'محمد خالد',
-    role: 'مطور ويب',
-    company: 'شركة التقنية الحديثة',
-    content: 'كمطور أحتاج لصور ورسوم متحركة باستمرار. هذه المنصة سهلت علي الحصول على ما أحتاجه من Getty Images وأدوبي ستوك بتكلفة معقولة جداً.',
-    rating: 5,
-    avatar: 'م',
-    color: 'bg-blue-500'
-  },
-  {
-    id: 3,
-    name: 'فاطمة علي',
-    role: 'مديرة تسويق',
-    company: 'وكالة الإبداع الرقمي',
-    content: 'نستخدم دكان مصمم لجميع احتياجاتنا من الملفات التصميمية. الجودة ممتازة والأسعار لا تقبل المنافسة. ننصح به جميع الشركات والمصممين.',
-    rating: 5,
-    avatar: 'ف',
-    color: 'bg-green-500'
-  },
-  {
-    id: 4,
-    name: 'أحمد حسن',
-    role: 'صاحب متجر إلكتروني',
-    company: 'متجر الأناقة',
-    content: 'بحكم عملي أحتاج لصور منتجات وخلفيات تسويقية باستمرار. دكان مصمم يوفر لي كل ما أحتاجه من مختلف المواقع العالمية بسعر واحد مناسب.',
-    rating: 5,
-    avatar: 'أ',
-    color: 'bg-purple-500'
-  },
-  {
-    id: 5,
-    name: 'ليلى سعد',
-    role: 'مصممة داخلية',
-    company: 'استوديو النور',
-    content: 'أستخدم المنصة للحصول على صور عالية الدقة للمشاريع الداخلية. التنوع الهائل في المحتوى والجودة العالية يساعدني في تقديم أفضل النتائج لعملائي.',
-    rating: 5,
-    avatar: 'ل',
-    color: 'bg-indigo-500'
-  },
-  {
-    id: 6,
-    name: 'عبدالله محمود',
-    role: 'مصور فوتوغرافي',
-    company: 'استوديو الضوء',
-    content: 'كمصور أحياناً أحتاج لصور إضافية لإكمال المشاريع. دكان مصمم يوفر لي مكتبة ضخمة من الصور الاحترافية بجودة عالية وأسعار معقولة.',
-    rating: 5,
-    avatar: 'ع',
-    color: 'bg-red-500'
-  }
-];
+import {useTranslations} from 'next-intl';
 
 export default function TestimonialsSection() {
+  const t = useTranslations('HomePage.testimonials_section');
+
+  const testimonials = [
+    {
+      id: 1,
+      name: t('testimonials.0.name'),
+      role: t('testimonials.0.role'),
+      company: t('testimonials.0.company'),
+      content: t('testimonials.0.content'),
+      rating: 5,
+      avatar: 'س',
+      color: 'bg-pink-500'
+    },
+    {
+      id: 2,
+      name: t('testimonials.1.name'),
+      role: t('testimonials.1.role'),
+      company: t('testimonials.1.company'),
+      content: t('testimonials.1.content'),
+      rating: 5,
+      avatar: 'م',
+      color: 'bg-blue-500'
+    },
+    {
+      id: 3,
+      name: t('testimonials.2.name'),
+      role: t('testimonials.2.role'),
+      company: t('testimonials.2.company'),
+      content: t('testimonials.2.content'),
+      rating: 5,
+      avatar: 'ف',
+      color: 'bg-green-500'
+    },
+    {
+      id: 4,
+      name: t('testimonials.3.name'),
+      role: t('testimonials.3.role'),
+      company: t('testimonials.3.company'),
+      content: t('testimonials.3.content'),
+      rating: 5,
+      avatar: 'أ',
+      color: 'bg-purple-500'
+    },
+    {
+      id: 5,
+      name: t('testimonials.4.name'),
+      role: t('testimonials.4.role'),
+      company: t('testimonials.4.company'),
+      content: t('testimonials.4.content'),
+      rating: 5,
+      avatar: 'ل',
+      color: 'bg-indigo-500'
+    },
+    {
+      id: 6,
+      name: t('testimonials.5.name'),
+      role: t('testimonials.5.role'),
+      company: t('testimonials.5.company'),
+      content: t('testimonials.5.content'),
+      rating: 5,
+      avatar: 'ع',
+      color: 'bg-red-500'
+    }
+  ];
+
   const [currentIndex, setCurrentIndex] = useState(0);
 
   useEffect(() => {
@@ -80,24 +83,23 @@ export default function TestimonialsSection() {
   const currentTestimonial = testimonials[currentIndex];
 
   return (
-    <section className="py-16 md:py-24 bg-gradient-to-br from-primary-50 to-secondary-50">
+    <section className="py-16 md:py-24 bg-gradient-to-br from-primary-50 to-secondary-50 dark:from-gray-900 dark:to-gray-800">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="text-center mb-16">
-          <h2 className="text-3xl md:text-4xl font-bold text-accent-900 mb-6">
-            ماذا يقول 
-            <span className="text-primary-600"> عملاؤنا</span>
+          <h2 className="text-3xl md:text-4xl font-bold text-accent-900 dark:text-white mb-6">
+            {t('heading')}
           </h2>
-          <p className="text-xl text-accent-600 max-w-3xl mx-auto">
-            آراء حقيقية من مصممين ومطورين وأصحاب أعمال يثقون بخدماتنا يومياً
+          <p className="text-xl text-accent-600 dark:text-gray-300 max-w-3xl mx-auto">
+            {t('subheading')}
           </p>
         </div>
 
         {/* Main Testimonial */}
         <div className="max-w-4xl mx-auto mb-16">
-          <div className="bg-white rounded-3xl p-8 md:p-12 shadow-2xl border border-accent-100 relative">
+          <div className="bg-white dark:bg-gray-800 rounded-3xl p-8 md:p-12 shadow-2xl border border-accent-100 dark:border-gray-700 relative">
             {/* Quote Icon */}
-            <div className="absolute top-6 right-6 text-primary-200">
+            <div className="absolute top-6 right-6 text-primary-200 dark:text-primary-700">
               <Quote size={48} />
             </div>
 
@@ -112,7 +114,7 @@ export default function TestimonialsSection() {
             </div>
 
             {/* Content */}
-            <blockquote className="text-xl md:text-2xl text-accent-700 text-center leading-relaxed mb-8 relative z-10">
+            <blockquote className="text-xl md:text-2xl text-accent-700 dark:text-gray-200 text-center leading-relaxed mb-8 relative z-10">
               "{currentTestimonial.content}"
             </blockquote>
 
@@ -122,9 +124,9 @@ export default function TestimonialsSection() {
                 <span className="text-white font-bold text-xl">{currentTestimonial.avatar}</span>
               </div>
               <div className="text-center">
-                <div className="font-bold text-accent-900 text-lg">{currentTestimonial.name}</div>
-                <div className="text-primary-600 font-medium">{currentTestimonial.role}</div>
-                <div className="text-accent-500 text-sm">{currentTestimonial.company}</div>
+                <div className="font-bold text-accent-900 dark:text-white text-lg">{currentTestimonial.name}</div>
+                <div className="text-primary-600 dark:text-primary-400 font-medium">{currentTestimonial.role}</div>
+                <div className="text-accent-500 dark:text-gray-400 text-sm">{currentTestimonial.company}</div>
               </div>
             </div>
           </div>
@@ -138,9 +140,10 @@ export default function TestimonialsSection() {
               onClick={() => setCurrentIndex(index)}
               className={`w-3 h-3 rounded-full transition-all duration-300 ${
                 index === currentIndex 
-                  ? 'bg-primary-500 w-8' 
-                  : 'bg-accent-300 hover:bg-accent-400'
+                  ? 'bg-primary-500 dark:bg-primary-400 w-8' 
+                  : 'bg-accent-300 dark:bg-gray-600 hover:bg-accent-400 dark:hover:bg-gray-500'
               }`}
+              aria-label={`Go to testimonial ${index + 1}`}
             />
           ))}
         </div>
@@ -150,7 +153,7 @@ export default function TestimonialsSection() {
           {testimonials.slice(0, 6).map((testimonial) => (
             <div
               key={testimonial.id}
-              className="bg-white rounded-2xl p-6 shadow-lg border border-accent-100 hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+              className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-lg border border-accent-100 dark:border-gray-700 hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
             >
               {/* Rating */}
               <div className="flex mb-4">
@@ -163,7 +166,7 @@ export default function TestimonialsSection() {
               </div>
 
               {/* Content */}
-              <p className="text-accent-600 mb-6 leading-relaxed text-sm line-clamp-4">
+              <p className="text-accent-600 dark:text-gray-300 mb-6 leading-relaxed text-sm line-clamp-4">
                 "{testimonial.content}"
               </p>
 
@@ -173,8 +176,8 @@ export default function TestimonialsSection() {
                   <span className="text-white font-bold text-sm">{testimonial.avatar}</span>
                 </div>
                 <div>
-                  <div className="font-semibold text-accent-900 text-sm">{testimonial.name}</div>
-                  <div className="text-accent-500 text-xs">{testimonial.role}</div>
+                  <div className="font-semibold text-accent-900 dark:text-white text-sm">{testimonial.name}</div>
+                  <div className="text-accent-500 dark:text-gray-400 text-xs">{testimonial.role}</div>
                 </div>
               </div>
             </div>
@@ -182,19 +185,19 @@ export default function TestimonialsSection() {
         </div>
 
         {/* Bottom Stats */}
-        <div className="mt-16 bg-white rounded-2xl p-8 shadow-lg border border-accent-100">
+        <div className="mt-16 bg-white dark:bg-gray-800 rounded-2xl p-8 shadow-lg border border-accent-100 dark:border-gray-700">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
             <div>
-              <div className="text-3xl font-bold text-primary-600 mb-2">4.9/5</div>
-              <div className="text-accent-600">متوسط التقييم</div>
+              <div className="text-3xl font-bold text-primary-600 dark:text-primary-400 mb-2">4.9/5</div>
+              <div className="text-accent-600 dark:text-gray-300">{t('stats.average_rating')}</div>
             </div>
             <div>
-              <div className="text-3xl font-bold text-green-600 mb-2">+12,000</div>
-              <div className="text-accent-600">عميل راضي</div>
+              <div className="text-3xl font-bold text-green-600 dark:text-green-400 mb-2">+12,000</div>
+              <div className="text-accent-600 dark:text-gray-300">{t('stats.satisfied_clients')}</div>
             </div>
             <div>
-              <div className="text-3xl font-bold text-purple-600 mb-2">99%</div>
-              <div className="text-accent-600">معدل الرضا</div>
+              <div className="text-3xl font-bold text-purple-600 dark:text-purple-400 mb-2">99%</div>
+              <div className="text-accent-600 dark:text-gray-300">{t('stats.satisfaction_rate')}</div>
             </div>
           </div>
         </div>

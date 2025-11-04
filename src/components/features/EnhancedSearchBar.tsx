@@ -27,14 +27,13 @@ const SUPPORTED_DOMAINS = [
   'gettyimages.com', 
   'freepik.com',
   'adobe.com',
-  'unsplash.com',
   'pexels.com'
 ];
 
 const EXAMPLE_URLS = [
   'https://www.shutterstock.com/image-vector/set-ramadan-kareem-labels-eid-offer-1385292311',
   'https://www.freepik.com/free-vector/ramadan-kareem-greeting-design_12345678.htm',
-  'https://unsplash.com/photos/abstract-design-ABC123XYZ'
+  'https://www.pexels.com/photo/green-leafed-trees-forest-1103970/'
 ];
 
 export default function EnhancedSearchBar({ 
@@ -130,16 +129,16 @@ export default function EnhancedSearchBar({
       <div className="relative">
         {/* Search Bar */}
         <div className={`
-          relative overflow-hidden bg-white rounded-2xl shadow-xl border transition-all duration-300
-          ${isLoading ? 'border-blue-300 shadow-blue-100' : 
-            error ? 'border-red-300 shadow-red-100' : 
-            isValid === true ? 'border-green-300 shadow-green-100' : 
-            isValid === false ? 'border-red-300 shadow-red-100' : 
-            'border-gray-200 hover:border-gray-300 focus-within:border-blue-400 focus-within:shadow-blue-100'
+          relative overflow-hidden bg-white dark:bg-gray-800 rounded-2xl shadow-xl dark:shadow-none border dark:border-gray-700 transition-all duration-300
+          ${isLoading ? 'border-blue-300 shadow-blue-100 dark:shadow-none' : 
+            error ? 'border-red-300 shadow-red-100 dark:shadow-none' : 
+            isValid === true ? 'border-green-300 shadow-green-100 dark:shadow-none' : 
+            isValid === false ? 'border-red-300 shadow-red-100 dark:shadow-none' : 
+            'border-gray-200 hover:border-gray-300 focus-within:border-blue-400 focus-within:shadow-blue-100 dark:focus-within:shadow-none'
           }
         `}>
           {/* Gradient Background */}
-          <div className="absolute inset-0 bg-gradient-to-r from-blue-50 via-purple-50 to-pink-50 opacity-50"></div>
+          <div className="absolute inset-0 bg-gradient-to-r from-blue-50 via-purple-50 to-pink-50 opacity-50 dark:from-blue-900/10 dark:via-purple-900/10 dark:to-pink-900/10 dark:opacity-40"></div>
           
           <div className="relative flex items-center p-2">
             {/* Input Field */}
@@ -153,7 +152,7 @@ export default function EnhancedSearchBar({
                 onPaste={handlePaste}
                 onFocus={() => setShowSuggestions(url.length > 0)}
                 placeholder="ادخل رابط الملف من أي موقع مدعوم..."
-                className="w-full px-4 py-4 text-right placeholder:text-gray-400 bg-transparent border-0 focus:ring-0 focus:outline-none text-lg"
+                className="w-full px-4 py-4 text-right placeholder:text-gray-400 dark:placeholder:text-gray-500 bg-transparent border-0 focus:ring-0 focus:outline-none text-lg text-gray-900 dark:text-gray-100"
                 dir="rtl"
                 disabled={isLoading}
               />
@@ -173,13 +172,13 @@ export default function EnhancedSearchBar({
                     )}
                     <button
                       onClick={clearInput}
-                      className="p-1 hover:bg-gray-100 rounded-full transition-colors"
+                      className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full transition-colors"
                     >
-                      <X className="w-4 h-4 text-gray-400" />
+                      <X className="w-4 h-4 text-gray-400 dark:text-gray-300" />
                     </button>
                   </>
                 )}
-                {!url && <Link2 className="w-5 h-5 text-gray-300" />}
+                {!url && <Link2 className="w-5 h-5 text-gray-300 dark:text-gray-500" />}
               </div>
             </div>
 
@@ -214,8 +213,8 @@ export default function EnhancedSearchBar({
             <div className={`
               px-4 py-2 text-sm border-t
               ${domainStatus === 'supported' 
-                ? 'bg-green-50 text-green-700 border-green-100' 
-                : 'bg-yellow-50 text-yellow-700 border-yellow-100'
+                ? 'bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 border-green-100 dark:border-green-800' 
+                : 'bg-yellow-50 dark:bg-yellow-900/20 text-yellow-700 dark:text-yellow-300 border-yellow-100 dark:border-yellow-800'
               }
             `}>
               <div className="flex items-center justify-between">
@@ -241,12 +240,12 @@ export default function EnhancedSearchBar({
         {showSuggestions && (
           <div 
             ref={suggestionRef}
-            className="absolute top-full left-0 right-0 mt-2 bg-white rounded-xl shadow-xl border border-gray-200 z-50 overflow-hidden"
+            className="absolute top-full left-0 right-0 mt-2 bg-white dark:bg-gray-800 rounded-xl shadow-xl border border-gray-200 dark:border-gray-700 z-50 overflow-hidden"
           >
             {/* Recent Searches */}
             {recentSearches.length > 0 && (
-              <div className="p-4 border-b border-gray-100">
-                <div className="flex items-center gap-2 text-sm text-gray-500 mb-3">
+              <div className="p-4 border-b border-gray-100 dark:border-gray-700">
+                <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 mb-3">
                   <Clock className="w-4 h-4" />
                   البحث الأخير
                 </div>
@@ -254,7 +253,7 @@ export default function EnhancedSearchBar({
                   <button
                     key={index}
                     onClick={() => selectExample(recent)}
-                    className="w-full text-right p-3 hover:bg-gray-50 rounded-lg transition-colors text-sm text-gray-700 truncate"
+                    className="w-full text-right p-3 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg transition-colors text-sm text-gray-700 dark:text-gray-200 truncate"
                   >
                     {recent}
                   </button>
@@ -264,7 +263,7 @@ export default function EnhancedSearchBar({
 
             {/* Example URLs */}
             <div className="p-4">
-              <div className="flex items-center gap-2 text-sm text-gray-500 mb-3">
+              <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 mb-3">
                 <Sparkles className="w-4 h-4" />
                 أمثلة للتجربة
               </div>
@@ -272,11 +271,11 @@ export default function EnhancedSearchBar({
                 <button
                   key={index}
                   onClick={() => selectExample(example)}
-                  className="w-full text-right p-3 hover:bg-gradient-to-r hover:from-blue-50 hover:to-purple-50 rounded-lg transition-all duration-200 text-sm group"
+                  className="w-full text-right p-3 hover:bg-gradient-to-r hover:from-blue-50 hover:to-purple-50 dark:hover:from-blue-900/20 dark:hover:to-purple-900/20 rounded-lg transition-all duration-200 text-sm group"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-gray-600 truncate">{example}</span>
-                    <span className="text-xs text-blue-500 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <span className="text-gray-600 dark:text-gray-300 truncate">{example}</span>
+                    <span className="text-xs text-blue-500 dark:text-blue-300 opacity-0 group-hover:opacity-100 transition-opacity">
                       جرب
                     </span>
                   </div>
@@ -290,14 +289,14 @@ export default function EnhancedSearchBar({
       {/* Status Messages */}
       <div className="mt-4 min-h-[24px]">
         {error && (
-          <div className="flex items-center justify-center gap-2 text-red-600 bg-red-50 rounded-lg p-3">
+          <div className="flex items-center justify-center gap-2 text-red-600 dark:text-red-300 bg-red-50 dark:bg-red-900/20 rounded-lg p-3">
             <AlertCircle size={18} />
             <span>{error}</span>
           </div>
         )}
         
         {!error && hasResults && (
-          <div className="flex items-center justify-center gap-2 text-green-600 bg-green-50 rounded-lg p-3">
+          <div className="flex items-center justify-center gap-2 text-green-600 dark:text-green-300 bg-green-50 dark:bg-green-900/20 rounded-lg p-3">
             <CheckCircle size={18} />
             <span>تم العثور على الملف بنجاح! 🎉</span>
           </div>
@@ -307,19 +306,19 @@ export default function EnhancedSearchBar({
       {/* Quick Tips */}
       {!url && !isLoading && (
         <div className="mt-6 text-center">
-          <p className="text-gray-500 text-sm mb-4">
+          <p className="text-gray-500 dark:text-gray-400 text-sm mb-4">
             💡 يمكنك لصق رابط مباشرة من الحافظة أو اختيار مثال للتجربة
           </p>
           <div className="flex flex-wrap justify-center gap-2">
             {SUPPORTED_DOMAINS.slice(0, 4).map((domain) => (
               <span 
                 key={domain}
-                className="px-3 py-1 bg-blue-50 text-blue-600 text-xs rounded-full"
+                className="px-3 py-1 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-300 text-xs rounded-full"
               >
                 {domain}
               </span>
             ))}
-            <span className="px-3 py-1 bg-gray-100 text-gray-500 text-xs rounded-full">
+            <span className="px-3 py-1 bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-300 text-xs rounded-full">
               +12 موقع آخر
             </span>
           </div>

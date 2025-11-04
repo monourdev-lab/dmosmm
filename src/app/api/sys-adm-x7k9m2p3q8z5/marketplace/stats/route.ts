@@ -15,10 +15,38 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    // Verify JWT token
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'fallback-secret') as any
+    // Verify JWT token using unified secret resolution
+    const jwtSecrets = [process.env.NEXTAUTH_SECRET, process.env.JWT_SECRET].filter(Boolean) as string[]
+    if (jwtSecrets.length === 0) {
+      return NextResponse.json({ error: 'Server configuration error' }, { status: 500 })
+    }
+
+    let decoded: any = null
+    for (const secret of jwtSecrets) {
+      try {
+        decoded = jwt.verify(token, secret) as any
+        break
+      } catch (err) {
+        // try next secret
+      }
+    }
+    if (!decoded) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
     
-    if (!decoded.userId || (decoded.role !== 'ADMIN' && decoded.role !== 'SUPER_ADMIN')) {
+    // Validate admin role: use token role if present, else check DB
+    let isAdmin = false
+    if (decoded.role) {
+      isAdmin = decoded.role === 'ADMIN' || decoded.role === 'SUPER_ADMIN'
+    } else if (decoded.userId) {
+      const user = await prisma.user.findUnique({
+        where: { id: decoded.userId },
+        select: { role: true }
+      })
+      isAdmin = !!user && (user.role === 'ADMIN' || user.role === 'SUPER_ADMIN')
+    }
+
+    if (!decoded.userId || !isAdmin) {
       return NextResponse.json({ error: 'Access denied' }, { status: 403 })
     }
 

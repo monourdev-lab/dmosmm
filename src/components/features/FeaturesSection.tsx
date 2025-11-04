@@ -1,69 +1,70 @@
 'use client';
 
-import { Download, Shield, Zap, Users, Clock, Heart, Star, Globe } from 'lucide-react';
-
-const features = [
-  {
-    icon: Download,
-    title: 'تحميل سريع ومباشر',
-    description: 'احصل على ملفاتك في ثوانٍ معدودة دون انتظار أو قيود على السرعة',
-    color: 'text-blue-600',
-    bgColor: 'bg-blue-100',
-  },
-  {
-    icon: Shield,
-    title: 'آمان وموثوقية عالية',
-    description: 'جميع الملفات آمنة ومحمية، مع ضمان عدم تسرب أي معلومات شخصية',
-    color: 'text-green-600',
-    bgColor: 'bg-green-100',
-  },
-  {
-    icon: Zap,
-    title: 'أسعار تنافسية',
-    description: 'وفر حتى 80% من تكلفة الاشتراك المباشر في المواقع الأصلية',
-    color: 'text-yellow-600',
-    bgColor: 'bg-yellow-100',
-  },
-  {
-    icon: Globe,
-    title: '+25 موقع مدعوم',
-    description: 'أكبر شبكة من المواقع المدعومة في منطقة الشرق الأوسط وشمال أفريقيا',
-    color: 'text-purple-600',
-    bgColor: 'bg-purple-100',
-  },
-  {
-    icon: Users,
-    title: 'دعم فني 24/7',
-    description: 'فريق دعم محترف متاح على مدار الساعة لحل أي مشكلة قد تواجهك',
-    color: 'text-red-600',
-    bgColor: 'bg-red-100',
-  },
-  {
-    icon: Heart,
-    title: 'مصمم للمصممين العرب',
-    description: 'منصة عربية بالكامل مع واجهة سهلة الاستخدام ومحتوى باللغة العربية',
-    color: 'text-pink-600',
-    bgColor: 'bg-pink-100',
-  },
-];
+import { Download, Shield, Zap, Users, Clock, Star, Globe } from 'lucide-react';
+import {useTranslations} from 'next-intl';
 
 export default function FeaturesSection() {
+  const t = useTranslations('HomePage.features_section');
+
+  const features = [
+    {
+      icon: Download,
+      title: t('features.0.title'),
+      description: t('features.0.description'),
+      color: 'text-blue-600',
+      bgColor: 'bg-blue-100',
+    },
+    {
+      icon: Shield,
+      title: t('features.1.title'),
+      description: t('features.1.description'),
+      color: 'text-green-600',
+      bgColor: 'bg-green-100',
+    },
+    {
+      icon: Zap,
+      title: t('features.2.title'),
+      description: t('features.2.description'),
+      color: 'text-yellow-600',
+      bgColor: 'bg-yellow-100',
+    },
+    {
+      icon: Globe,
+      title: t('features.3.title'),
+      description: t('features.3.description'),
+      color: 'text-purple-600',
+      bgColor: 'bg-purple-100',
+    },
+    {
+      icon: Users,
+      title: t('features.4.title'),
+      description: t('features.4.description'),
+      color: 'text-red-600',
+      bgColor: 'bg-red-100',
+    },
+    {
+      icon: Star,
+      title: t('features.5.title'),
+      description: t('features.5.description'),
+      color: 'text-pink-600',
+      bgColor: 'bg-pink-100',
+    },
+  ];
+
   return (
-    <section className="py-16 md:py-24 bg-gradient-to-br from-white to-blue-50/30">
+    <section className="py-16 md:py-24 bg-gradient-to-br from-white to-blue-50/30 dark:from-gray-900 dark:to-gray-800">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="text-center mb-16">
-          <div className="inline-flex items-center gap-2 px-4 py-2 bg-primary-100 text-primary-700 rounded-full text-sm font-medium mb-4">
+          <div className="inline-flex items-center gap-2 px-4 py-2 bg-primary-100 text-primary-700 dark:bg-primary-900/30 dark:text-primary-300 rounded-full text-sm font-medium mb-4">
             <Star className="w-4 h-4" />
-            <span>مميزاتنا الفريدة</span>
+            <span>{t('title')}</span>
           </div>
-          <h2 className="text-3xl md:text-4xl font-bold text-accent-900 mb-6">
-            لماذا تختار 
-            <span className="text-primary-600">دكان مصمم؟</span>
+          <h2 className="text-3xl md:text-4xl font-bold text-accent-900 dark:text-white mb-6">
+            {t('heading')}
           </h2>
-          <p className="text-xl text-accent-600 max-w-3xl mx-auto">
-            نحن نوفر لك أفضل تجربة لتحميل الملفات التصميمية من أشهر المواقع العالمية
-            بأسعار لا تقبل المنافسة وجودة عالية
+          <p className="text-xl text-accent-600 dark:text-gray-300 max-w-3xl mx-auto">
+            {t('subheading')}
           </p>
         </div>
 
@@ -74,30 +75,25 @@ export default function FeaturesSection() {
             return (
               <div
                 key={index}
-                className="group relative bg-white border-2 border-accent-100 rounded-3xl p-8 hover:shadow-2xl hover:border-primary-200 transition-all duration-500 hover:-translate-y-2 overflow-hidden"
+                className="group relative bg-white dark:bg-gray-800 border-2 border-accent-100 dark:border-gray-700 rounded-3xl p-8 hover:shadow-2xl hover:border-primary-200 dark:hover:border-primary-700 transition-all duration-500 hover:-translate-y-2 overflow-hidden"
               >
                 {/* Background gradient on hover */}
-                <div className="absolute inset-0 bg-gradient-to-br from-primary-50/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                <div className="absolute inset-0 bg-gradient-to-br from-primary-50/50 to-transparent dark:from-primary-900/20 dark:to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
                 
                 {/* Icon */}
-                <div className={`relative w-20 h-20 ${feature.bgColor} rounded-3xl flex items-center justify-center mb-6 group-hover:scale-110 transition-all duration-500 shadow-lg group-hover:shadow-xl`}>
-                  <Icon className={`${feature.color} group-hover:scale-110 transition-transform duration-500`} size={36} />
+                <div className={`relative w-20 h-20 ${feature.bgColor} dark:bg-opacity-20 rounded-3xl flex items-center justify-center mb-6 group-hover:scale-110 transition-all duration-500 shadow-lg group-hover:shadow-xl`}>
+                  <Icon className={`${feature.color} dark:text-primary-300 group-hover:scale-110 transition-transform duration-500`} size={36} />
                 </div>
 
                 {/* Content */}
-                <h3 className="relative text-xl font-bold text-accent-900 mb-4 group-hover:text-primary-700 transition-colors duration-300">
+                <h3 className="relative text-xl font-bold text-accent-900 dark:text-white mb-4 group-hover:text-primary-700 dark:group-hover:text-primary-400 transition-colors duration-300">
                   {feature.title}
                 </h3>
-                <p className="relative text-accent-600 leading-relaxed group-hover:text-accent-700 transition-colors duration-300">
+                <p className="relative text-accent-600 dark:text-gray-300 leading-relaxed group-hover:text-accent-700 dark:group-hover:text-gray-200 transition-colors duration-300">
                   {feature.description}
                 </p>
                 
-                {/* Hover arrow */}
-                <div className="absolute bottom-6 right-6 opacity-0 group-hover:opacity-100 transform translate-x-2 group-hover:translate-x-0 transition-all duration-300">
-                  <div className="w-8 h-8 bg-primary-500 rounded-full flex items-center justify-center">
-                    <Heart className="w-4 h-4 text-white" />
-                  </div>
-                </div>
+                {/* Removed heart icon overlay */}
               </div>
             );
           })}

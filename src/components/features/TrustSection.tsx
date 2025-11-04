@@ -1,76 +1,79 @@
 'use client';
 
 import { Shield, Lock, Award, Users, Star, CheckCircle, Zap, Clock } from 'lucide-react';
-
-const trustBadges = [
-  {
-    icon: Shield,
-    title: 'حماية البيانات',
-    description: 'تشفير SSL 256-bit',
-    color: 'text-green-600',
-    bgColor: 'bg-green-100',
-  },
-  {
-    icon: Lock,
-    title: 'دفع آمن',
-    description: 'PayPal & Stripe',
-    color: 'text-blue-600',
-    bgColor: 'bg-blue-100',
-  },
-  {
-    icon: Award,
-    title: 'جودة مضمونة',
-    description: '99.9% معدل النجاح',
-    color: 'text-purple-600',
-    bgColor: 'bg-purple-100',
-  },
-  {
-    icon: Clock,
-    title: 'دعم 24/7',
-    description: 'استجابة فورية',
-    color: 'text-orange-600',
-    bgColor: 'bg-orange-100',
-  },
-];
-
-const achievements = [
-  {
-    number: '12,000+',
-    label: 'عميل راضي',
-    icon: Users,
-    color: 'text-primary-600'
-  },
-  {
-    number: '50,000+',
-    label: 'ملف تم تحميله',
-    icon: CheckCircle,
-    color: 'text-green-600'
-  },
-  {
-    number: '4.9/5',
-    label: 'تقييم العملاء',
-    icon: Star,
-    color: 'text-yellow-600'
-  },
-  {
-    number: '< 30s',
-    label: 'متوسط زمن التحميل',
-    icon: Zap,
-    color: 'text-blue-600'
-  },
-];
+import {useTranslations} from 'next-intl';
 
 export default function TrustSection() {
+  const t = useTranslations('HomePage.trust_section');
+
+  const trustBadges = [
+    {
+      icon: Shield,
+      title: t('trust_badges.0.title'),
+      description: t('trust_badges.0.description'),
+      color: 'text-green-600',
+      bgColor: 'bg-green-100',
+    },
+    {
+      icon: Lock,
+      title: t('trust_badges.1.title'),
+      description: t('trust_badges.1.description'),
+      color: 'text-blue-600',
+      bgColor: 'bg-blue-100',
+    },
+    {
+      icon: Award,
+      title: t('trust_badges.2.title'),
+      description: t('trust_badges.2.description'),
+      color: 'text-purple-600',
+      bgColor: 'bg-purple-100',
+    },
+    {
+      icon: Clock,
+      title: t('trust_badges.3.title'),
+      description: t('trust_badges.3.description'),
+      color: 'text-orange-600',
+      bgColor: 'bg-orange-100',
+    },
+  ];
+
+  const achievements = [
+    {
+      number: '12,000+',
+      label: t('achievements.0.label'),
+      icon: Users,
+      color: 'text-primary-600'
+    },
+    {
+      number: '50,000+',
+      label: t('achievements.1.label'),
+      icon: CheckCircle,
+      color: 'text-green-600'
+    },
+    {
+      number: '4.9/5',
+      label: t('achievements.2.label'),
+      icon: Star,
+      color: 'text-yellow-600'
+    },
+    {
+      number: '< 30s',
+      label: t('achievements.3.label'),
+      icon: Zap,
+      color: 'text-blue-600'
+    },
+  ];
+
   return (
-    <section className="py-16 bg-gradient-to-br from-slate-50 to-blue-50/30">
+    <section className="py-16 bg-gradient-to-br from-slate-50 to-blue-50/30 dark:from-gray-900 dark:to-gray-800">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="text-center mb-12">
-          <h2 className="text-3xl md:text-4xl font-bold text-accent-900 mb-4">
-            موثوق من آلاف المصممين
+          <h2 className="text-3xl md:text-4xl font-bold text-accent-900 dark:text-white mb-4">
+            {t('heading')}
           </h2>
-          <p className="text-xl text-accent-600 max-w-3xl mx-auto">
-            نحن نضع الأمان والموثوقية في المقدمة لنضمن لك تجربة آمنة وموثوقة
+          <p className="text-xl text-accent-600 dark:text-gray-300 max-w-3xl mx-auto">
+            {t('subheading')}
           </p>
         </div>
 
@@ -81,15 +84,15 @@ export default function TrustSection() {
             return (
               <div
                 key={index}
-                className="bg-white rounded-2xl p-6 text-center shadow-lg border border-accent-100 hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                className="bg-white dark:bg-gray-800 rounded-2xl p-6 text-center shadow-lg border border-accent-100 dark:border-gray-700 hover:shadow-xl dark:hover:shadow-gray-900/50 transition-all duration-300 hover:-translate-y-1"
               >
-                <div className={`w-16 h-16 ${badge.bgColor} rounded-2xl flex items-center justify-center mx-auto mb-4`}>
-                  <Icon className={`${badge.color}`} size={32} />
+                <div className={`w-16 h-16 ${badge.bgColor} dark:bg-opacity-20 rounded-2xl flex items-center justify-center mx-auto mb-4`}>
+                  <Icon className={`${badge.color} dark:text-primary-300`} size={32} />
                 </div>
-                <h3 className="text-lg font-bold text-accent-900 mb-2">
+                <h3 className="text-lg font-bold text-accent-900 dark:text-white mb-2">
                   {badge.title}
                 </h3>
-                <p className="text-accent-600 text-sm">
+                <p className="text-accent-600 dark:text-gray-300 text-sm">
                   {badge.description}
                 </p>
               </div>
@@ -98,13 +101,13 @@ export default function TrustSection() {
         </div>
 
         {/* Achievements Stats */}
-        <div className="bg-white rounded-3xl p-8 md:p-12 shadow-xl border border-accent-100">
+        <div className="bg-white dark:bg-gray-800 rounded-3xl p-8 md:p-12 shadow-xl border border-accent-100 dark:border-gray-700">
           <div className="text-center mb-8">
-            <h3 className="text-2xl font-bold text-accent-900 mb-2">
-              إنجازاتنا تتحدث عن نفسها
+            <h3 className="text-2xl font-bold text-accent-900 dark:text-white mb-2">
+              {t('achievements_heading')}
             </h3>
-            <p className="text-accent-600">
-              أرقام حقيقية تعكس ثقة عملائنا وجودة خدماتنا
+            <p className="text-accent-600 dark:text-gray-300">
+              {t('achievements_subheading')}
             </p>
           </div>
           
@@ -114,12 +117,12 @@ export default function TrustSection() {
               return (
                 <div key={index} className="text-center">
                   <div className="flex items-center justify-center mb-3">
-                    <Icon className={`w-8 h-8 ${achievement.color}`} />
+                    <Icon className={`w-8 h-8 ${achievement.color} dark:text-primary-300`} />
                   </div>
-                  <div className={`text-3xl md:text-4xl font-bold ${achievement.color} mb-2`}>
+                  <div className={`text-3xl md:text-4xl font-bold ${achievement.color} dark:text-primary-300 mb-2`}>
                     {achievement.number}
                   </div>
-                  <div className="text-accent-700 font-medium">
+                  <div className="text-accent-700 dark:text-gray-300 font-medium">
                     {achievement.label}
                   </div>
                 </div>
@@ -132,15 +135,15 @@ export default function TrustSection() {
         <div className="mt-12 flex flex-wrap justify-center items-center gap-8 opacity-60">
           <div className="bg-white px-6 py-3 rounded-lg shadow border border-accent-100 flex items-center gap-2">
             <Shield className="w-5 h-5 text-green-600" />
-            <span className="text-sm font-medium text-accent-700">SSL Secured</span>
+            <span className="text-sm font-medium text-accent-700">{t('security_badges.ssl')}</span>
           </div>
           <div className="bg-white px-6 py-3 rounded-lg shadow border border-accent-100 flex items-center gap-2">
             <Lock className="w-5 h-5 text-blue-600" />
-            <span className="text-sm font-medium text-accent-700">PayPal Verified</span>
+            <span className="text-sm font-medium text-accent-700">{t('security_badges.paypal')}</span>
           </div>
           <div className="bg-white px-6 py-3 rounded-lg shadow border border-accent-100 flex items-center gap-2">
             <Award className="w-5 h-5 text-purple-600" />
-            <span className="text-sm font-medium text-accent-700">99.9% Uptime</span>
+            <span className="text-sm font-medium text-accent-700">{t('security_badges.uptime')}</span>
           </div>
         </div>
       </div>

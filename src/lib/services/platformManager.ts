@@ -1,7 +1,6 @@
 import { SearchOptions, SearchResponse, SearchResult, BasePlatformService, PlatformError } from './types';
 import { shutterstockService } from './shutterstock';
 import { freepikService } from './freepik';
-import { unsplashService } from './unsplash';
 import { pixabayService } from './pixabay';
 import { pexelsService } from './pexels';
 import { adobeStockService } from './adobestock';
@@ -63,7 +62,6 @@ export class PlatformManager {
       // Clean API-ready services - waiting for API credentials
       ['shutterstock', shutterstockService],
       ['freepik', freepikService],
-      ['unsplash', unsplashService],
       ['pixabay', pixabayService],
       ['pexels', pexelsService],
       ['adobe-stock', adobeStockService],

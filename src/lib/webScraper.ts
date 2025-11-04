@@ -166,7 +166,7 @@ async function extractShutterstockDataFromUrl(url: string): Promise<ScrapedMetad
       .join(' ');
     
     // Try to get real Shutterstock thumbnail
-    let thumbnailUrl = 'https://images.unsplash.com/photo-1561070791-2526d30994b5?w=400&h=300&fit=crop'; // fallback
+    let thumbnailUrl = 'https://placehold.co/400x300?text=Image'; // fallback
     
     try {
       const realThumbnail = await getShutterstockThumbnail(url);
@@ -193,7 +193,7 @@ async function extractShutterstockDataFromUrl(url: string): Promise<ScrapedMetad
       description: 'Professional design asset from Shutterstock',
       type: 'image',
       siteName: 'Shutterstock',
-      image: 'https://images.unsplash.com/photo-1561070791-2526d30994b5?w=400&h=300&fit=crop',
+      image: 'https://placehold.co/400x300?text=Image',
     };
   }
 }

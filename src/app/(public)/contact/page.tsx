@@ -51,16 +51,16 @@ export default function ContactPage() {
   return (
     <>
       <Header />
-      <main className="min-h-screen">
+      <main className="min-h-screen bg-gray-50 dark:bg-gray-900">
         {/* Hero Section */}
-        <section className="bg-gradient-to-br from-primary-50 to-secondary-50 py-16 md:py-24">
+        <section className="bg-gradient-to-br from-primary-50 to-secondary-50 dark:from-gray-900 dark:to-gray-800 py-16 md:py-24">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center mb-12">
-              <h1 className="text-4xl md:text-6xl font-bold text-accent-900 mb-6">
+              <h1 className="text-4xl md:text-6xl font-bold text-accent-900 dark:text-white mb-6">
                 تواصل
                 <span className="text-primary-500"> معنا</span>
               </h1>
-              <p className="text-xl md:text-2xl text-accent-600 max-w-3xl mx-auto">
+              <p className="text-xl md:text-2xl text-accent-600 dark:text-gray-300 max-w-3xl mx-auto">
                 نحن هنا لمساعدتك! لا تتردد في التواصل معنا لأي استفسار أو مساعدة
               </p>
             </div>
@@ -74,8 +74,8 @@ export default function ContactPage() {
               
               {/* Contact Information */}
               <div className="lg:col-span-1">
-                <div className="bg-white rounded-2xl p-8 shadow-xl border border-accent-100">
-                  <h2 className="text-2xl font-bold text-accent-900 mb-6">معلومات التواصل</h2>
+                <div className="bg-white dark:bg-gray-800 rounded-2xl p-8 shadow-xl border border-accent-100 dark:border-gray-700">
+                  <h2 className="text-2xl font-bold text-accent-900 dark:text-white mb-6">معلومات التواصل</h2>
                   
                   {/* Contact Methods */}
                   <div className="space-y-6 mb-8">
@@ -84,8 +84,8 @@ export default function ContactPage() {
                         <Mail className="text-primary-600" size={20} />
                       </div>
                       <div>
-                        <div className="font-semibold text-accent-900">البريد الإلكتروني</div>
-                        <div className="text-accent-600">support@dmosmm.com</div>
+                        <div className="font-semibold text-accent-900 dark:text-gray-100">البريد الإلكتروني</div>
+                        <div className="text-accent-600 dark:text-gray-300">support@dmosmm.com</div>
                       </div>
                     </div>
                     
@@ -94,8 +94,8 @@ export default function ContactPage() {
                         <Phone className="text-green-600" size={20} />
                       </div>
                       <div>
-                        <div className="font-semibold text-accent-900">رقم الهاتف</div>
-                        <div className="text-accent-600">+966 50 123 4567</div>
+                        <div className="font-semibold text-accent-900 dark:text-gray-100">رقم الهاتف</div>
+                        <div className="text-accent-600 dark:text-gray-300">+966 50 123 4567</div>
                       </div>
                     </div>
                     
@@ -104,8 +104,8 @@ export default function ContactPage() {
                         <MessageCircle className="text-blue-600" size={20} />
                       </div>
                       <div>
-                        <div className="font-semibold text-accent-900">واتساب</div>
-                        <div className="text-accent-600">+966 50 123 4567</div>
+                        <div className="font-semibold text-accent-900 dark:text-gray-100">واتساب</div>
+                        <div className="text-accent-600 dark:text-gray-300">+966 50 123 4567</div>
                       </div>
                     </div>
                     
@@ -114,37 +114,37 @@ export default function ContactPage() {
                         <Globe className="text-purple-600" size={20} />
                       </div>
                       <div>
-                        <div className="font-semibold text-accent-900">الموقع الإلكتروني</div>
-                        <div className="text-accent-600">www.dmosmm.com</div>
+                        <div className="font-semibold text-accent-900 dark:text-gray-100">الموقع الإلكتروني</div>
+                        <div className="text-accent-600 dark:text-gray-300">www.dmosmm.com</div>
                       </div>
                     </div>
                   </div>
 
                   {/* Working Hours */}
-                  <div className="border-t border-accent-200 pt-6">
+                  <div className="border-t border-accent-200 dark:border-gray-700 pt-6">
                     <div className="flex items-center space-x-3 space-x-reverse mb-4">
-                      <Clock className="text-accent-600" size={20} />
-                      <h3 className="font-semibold text-accent-900">ساعات العمل</h3>
+                      <Clock className="text-accent-600 dark:text-gray-300" size={20} />
+                      <h3 className="font-semibold text-accent-900 dark:text-white">ساعات العمل</h3>
                     </div>
                     <div className="space-y-2 text-sm">
                       <div className="flex justify-between">
-                        <span className="text-accent-600">الأحد - الخميس</span>
-                        <span className="text-accent-900">9:00 ص - 6:00 م</span>
+                        <span className="text-accent-600 dark:text-gray-300">الأحد - الخميس</span>
+                        <span className="text-accent-900 dark:text-gray-100">9:00 ص - 6:00 م</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-accent-600">الجمعة - السبت</span>
-                        <span className="text-accent-900">10:00 ص - 4:00 م</span>
+                        <span className="text-accent-600 dark:text-gray-300">الجمعة - السبت</span>
+                        <span className="text-accent-900 dark:text-gray-100">10:00 ص - 4:00 م</span>
                       </div>
                     </div>
                   </div>
 
                   {/* Support Note */}
-                  <div className="mt-6 p-4 bg-secondary-50 rounded-xl border border-secondary-200">
+                  <div className="mt-6 p-4 bg-secondary-50 dark:bg-gray-700/50 rounded-xl border border-secondary-200 dark:border-gray-600">
                     <div className="flex items-start space-x-3 space-x-reverse">
-                      <Headphones className="text-secondary-600 mt-1" size={18} />
+                      <Headphones className="text-secondary-600 dark:text-secondary-300 mt-1" size={18} />
                       <div>
-                        <div className="font-medium text-secondary-900 text-sm">دعم فني 24/7</div>
-                        <div className="text-secondary-700 text-sm">
+                        <div className="font-medium text-secondary-900 dark:text-white text-sm">دعم فني 24/7</div>
+                        <div className="text-secondary-700 dark:text-gray-300 text-sm">
                           فريق الدعم الفني متاح على مدار الساعة لحل أي مشكلة تواجهك
                         </div>
                       </div>
@@ -155,17 +155,17 @@ export default function ContactPage() {
 
               {/* Contact Form */}
               <div className="lg:col-span-2">
-                <div className="bg-white rounded-2xl p-8 shadow-xl border border-accent-100">
-                  <h2 className="text-2xl font-bold text-accent-900 mb-6">أرسل لنا رسالة</h2>
+                <div className="bg-white dark:bg-gray-800 rounded-2xl p-8 shadow-xl border border-accent-100 dark:border-gray-700">
+                  <h2 className="text-2xl font-bold text-accent-900 dark:text-white mb-6">أرسل لنا رسالة</h2>
                   
                   {/* Success Message */}
                   {submitStatus === 'success' && (
-                    <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-xl">
+                    <div className="mb-6 p-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-xl">
                       <div className="flex items-center space-x-3 space-x-reverse">
-                        <CheckCircle className="text-green-600" size={20} />
+                        <CheckCircle className="text-green-600 dark:text-green-400" size={20} />
                         <div>
-                          <div className="font-medium text-green-900">تم إرسال الرسالة بنجاح!</div>
-                          <div className="text-green-700 text-sm">سنقوم بالرد عليك خلال 24 ساعة</div>
+                          <div className="font-medium text-green-900 dark:text-green-200">تم إرسال الرسالة بنجاح!</div>
+                          <div className="text-green-700 dark:text-green-300 text-sm">سنقوم بالرد عليك خلال 24 ساعة</div>
                         </div>
                       </div>
                     </div>
@@ -173,12 +173,12 @@ export default function ContactPage() {
 
                   {/* Error Message */}
                   {submitStatus === 'error' && (
-                    <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl">
+                    <div className="mb-6 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl">
                       <div className="flex items-center space-x-3 space-x-reverse">
-                        <AlertCircle className="text-red-600" size={20} />
+                        <AlertCircle className="text-red-600 dark:text-red-400" size={20} />
                         <div>
-                          <div className="font-medium text-red-900">حدث خطأ في الإرسال</div>
-                          <div className="text-red-700 text-sm">يرجى المحاولة مرة أخرى</div>
+                          <div className="font-medium text-red-900 dark:text-red-200">حدث خطأ في الإرسال</div>
+                          <div className="text-red-700 dark:text-red-300 text-sm">يرجى المحاولة مرة أخرى</div>
                         </div>
                       </div>
                     </div>
@@ -188,7 +188,7 @@ export default function ContactPage() {
                     {/* Name and Email */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div>
-                        <label htmlFor="name" className="block text-sm font-medium text-accent-700 mb-2">
+                        <label htmlFor="name" className="block text-sm font-medium text-accent-700 dark:text-gray-300 mb-2">
                           الاسم الكامل *
                         </label>
                         <input
@@ -198,12 +198,12 @@ export default function ContactPage() {
                           value={formData.name}
                           onChange={handleInputChange}
                           required
-                          className="w-full px-4 py-3 border border-accent-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                          className="w-full px-4 py-3 border border-accent-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-900 dark:text-gray-100 placeholder:dark:text-gray-400"
                           placeholder="أدخل اسمك الكامل"
                         />
                       </div>
                       <div>
-                        <label htmlFor="email" className="block text-sm font-medium text-accent-700 mb-2">
+                        <label htmlFor="email" className="block text-sm font-medium text-accent-700 dark:text-gray-300 mb-2">
                           البريد الإلكتروني *
                         </label>
                         <input
@@ -213,7 +213,7 @@ export default function ContactPage() {
                           value={formData.email}
                           onChange={handleInputChange}
                           required
-                          className="w-full px-4 py-3 border border-accent-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                          className="w-full px-4 py-3 border border-accent-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-900 dark:text-gray-100 placeholder:dark:text-gray-400"
                           placeholder="example@email.com"
                         />
                       </div>
@@ -221,7 +221,7 @@ export default function ContactPage() {
 
                     {/* Subject Type */}
                     <div>
-                      <label htmlFor="type" className="block text-sm font-medium text-accent-700 mb-2">
+                      <label htmlFor="type" className="block text-sm font-medium text-accent-700 dark:text-gray-300 mb-2">
                         نوع الاستفسار *
                       </label>
                       <select
@@ -230,7 +230,7 @@ export default function ContactPage() {
                         value={formData.type}
                         onChange={handleInputChange}
                         required
-                        className="w-full px-4 py-3 border border-accent-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                        className="w-full px-4 py-3 border border-accent-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-900 dark:text-gray-100"
                       >
                         <option value="general">استفسار عام</option>
                         <option value="support">دعم فني</option>
@@ -243,7 +243,7 @@ export default function ContactPage() {
 
                     {/* Subject */}
                     <div>
-                      <label htmlFor="subject" className="block text-sm font-medium text-accent-700 mb-2">
+                      <label htmlFor="subject" className="block text-sm font-medium text-accent-700 dark:text-gray-300 mb-2">
                         عنوان الرسالة *
                       </label>
                       <input
@@ -253,14 +253,14 @@ export default function ContactPage() {
                         value={formData.subject}
                         onChange={handleInputChange}
                         required
-                        className="w-full px-4 py-3 border border-accent-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                        className="w-full px-4 py-3 border border-accent-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-900 dark:text-gray-100 placeholder:dark:text-gray-400"
                         placeholder="عنوان مختصر للرسالة"
                       />
                     </div>
 
                     {/* Message */}
                     <div>
-                      <label htmlFor="message" className="block text-sm font-medium text-accent-700 mb-2">
+                      <label htmlFor="message" className="block text-sm font-medium text-accent-700 dark:text-gray-300 mb-2">
                         نص الرسالة *
                       </label>
                       <textarea
@@ -270,7 +270,7 @@ export default function ContactPage() {
                         onChange={handleInputChange}
                         required
                         rows={6}
-                        className="w-full px-4 py-3 border border-accent-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 resize-none"
+                        className="w-full px-4 py-3 border border-accent-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 resize-none dark:bg-gray-900 dark:text-gray-100 placeholder:dark:text-gray-400"
                         placeholder="اكتب رسالتك هنا..."
                       />
                     </div>
@@ -308,24 +308,24 @@ export default function ContactPage() {
         </section>
 
         {/* FAQ Quick Links */}
-        <section className="py-16 bg-accent-50">
+        <section className="py-16 bg-accent-50 dark:bg-gray-900">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center mb-12">
-              <h2 className="text-3xl font-bold text-accent-900 mb-4">
+              <h2 className="text-3xl font-bold text-accent-900 dark:text-white mb-4">
                 هل تبحث عن إجابة سريعة؟
               </h2>
-              <p className="text-xl text-accent-600">
+              <p className="text-xl text-accent-600 dark:text-gray-300">
                 تحقق من الأسئلة الشائعة قبل التواصل معنا
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              <div className="bg-white rounded-2xl p-6 shadow-lg border border-accent-100 text-center">
+              <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-lg border border-accent-100 dark:border-gray-700 text-center">
                 <div className="w-16 h-16 bg-primary-100 rounded-full flex items-center justify-center mx-auto mb-4">
                   <MessageCircle className="text-primary-600" size={24} />
                 </div>
-                <h3 className="font-bold text-accent-900 mb-2">الأسئلة الشائعة</h3>
-                <p className="text-accent-600 text-sm mb-4">
+                <h3 className="font-bold text-accent-900 dark:text-white mb-2">الأسئلة الشائعة</h3>
+                <p className="text-accent-600 dark:text-gray-300 text-sm mb-4">
                   إجابات للأسئلة الأكثر تكراراً من عملائنا
                 </p>
                 <a
@@ -336,12 +336,12 @@ export default function ContactPage() {
                 </a>
               </div>
 
-              <div className="bg-white rounded-2xl p-6 shadow-lg border border-accent-100 text-center">
+              <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-lg border border-accent-100 dark:border-gray-700 text-center">
                 <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
                   <Headphones className="text-green-600" size={24} />
                 </div>
-                <h3 className="font-bold text-accent-900 mb-2">الدعم الفني</h3>
-                <p className="text-accent-600 text-sm mb-4">
+                <h3 className="font-bold text-accent-900 dark:text-white mb-2">الدعم الفني</h3>
+                <p className="text-accent-600 dark:text-gray-300 text-sm mb-4">
                   مساعدة فورية من فريق الدعم الفني المتخصص
                 </p>
                 <a
@@ -354,12 +354,12 @@ export default function ContactPage() {
                 </a>
               </div>
 
-              <div className="bg-white rounded-2xl p-6 shadow-lg border border-accent-100 text-center">
+              <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-lg border border-accent-100 dark:border-gray-700 text-center">
                 <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
                   <Mail className="text-blue-600" size={24} />
                 </div>
-                <h3 className="font-bold text-accent-900 mb-2">البريد الإلكتروني</h3>
-                <p className="text-accent-600 text-sm mb-4">
+                <h3 className="font-bold text-accent-900 dark:text-white mb-2">البريد الإلكتروني</h3>
+                <p className="text-accent-600 dark:text-gray-300 text-sm mb-4">
                   أرسل لنا استفسارك وسنرد عليك خلال 24 ساعة
                 </p>
                 <a

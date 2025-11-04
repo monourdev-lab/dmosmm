@@ -20,7 +20,6 @@ const providerParsers = {
   'gettyimages.com': parseGettyImagesUrl,
   'freepik.com': parseFreepikUrl,
   'pexels.com': parsePexelsUrl,
-  'unsplash.com': parseUnsplashUrl,
   'pixabay.com': parsePixabayUrl,
   'depositphotos.com': parseDepositphotosUrl,
   'dreamstime.com': parseDreamstimeUrl,
@@ -99,7 +98,7 @@ async function parseShutterstockUrl(url: string): Promise<ParsedFileData> {
     // Use real scraped data if available, otherwise fallback to generated data
     const title = scrapedData?.title || `ملف Shutterstock ${fileTypeName} ${id ? `#${id}` : ''}`;
     const description = scrapedData?.description || `${fileTypeName} عالية الجودة من Shutterstock مناسبة للاستخدام التجاري${urlTitle ? ` - ${urlTitle}` : ''}`;
-    const thumbnailUrl = scrapedData?.image || 'https://images.unsplash.com/photo-1561070791-2526d30994b5?w=400&h=300&fit=crop';
+  const thumbnailUrl = scrapedData?.image || 'https://placehold.co/400x300?text=Image';
     
     // Generate tags from scraped keywords or use defaults
     const tags = (scrapedData as any)?.keywords || ['تصميم', 'تجاري', 'احترافي', fileTypeName];
@@ -135,7 +134,7 @@ async function parseShutterstockUrl(url: string): Promise<ParsedFileData> {
     return {
       title: `ملف Shutterstock ${fileTypeName} ${id ? `#${id}` : ''}`,
       description: `${fileTypeName} عالية الجودة من Shutterstock مناسبة للاستخدام التجاري`,
-      thumbnailUrl: 'https://images.unsplash.com/photo-1561070791-2526d30994b5?w=400&h=300&fit=crop',
+    thumbnailUrl: 'https://placehold.co/400x300?text=Image',
       fileType,
       fileSize: fileType === 'vector' ? '1.8 MB' : '2.5 MB',
       dimensions: fileType === 'vector' ? 'قابل للتحجيم' : '4000 × 3000 px',
@@ -154,7 +153,7 @@ async function parseGettyImagesUrl(url: string): Promise<ParsedFileData> {
   return {
     title: `صورة Getty Images ${id ? `#${id}` : ''}`,
     description: 'صورة احترافية من Getty Images بجودة عالية',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1586953208448-b95a79798f07?w=400&h=300&fit=crop',
+    thumbnailUrl: 'https://placehold.co/400x300?text=Image',
     fileType: 'image',
     fileSize: '3.2 MB',
     dimensions: '5000 × 3333 px',
@@ -177,7 +176,7 @@ async function parseFreepikUrl(url: string): Promise<ParsedFileData> {
   return {
     title: 'ملف تصميمي من Freepik',
     description: 'ملف تصميمي عالي الجودة من Freepik',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1558655146-d09347e92766?w=400&h=300&fit=crop',
+    thumbnailUrl: 'https://placehold.co/400x300?text=Image',
     fileType,
     fileSize: '1.8 MB',
     dimensions: 'متغيرة',
@@ -200,7 +199,7 @@ async function parsePexelsUrl(url: string): Promise<ParsedFileData> {
   return {
     title: `${fileType === 'video' ? 'فيديو' : 'صورة'} Pexels ${id ? `#${id}` : ''}`,
     description: `${fileType === 'video' ? 'فيديو' : 'صورة'} مجانية عالية الجودة من Pexels`,
-    thumbnailUrl: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=400&h=300&fit=crop',
+    thumbnailUrl: 'https://placehold.co/400x300?text=Image',
     fileType,
     fileSize: fileType === 'video' ? '25.6 MB' : '2.1 MB',
     dimensions: fileType === 'video' ? '1920 × 1080 px' : '4000 × 2667 px',
@@ -210,23 +209,6 @@ async function parsePexelsUrl(url: string): Promise<ParsedFileData> {
   };
 }
 
-// Unsplash parser
-async function parseUnsplashUrl(url: string): Promise<ParsedFileData> {
-  const idMatch = url.match(/\/photo\/[^\/]*-([a-zA-Z0-9_-]+)/);
-  const id = idMatch?.[1];
-
-  return {
-    title: `صورة Unsplash ${id ? `#${id}` : ''}`,
-    description: 'صورة مجانية عالية الدقة من Unsplash',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1542831371-29b0f74f9713?w=400&h=300&fit=crop',
-    fileType: 'image',
-    fileSize: '3.4 MB',
-    dimensions: '6000 × 4000 px',
-    provider: 'Unsplash',
-    tags: ['مجاني', 'فوتوغرافيا', 'طبيعي'],
-    isAvailable: true,
-  };
-}
 
 // Pixabay parser
 async function parsePixabayUrl(url: string): Promise<ParsedFileData> {
@@ -243,7 +225,7 @@ async function parsePixabayUrl(url: string): Promise<ParsedFileData> {
   return {
     title: `ملف Pixabay`,
     description: `${getFileTypeNameAr(fileType)} مجاني من Pixabay`,
-    thumbnailUrl: 'https://images.unsplash.com/photo-1499951360447-b19be8fe80f5?w=400&h=300&fit=crop',
+    thumbnailUrl: 'https://placehold.co/400x300?text=Image',
     fileType,
     fileSize: getFileSizeByType(fileType),
     dimensions: getDimensionsByType(fileType),
@@ -261,7 +243,7 @@ async function parseDepositphotosUrl(url: string): Promise<ParsedFileData> {
   return {
     title: `ملف Depositphotos ${id ? `#${id}` : ''}`,
     description: 'ملف تجاري عالي الجودة من Depositphotos',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=300&fit=crop',
+    thumbnailUrl: 'https://placehold.co/400x300?text=Image',
     fileType: 'image',
     fileSize: '2.8 MB',
     dimensions: '4500 × 3000 px',
@@ -276,7 +258,7 @@ async function parseDreamstimeUrl(url: string): Promise<ParsedFileData> {
   return {
     title: 'ملف Dreamstime',
     description: 'صورة تجارية من Dreamstime',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=400&h=300&fit=crop',
+    thumbnailUrl: 'https://placehold.co/400x300?text=Image',
     fileType: 'image',
     fileSize: '2.3 MB',
     dimensions: '3500 × 2300 px',
@@ -349,7 +331,7 @@ async function parseAdobeStockUrl(url: string): Promise<ParsedFileData> {
       : `${fileTypeName} عالي الجودة من Adobe Stock مناسب للاستخدام التجاري`;
     
     // Generate better thumbnail URL based on ID
-    let thumbnailUrl = 'https://images.unsplash.com/photo-1551434678-e076c223a692?w=400&h=300&fit=crop';
+    let thumbnailUrl = 'https://placehold.co/400x300?text=Image';
     if (id && id.length >= 6) {
       // Try Adobe Stock thumbnail format
       thumbnailUrl = `https://t4.ftcdn.net/jpg/00/${id.substring(0, 2)}/${id.substring(2, 4)}/${id}_240_F_${id}_placeholder.jpg`;
@@ -384,7 +366,7 @@ async function parseAdobeStockUrl(url: string): Promise<ParsedFileData> {
     return {
       title: `ملف Adobe Stock ${id ? `#${id}` : ''}`,
       description: 'ملف احترافي من Adobe Stock',
-      thumbnailUrl: 'https://images.unsplash.com/photo-1551434678-e076c223a692?w=400&h=300&fit=crop',
+    thumbnailUrl: 'https://placehold.co/400x300?text=Image',
       fileType: 'image',
       fileSize: '3.1 MB',
       dimensions: '5000 × 3333 px',
@@ -433,7 +415,7 @@ async function parseVecteezyUrl(url: string): Promise<ParsedFileData> {
       `${fileTypeName} عالية الجودة من Vecteezy ${urlTitle ? `- ${urlTitle}` : ''}`;
     
     const thumbnailUrl = scrapedData?.image || 
-      'https://images.unsplash.com/photo-1558655146-d09347e92766?w=400&h=300&fit=crop';
+    'https://placehold.co/400x300?text=Image';
     
     // Generate appropriate tags
     const defaultTags = fileType === 'vector' 
@@ -478,7 +460,7 @@ async function parseVecteezyUrl(url: string): Promise<ParsedFileData> {
     return {
       title: urlTitle ? `${urlTitle.charAt(0).toUpperCase() + urlTitle.slice(1)}` : `${fileTypeName} Vecteezy ${id ? `#${id}` : ''}`,
       description: `${fileTypeName} عالية الجودة من Vecteezy ${urlTitle ? `- ${urlTitle}` : ''}`,
-      thumbnailUrl: 'https://images.unsplash.com/photo-1558655146-d09347e92766?w=400&h=300&fit=crop',
+    thumbnailUrl: 'https://placehold.co/400x300?text=Image',
       fileType,
       fileSize: fileType === 'vector' ? '1.5 MB' : fileType === 'image' ? '2.8 MB' : '15.2 MB',
       dimensions: fileType === 'vector' ? 'قابل للتحجيم' : fileType === 'image' ? '4000 × 3000 px' : '1920 × 1080 px',
@@ -529,7 +511,7 @@ async function parse123rfUrl(url: string): Promise<ParsedFileData> {
       `${fileTypeName} عالية الجودة من 123RF ${urlTitle ? `- ${urlTitle}` : ''}`;
     
     const thumbnailUrl = scrapedData?.image || 
-      'https://images.unsplash.com/photo-1558655146-d09347e92766?w=400&h=300&fit=crop';
+    'https://placehold.co/400x300?text=Image';
     
     // Generate appropriate tags based on file type
     const defaultTags = fileType === 'vector' 
@@ -575,7 +557,7 @@ async function parse123rfUrl(url: string): Promise<ParsedFileData> {
     return {
       title: urlTitle ? `${urlTitle.charAt(0).toUpperCase() + urlTitle.slice(1)}` : `${fileTypeName} 123RF ${id ? `#${id}` : ''}`,
       description: `${fileTypeName} عالية الجودة من 123RF ${urlTitle ? `- ${urlTitle}` : ''}`,
-      thumbnailUrl: 'https://images.unsplash.com/photo-1558655146-d09347e92766?w=400&h=300&fit=crop',
+    thumbnailUrl: 'https://placehold.co/400x300?text=Image',
       fileType,
       fileSize: fileType === 'vector' ? '1.3 MB' : fileType === 'image' ? '2.6 MB' : '18.5 MB',
       dimensions: fileType === 'vector' ? 'قابل للتحجيم' : fileType === 'image' ? '4500 × 3000 px' : '1920 × 1080 px',
@@ -640,7 +622,7 @@ async function parseEnvatoUrl(url: string): Promise<ParsedFileData> {
       `${fileTypeName} احترافي من Envato Elements ${urlTitle ? `- ${urlTitle}` : ''}`;
     
     const thumbnailUrl = scrapedData?.image || 
-      'https://images.unsplash.com/photo-1558655146-d09347e92766?w=400&h=300&fit=crop';
+    'https://placehold.co/400x300?text=Image';
     
     // Generate appropriate tags based on file type
     const defaultTags = fileType === 'vector' 
@@ -694,7 +676,7 @@ async function parseEnvatoUrl(url: string): Promise<ParsedFileData> {
     return {
       title: urlTitle ? `${urlTitle.charAt(0).toUpperCase() + urlTitle.slice(1)}` : `${fileTypeName} Envato Elements ${id ? `#${id}` : ''}`,
       description: `${fileTypeName} احترافي من Envato Elements ${urlTitle ? `- ${urlTitle}` : ''}`,
-      thumbnailUrl: 'https://images.unsplash.com/photo-1558655146-d09347e92766?w=400&h=300&fit=crop',
+    thumbnailUrl: 'https://placehold.co/400x300?text=Image',
       fileType,
       fileSize: getFileSizeByType(fileType),
       dimensions: getDimensionsByType(fileType),
@@ -717,7 +699,7 @@ async function parseGenericUrl(url: string): Promise<ParsedFileData> {
       // Use scraped data if available
       const title = scrapedData.title || `ملف من ${domain}`;
       const description = scrapedData.description || `ملف تصميمي من ${domain}`;
-      const thumbnailUrl = scrapedData.image || 'https://images.unsplash.com/photo-1563013544-824ae1b704d3?w=400&h=300&fit=crop';
+  const thumbnailUrl = scrapedData.image || 'https://placehold.co/400x300?text=Image';
       
       return {
         title,
@@ -739,7 +721,7 @@ async function parseGenericUrl(url: string): Promise<ParsedFileData> {
   return {
     title: `ملف من ${domain}`,
     description: `ملف تصميمي من ${domain}`,
-    thumbnailUrl: 'https://images.unsplash.com/photo-1563013544-824ae1b704d3?w=400&h=300&fit=crop',
+  thumbnailUrl: 'https://placehold.co/400x300?text=Image',
     fileType: 'other',
     fileSize: '2.0 MB',
     dimensions: 'غير محدد',

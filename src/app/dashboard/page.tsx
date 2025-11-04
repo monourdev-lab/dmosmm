@@ -18,6 +18,7 @@ import {
   Zap,
   ArrowRight
 } from 'lucide-react';
+import { X } from 'lucide-react';
 // Remove direct import of getSupportedSites
 import { formatArabicDate } from '@/lib/dateUtils';
 import SiteLogo from '@/components/ui/SiteLogo';
@@ -31,6 +32,8 @@ export default function DashboardPage() {
   const [supportedSites, setSupportedSites] = useState<any>({});
   const [userStats, setUserStats] = useState<any>(null);
   const [newsItems, setNewsItems] = useState<any[]>([]);
+  const [selectedNews, setSelectedNews] = useState<any | null>(null);
+  const [showNewsModal, setShowNewsModal] = useState(false);
   const [isLoadingSites, setIsLoadingSites] = useState(false);
   const [isLoadingStats, setIsLoadingStats] = useState(true);
   const [isLoadingNews, setIsLoadingNews] = useState(true);
@@ -97,7 +100,11 @@ export default function DashboardPage() {
           // Map icon strings to actual icon components
           const newsWithIcons = data.news.map((item: any) => ({
             ...item,
-            icon: getIconComponent(item.icon)
+            // normalize fields for preview rendering
+            description: item.content ?? item.description ?? '',
+            date: item.publishAt ?? item.createdAt ?? item.date,
+            type: item.typeLabel ?? item.type,
+            icon: getIconComponent(item.typeIcon ?? item.icon)
           }));
           setNewsItems(newsWithIcons);
         }
@@ -110,6 +117,16 @@ export default function DashboardPage() {
     } finally {
       setIsLoadingNews(false);
     }
+  };
+
+  const openNewsModal = (item: any) => {
+    setSelectedNews(item);
+    setShowNewsModal(true);
+  };
+
+  const closeNewsModal = () => {
+    setShowNewsModal(false);
+    setSelectedNews(null);
   };
 
   const getIconComponent = (iconName: string) => {
@@ -485,7 +502,14 @@ export default function DashboardPage() {
             {newsItems.map((item) => {
               const Icon = item.icon;
               return (
-                <div key={item.id} className="flex items-start space-x-4 space-x-reverse p-4 rounded-lg hover:bg-accent-50 dark:hover:bg-gray-700 transition-colors">
+                <div
+                  key={item.id}
+                  className="flex items-start space-x-4 space-x-reverse p-4 rounded-lg hover:bg-accent-50 dark:hover:bg-gray-700 transition-colors cursor-pointer"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => openNewsModal(item)}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') openNewsModal(item); }}
+                >
                   <div className="w-10 h-10 bg-accent-100 dark:bg-gray-700 rounded-lg flex items-center justify-center flex-shrink-0">
                     <Icon className="text-accent-600 dark:text-gray-300" size={18} />
                   </div>
@@ -498,7 +522,7 @@ export default function DashboardPage() {
                         {item.type}
                       </span>
                     </div>
-                    <p className="text-sm text-accent-600 dark:text-gray-400 mb-2">{item.description}</p>
+                    <p className="text-sm text-accent-600 dark:text-gray-400 mb-2 line-clamp-2">{item.description}</p>
                     <div className="flex items-center text-xs text-accent-500 dark:text-gray-500">
                       <Calendar size={12} className="ml-1" />
                       {formatArabicDate(item.date, { format: 'medium' })}
@@ -509,6 +533,40 @@ export default function DashboardPage() {
             })}
           </div>
         </div>
+
+        {/* News Modal */}
+        {showNewsModal && selectedNews && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <div className="absolute inset-0 bg-black bg-opacity-50" onClick={closeNewsModal} />
+            <div className="relative bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-accent-200 dark:border-gray-700 w-full max-w-2xl">
+              <div className="flex items-start justify-between p-6 border-b border-accent-200 dark:border-gray-700">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-accent-100 dark:bg-gray-700 rounded-lg flex items-center justify-center">
+                    {selectedNews.icon && <selectedNews.icon className="text-accent-600 dark:text-gray-300" size={18} />}
+                  </div>
+                  <div>
+                    <h4 className="text-lg font-semibold text-accent-900 dark:text-gray-100">{selectedNews.title}</h4>
+                    <div className="flex items-center gap-2 mt-1">
+                      <span className={`px-2 py-1 text-xs font-medium rounded-full ${selectedNews.color}`}>{selectedNews.type}</span>
+                      <span className="text-xs text-accent-500 dark:text-gray-400 flex items-center">
+                        <Calendar size={12} className="ml-1" />
+                        {formatArabicDate(selectedNews.date, { format: 'medium' })}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <button onClick={closeNewsModal} className="p-2 rounded hover:bg-accent-50 dark:hover:bg-gray-700">
+                  <X size={18} className="text-accent-600 dark:text-gray-300" />
+                </button>
+              </div>
+              <div className="p-6">
+                <p className="text-accent-700 dark:text-gray-300 leading-relaxed whitespace-pre-wrap">
+                  {selectedNews.description || selectedNews.content}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </DashboardLayout>
   );

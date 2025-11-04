@@ -283,7 +283,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Get sites with analytics
-    const sites = await prisma.siteManagement.findMany({
+    let sites = await prisma.siteManagement.findMany({
       where,
       include: {
         analytics: {
@@ -304,10 +304,10 @@ export async function GET(request: NextRequest) {
     });
 
     // Get total count
-    const totalCount = await prisma.siteManagement.count({ where });
+    let totalCount = await prisma.siteManagement.count({ where });
 
     // Calculate stats
-    const stats = await prisma.siteManagement.aggregate({
+    let stats = await prisma.siteManagement.aggregate({
       where: { isActive: true },
       _count: {
         id: true,
@@ -319,16 +319,58 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    const categoryStats = await prisma.siteManagement.groupBy({
+    let categoryStats = await prisma.siteManagement.groupBy({
       by: ['category'],
       where: { isActive: true },
-      _count: {
-        category: true,
-      },
+      _count: { _all: true },
       _avg: {
         creditsRequired: true,
       },
     });
+
+    // If no sites are found, automatically sync curated sites to ensure the page is functional
+    let autoSyncResults: any = null;
+    if (totalCount === 0) {
+      try {
+        autoSyncResults = await cleanupDatabaseSites(adminUser.id);
+
+        // Re-fetch after syncing
+        sites = await prisma.siteManagement.findMany({
+          where,
+          include: {
+            analytics: {
+              where: {
+                date: {
+                  gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000), // Last 30 days
+                },
+              },
+              orderBy: { date: 'desc' },
+              take: 30,
+            },
+          },
+          orderBy: {
+            [sortBy]: sortOrder as 'asc' | 'desc',
+          },
+          skip: (page - 1) * limit,
+          take: limit,
+        });
+
+        totalCount = await prisma.siteManagement.count({ where });
+        stats = await prisma.siteManagement.aggregate({
+          where: { isActive: true },
+          _count: { id: true },
+          _avg: { creditsRequired: true, successRate: true, popularity: true },
+        });
+        categoryStats = await prisma.siteManagement.groupBy({
+          by: ['category'],
+          where: { isActive: true },
+          _count: { _all: true },
+          _avg: { creditsRequired: true },
+        });
+      } catch (e) {
+        console.warn('Auto-sync of curated sites failed:', e);
+      }
+    }
 
     // Log admin action
     await prisma.adminLog.create({
@@ -365,13 +407,13 @@ export async function GET(request: NextRequest) {
           avgCreditsRequired: Math.round((stats._avg.creditsRequired || 0) * 100) / 100,
           avgSuccessRate: Math.round((stats._avg.successRate || 0) * 100) / 100,
           avgPopularity: Math.round((stats._avg.popularity || 0) * 100) / 100,
-          categories: categoryStats.map(cat => ({
+           categories: categoryStats.map(cat => ({
             category: cat.category,
-            count: cat._count.category,
+            count: (cat._count as any)?._all ?? 0,
             avgCredits: Math.round((cat._avg.creditsRequired || 0) * 100) / 100,
           })),
         },
-        syncResults,
+        syncResults: syncResults || autoSyncResults,
       },
     });
 

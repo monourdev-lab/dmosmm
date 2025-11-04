@@ -128,11 +128,20 @@ function extractDescription(html: string): string | undefined {
 }
 
 function extractImageUrl(html: string, url: string): string | undefined {
+  // Try a broad set of patterns commonly used on Adobe Stock pages
   const patterns = [
+    // Standard social meta tags
     /<meta[^>]+property="og:image"[^>]+content="([^"]+)"/i,
+    /<meta[^>]+property="og:image:secure_url"[^>]+content="([^"]+)"/i,
     /<meta[^>]+name="twitter:image"[^>]+content="([^"]+)"/i,
+    /<meta[^>]+name="twitter:image:src"[^>]+content="([^"]+)"/i,
+    // Preloaded image resources
+    /<link[^>]+rel="preload"[^>]+as="image"[^>]+href="([^"]+)"/i,
+    // Common preview image classes
     /<img[^>]+class="[^"]*preview[^"]*"[^>]+src="([^"]+)"/i,
-    /<img[^>]+src="([^"]*stock[^"]*240[^"]+)"/i
+    // Any img that references ftcdn or stock images with 240 thumbnail markers
+    /<img[^>]+src="([^"]*ftcdn\.net[^"]+)"/i,
+    /<img[^>]+src="([^"]*stock\.adobe\.com[^"]*240[^"]+)"/i
   ];
   
   for (const pattern of patterns) {
@@ -147,13 +156,32 @@ function extractImageUrl(html: string, url: string): string | undefined {
         imageUrl = 'https://stock.adobe.com' + imageUrl;
       }
       
-      // Prefer higher resolution images
-      if (imageUrl.includes('stock.adobe.com') || imageUrl.includes('ftcdn.net')) {
+      // Prefer Adobe/ftcdn domains
+      if (imageUrl.includes('ftcdn.net') || imageUrl.includes('stock.adobe.com')) {
         return imageUrl;
       }
     }
   }
   
+  // JSON-LD often contains image or thumbnailUrl fields on Adobe pages
+  try {
+    const ldJsonMatch = html.match(/<script[^>]+type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/i);
+    if (ldJsonMatch && ldJsonMatch[1]) {
+      const raw = ldJsonMatch[1].trim();
+      // Avoid crashing on invalid JSON by using regex extraction
+      const imageInJson = raw.match(/"image"\s*:\s*"(https:[^"]+ftcdn[^"]+)"/i) || raw.match(/"thumbnailUrl"\s*:\s*"(https:[^"]+ftcdn[^"]+)"/i) || raw.match(/"image"\s*:\s*"(https:[^"]+stock\.adobe[^"]+)"/i);
+      if (imageInJson && imageInJson[1]) {
+        return imageInJson[1];
+      }
+    }
+  } catch (_) {}
+
+  // As a final fallback, scan for ftcdn URLs anywhere in the HTML
+  const ftcdnLoose = html.match(/https?:\/\/[^\s"']*ftcdn\.net[^\s"']*/i);
+  if (ftcdnLoose) {
+    return ftcdnLoose[0];
+  }
+
   return undefined;
 }
 

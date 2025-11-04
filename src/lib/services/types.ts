@@ -41,6 +41,7 @@ export interface SearchOptions {
   minWidth?: number;
   minHeight?: number;
   imageType?: 'photo' | 'illustration' | 'vector';
+  mediaType?: 'image' | 'video';
   color?: string;
   safesearch?: boolean;
 }
@@ -80,15 +81,35 @@ export abstract class BasePlatformService {
     // Rate limiting
     this.enforceRateLimit();
     
-    const headers = {
+    // Resolve cookies for target host (if provided via env)
+    const cookieHeader = this.getCookiesForUrl(url);
+
+    // Base headers (overridden by options headers when provided)
+    const baseHeaders: Record<string, string> = {
       'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
       'Accept': 'application/json',
       'Accept-Language': 'en-US,en;q=0.9,ar;q=0.8',
-      ...options?.headers,
+    };
+
+    // Normalize RequestInit.headers (Headers | [string, string][] | Record<string,string>)
+    const optionHeaders = this.normalizeHeaders(options?.headers);
+
+    // Inject cookies if provided and not explicitly overridden
+    if (cookieHeader && !optionHeaders['Cookie']) {
+      optionHeaders['Cookie'] = cookieHeader;
+      try {
+        const { origin } = new URL(url);
+        if (!optionHeaders['Referer']) optionHeaders['Referer'] = origin;
+      } catch {}
+    }
+
+    const headers: Record<string, string> = {
+      ...baseHeaders,
+      ...optionHeaders,
     };
 
     const response = await fetch(url, {
-      ...options,
+      ...(options || {}),
       headers,
     });
 
@@ -97,6 +118,73 @@ export abstract class BasePlatformService {
     }
 
     return response;
+  }
+
+  /**
+   * Normalize various HeadersInit forms into a plain Record<string, string>.
+   */
+  protected normalizeHeaders(headersInit?: HeadersInit): Record<string, string> {
+    const result: Record<string, string> = {};
+    if (!headersInit) return result;
+
+    // Headers instance
+    if (typeof (headersInit as any)?.forEach === 'function' && typeof (headersInit as any)?.append === 'function') {
+      (headersInit as Headers).forEach((value, key) => { result[key] = value; });
+      return result;
+    }
+
+    // Array of tuples
+    if (Array.isArray(headersInit)) {
+      for (const [key, value] of headersInit) {
+        result[String(key)] = String(value);
+      }
+      return result;
+    }
+
+    // Record<string, string> or similar object
+    for (const key of Object.keys(headersInit as Record<string, any>)) {
+      const value = (headersInit as Record<string, any>)[key];
+      if (value !== undefined && value !== null) {
+        result[key] = String(value);
+      }
+    }
+    return result;
+  }
+
+  /**
+   * Get cookie string for a given URL host from environment variables.
+   * Supports both per-site and global cookie configuration.
+   */
+  protected getCookiesForUrl(url: string): string | undefined {
+    try {
+      const host = new URL(url).host;
+      const domain = host.replace(/^www\./, '');
+
+      // Map popular providers to env vars
+      const envMap: Record<string, string | undefined> = {
+        // Freepik
+        'freepik.com': process.env.SCRAPER_COOKIES_FREEPIK,
+        // Adobe Stock (public site host)
+        'stock.adobe.com': process.env.SCRAPER_COOKIES_ADOBE_STOCK,
+        // Adobe image CDN (sometimes used during navigation)
+        't4.ftcdn.net': process.env.SCRAPER_COOKIES_ADOBE_STOCK,
+        // Shutterstock
+        'shutterstock.com': process.env.SCRAPER_COOKIES_SHUTTERSTOCK,
+        // Pixabay
+        'pixabay.com': process.env.SCRAPER_COOKIES_PIXABAY,
+        // Pexels
+        'pexels.com': process.env.SCRAPER_COOKIES_PEXELS,
+        // Depositphotos
+        'depositphotos.com': process.env.SCRAPER_COOKIES_DEPOSITPHOTOS,
+      };
+
+      const perSiteCookies = envMap[domain];
+      const globalCookies = process.env.SCRAPER_COOKIES_GLOBAL;
+
+      return (perSiteCookies || globalCookies || undefined) || undefined;
+    } catch {
+      return process.env.SCRAPER_COOKIES_GLOBAL || undefined;
+    }
   }
 
   protected enforceRateLimit(): void {

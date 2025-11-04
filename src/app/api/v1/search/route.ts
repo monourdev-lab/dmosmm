@@ -30,9 +30,9 @@ async function searchHandler(req: AuthenticatedRequest): Promise<NextResponse> {
       id: `dms_${Date.now()}_${index}`,
       title: `Sample Design ${index + 1} - ${query}`,
       description: `A beautiful design related to "${query}" from ${platform}`,
-      imageUrl: `https://images.unsplash.com/photo-${1500000000000 + index}?w=400&h=300&fit=crop`,
-      thumbnailUrl: `https://images.unsplash.com/photo-${1500000000000 + index}?w=200&h=150&fit=crop`,
-      platform: platform === 'all' ? ['unsplash', 'pexels', 'shutterstock'][index % 3] : platform,
+      imageUrl: `https://placehold.co/400x300?text=Image+${index+1}`,
+      thumbnailUrl: `https://placehold.co/200x150?text=Thumb+${index+1}`,
+      platform: platform === 'all' ? ['pexels', 'shutterstock', 'adobe-stock'][index % 3] : platform,
       tags: [`${query}`, 'design', 'creative'],
       downloads: Math.floor(Math.random() * 1000),
       likes: Math.floor(Math.random() * 500),
@@ -103,13 +103,13 @@ export const GET = withApiKeyAuth(searchHandler, 'search:read');
  * 
  * Query Parameters:
  * - q (required): Search query string
- * - platform (optional): Platform to search (all, unsplash, pexels, shutterstock)
+ * - platform (optional): Platform to search (all, pexels, shutterstock, adobe-stock)
  * - page (optional): Page number (default: 1)
  * - limit (optional): Results per page (default: 20, max: 100)
  * 
  * Example:
  * curl -H "Authorization: Bearer dms_your_api_key_here" \
- *      "https://yoursite.com/api/v1/search?q=landscape&platform=unsplash&page=1&limit=10"
+ *      "https://yoursite.com/api/v1/search?q=landscape&platform=pexels&page=1&limit=10"
  * 
  * Response:
  * {

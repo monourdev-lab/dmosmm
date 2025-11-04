@@ -23,7 +23,10 @@
     "server:fast-public": "./scripts/start-fast-public.sh",
     "server:ngrok": "./scripts/start-ngrok.sh",
     "server:public": "./scripts/start-public.sh",
-    "server:start": "./scripts/start-server.sh"
+    "server:start": "./scripts/start-server.sh",
+    "server:cloudflare": "bash ./scripts/start-cloudflare.sh",
+    "server:cloudflare-domain": "bash ./scripts/start-cloudflare-domain.sh dokan.work.gd 3001",
+    "server:caddy": "caddy run --config ./scripts/Caddyfile --adapter caddyfile"
   },
   "dependencies": {
     "@next-auth/prisma-adapter": "^1.0.7",

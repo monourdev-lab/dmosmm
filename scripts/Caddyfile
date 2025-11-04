@@ -1,0 +1,22 @@
+{
+  # Optional: global Caddy options can go here
+}
+
+# Primary domain serves your local Next.js dev server on port 3001
+dokan.work.gd {
+  encode zstd gzip
+
+  # Proxy all traffic to the local Next.js server
+  reverse_proxy 127.0.0.1:3001
+
+  # Console-style access logs
+  log {
+    output stdout
+    format console
+  }
+}
+
+# Redirect www to apex
+www.dokan.work.gd {
+  redir https://dokan.work.gd{uri}
+}

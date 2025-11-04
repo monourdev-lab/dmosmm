@@ -113,12 +113,6 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
       active: pathname === '/dashboard'
     },
     {
-      name: 'الأخبار والتحديثات',
-      href: '/dashboard/news',
-      icon: Newspaper,
-      active: pathname === '/dashboard/news'
-    },
-    {
       name: 'محرك دكان مصمم',
       href: '/dashboard/search-engine',
       icon: Search,
@@ -138,9 +132,9 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     },
     {
       name: 'سوق المصمم',
-      href: '/marketplace',
+      href: '/dashboard/marketplace',
       icon: ShoppingBag,
-      active: pathname?.startsWith('/marketplace') && !pathname?.includes('/my-orders')
+      active: pathname?.startsWith('/dashboard/marketplace') && !pathname?.includes('/my-orders')
     },
     {
       name: 'اضافات الدكان',
@@ -422,6 +416,9 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                 <Moon size={20} className="text-accent-600 dark:text-gray-400 group-hover:text-accent-900 dark:group-hover:text-gray-200 transition-colors" />
               )}
             </button>
+
+            {/* Notifications Bell */}
+            <NotificationsBell />
             
             {/* User Profile Dropdown */}
             <div className="relative profile-dropdown">
@@ -510,6 +507,102 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           {children}
         </main>
       </div>
+    </div>
+  );
+}
+
+// Inline notifications bell component to show unread badge and dropdown
+import { Bell } from 'lucide-react';
+import { useNotifications } from '@/hooks/useNotifications';
+import { useRouter } from 'next/navigation';
+
+function NotificationsBell() {
+  const [open, setOpen] = useState(false);
+  const { notifications, unreadCount, markAsRead } = useNotifications();
+  const router = useRouter();
+
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      const target = e.target as Element;
+      if (!target.closest('.notifications-dropdown')) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, []);
+
+  const latest = notifications.slice(0, 5);
+
+  return (
+    <div className="relative notifications-dropdown">
+      <button
+        onClick={() => setOpen(!open)}
+        className="relative p-2 rounded-lg hover:bg-accent-100 dark:hover:bg-gray-700 transition-colors"
+        title="الإشعارات"
+      >
+        <Bell size={20} className="text-accent-600 dark:text-gray-400" />
+        {unreadCount > 0 && (
+          <span className="absolute -top-1 -left-1 bg-red-500 text-white text-[10px] px-1.5 py-0.5 rounded-full">
+            {unreadCount}
+          </span>
+        )}
+      </button>
+
+      {open && (
+        <div className="absolute left-0 mt-2 w-80 bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-accent-200 dark:border-gray-700 z-50">
+          <div className="p-3 border-b border-accent-200 dark:border-gray-700 flex items-center justify-between">
+            <span className="text-sm font-semibold">الإشعارات</span>
+            <button
+              className="text-xs text-primary-600 hover:underline"
+              onClick={() => { setOpen(false); router.push('/notifications'); }}
+            >
+              عرض الكل
+            </button>
+          </div>
+          <div className="max-h-72 overflow-y-auto">
+            {latest.length === 0 ? (
+              <div className="p-4 text-sm text-accent-600 dark:text-gray-400">لا توجد إشعارات</div>
+            ) : (
+              latest.map((n) => (
+                <button
+                  key={n.id}
+                  onClick={() => {
+                    if (!n.isRead) markAsRead(n.id, true);
+                    setOpen(false);
+                    if (n.actionUrl) {
+                      window.open(n.actionUrl, '_blank');
+                    } else {
+                      router.push('/notifications');
+                    }
+                  }}
+                  className={`w-full text-right p-3 flex items-start gap-3 hover:bg-accent-50 dark:hover:bg-gray-700 transition-colors ${n.isRead ? 'opacity-80' : ''}`}
+                >
+                  {n.imageUrl ? (
+                    <img src={n.imageUrl} alt="" className="w-8 h-8 rounded object-cover" />
+                  ) : (
+                    <div className="w-8 h-8 rounded bg-accent-100 dark:bg-gray-700 flex items-center justify-center">
+                      <Bell size={16} className="text-accent-600 dark:text-gray-400" />
+                    </div>
+                  )}
+                  <div className="flex-1">
+                    <div className="text-xs text-accent-600 dark:text-gray-400 mb-0.5">{n.type}</div>
+                    <div className="text-sm font-medium text-accent-900 dark:text-gray-100 truncate">
+                      {n.titleAr || n.title}
+                    </div>
+                    <div className="text-xs text-accent-600 dark:text-gray-400 truncate">
+                      {n.messageAr || n.message}
+                    </div>
+                  </div>
+                  {!n.isRead && (
+                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-300">جديد</span>
+                  )}
+                </button>
+              ))
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
